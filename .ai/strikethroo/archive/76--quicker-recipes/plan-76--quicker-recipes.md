@@ -274,3 +274,35 @@ After the last phase, run Self Validation, add the `ui-evidence` label and re-ru
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-25
+
+### Results
+
+The recipe editor opens on the name with 1 serving, says why Save is off, and keeps the ingredient picker open until Done. An imported line that needs a food offers a suggested one, Remove All clears the rest after asking, and lines with no amount go to the end of the method. A shared recipe's review has a name field and Open Your Recipe. The rules are in HealthCore (`RecipeSaveCheck`, `IngredientMatcher.suggestion` and `hasNoAmount`, `RecipeNames`). README, `docs/ui-text.md` and CLAUDE.md are updated. The PR (#437) lists what was tested and what wasn't.
+
+### Code Review
+
+- Review gate: skipped, `no-reviewer-candidate`. No certified review was made.
+- Instead, one independent Opus agent reviewed the diff with the plan. That review is uncertified. It found one medium and five low problems, all acted on:
+  - Lines with an amount the parser doesn't read ("Scant cup sugar") moved to the method. They now stay under Needs a Food.
+  - A suggestion whose food was deleted meanwhile did nothing when pressed. It now opens the picker.
+  - Choose Food's VoiceOver label now starts with the button's visible words.
+  - The form's order is checked for every section, and a suggestion without an amount has a gate test.
+  - README named a button wrongly.
+- Left as is: undo of a shared import is UI-tested only on macOS, because the iPhone and iPad have no undo control for an import. HealthStore's tests cover the undo.
+
+### Noteworthy Events
+
+- With the bundled foods, "lentils" first suggested "Lentils, flour" instead of the user's own "Lentils, cooked". The UI test found it; the rule and a HealthCore test now cover it.
+- `UndoTests.testDiscardChangesInTheFoodFormAndRecipeEditor` fails on the iPhone VM, in its food form part, which this plan doesn't change. It is known to fail there on `main` too.
+- `MealRecipeTests.testTypedNameIsKept` failed once on the iPhone VM: its Previous Day tap was lost, so the Log stayed on today. It never reached the recipe editor, and it passed in the next two runs.
+
+### Necessary follow-ups
+
+- On the Mac, clicking into Servings doesn't select its number, so typing over the new default of 1 takes a double-click or Tab. Save as Recipe already worked this way.
+- Suggestions from the reference foods can be poor guesses ("1 cup water" suggests a flavoured water). The button names the food, so nothing is added unseen.
+- Once plan 75 (#442) is on `main`, Open Your Recipe should show the recipe's details, as a row tap then does, instead of its editor.
