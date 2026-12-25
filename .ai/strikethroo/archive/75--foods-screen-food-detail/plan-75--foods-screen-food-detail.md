@@ -335,7 +335,13 @@ Open the PR with the screenshots and video from task 07, per POST_EXECUTION's "P
 
 Tapping a food or recipe in Foods opens its details first: pushed on iPhone, in the inspector on iPad and the Mac. They have Log…, Edit, a recipe's method and source, and a food's notes. Log… is also in the context menu and the Mac's Food menu (⌘L). On iPhone and iPad the toolbar is Scan Food and one "+" menu, with the favourites filter in a menu beside Edit. No Foods has Scan Food and New Food buttons, and a search says it covers all foods. The Change Log lists where this differs from the plan.
 
-@@RESULTS@@
+Checked on the Mac VMs:
+
+- After the review's fixes: `packages` (four packages), `macos --changed` (140 tests), and on iPhone the classes the time cap can defer (`BarcodeTests`, `ScanFlowTests`, `DuplicateFoodTests`, `RecipeTests`, `AddFoodTests`, `ScrollingTests`, `ReferenceFoodsTests`, `FoodFormTests`) all passed. On iPad the changed classes in the iPad job's list passed. `BarcodeTests`, which isn't in it, had two failures there, in checks this plan doesn't touch.
+- Before them: `ios --changed` ran every gate test, with 132 passes and two failures. One was a missed test caller, since fixed. The other, `UndoTests.testDiscardChangesInTheFoodFormAndRecipeEditor`, is known on the iPhone VM: a tap lands on the keyboard.
+- On the final code, with `main` (#439, #440) merged: `build` (no warnings), and `FoodDetailTests`, `LoggingFlowTests`, `QuickLoggingTests`, `UndoTests` and `SmokeTests` on both platforms, with only that known failure.
+
+HealthCore's 674 tests pass on Linux.
 
 ### Code Review
 
@@ -354,9 +360,12 @@ Failed: the gate was skipped, with no certified review. An independent, uncertif
   7. *The chosen meal wasn't checked.* `FoodDetailTests` now finds the food in Dinner.
   8. *Selecting the added copy wasn't checked.* `ReferenceFoodsTests` now does.
   9. *README's Share bullet* didn't mention the details' button.
+- **A test that passed by luck.** `LoggingFlowTests` opened Scan Food from No Foods with the real camera, and iOS's camera alert raced its tap on Cancel. It passed three times before failing once. It now uses the stub camera, as the scan tests do.
+- #440 (issue #436) landed during the work, so Food > Log… also follows its rule: off while the window shows a form.
 - `BarcodeTests.testUSBarcodeComesFromFoodDataCentral` tapped a row to reach the editor, a caller the first pass missed. The full iPhone run found it.
 
 ### Necessary follow-ups
 
+- `BarcodeTests` can't run whole on iPad (its tab badge and Product Found nutrition checks). Fix them if it should join the iPad job.
 - `FoodDetailTests`' duration and budget lines come from single Mac VM runs. Replace them after a full run on `main`.
 - Not verifiable here: the feel on a real iPhone or iPad, VoiceOver's reading order, and ⌘L beside third-party apps' shortcuts.
