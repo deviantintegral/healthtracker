@@ -45,7 +45,11 @@ extension CloudKitSchemaFile {
                 if item.hasSuffix(",") { item.removeLast() }
                 while item.last?.isWhitespace == true { item.removeLast() }
                 if words.first == "GRANT" {
-                    guard words.contains("TO") else { throw failure("unrecognised grant") }
+                    // One role ends the grant, so a field after it on the
+                    // same line isn't taken for part of it.
+                    guard item.split(whereSeparator: \.isWhitespace).dropLast().last == "TO" else {
+                        throw failure("unrecognised grant")
+                    }
                     open!.record.grants.append(item)
                 } else {
                     guard let field = Self.field(item) else { throw failure("unrecognised line") }

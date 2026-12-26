@@ -118,6 +118,7 @@ private func schema(_ types: [String: [String]]) throws -> CloudKitSchemaFile {
         ("DEFINE SCHEMA\nRECORD TYPE A (\n); more", 3, "); more"),
         ("DEFINE SCHEMA\nRECORD TYPE A (\n);\nRECORD TYPE A (\n);", 4, "RECORD TYPE A ("),
         ("DEFINE SCHEMA\nRECORD TYPE A (\nb STRING,\nb INT64\n);", 4, "b INT64"),
+        ("DEFINE SCHEMA\nRECORD TYPE A (\nGRANT READ TO x, b STRING,\nc INT64\n);", 3, "GRANT READ TO x, b STRING,"),
     ])
     func unreadableTextNamesTheLine(text: String, line: Int, quoted: String) {
         let error = #expect(throws: CloudKitSchemaParseError.self) {

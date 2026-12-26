@@ -39,16 +39,17 @@ title="CloudKit Production schema is behind"
 start="<!-- schema-lists -->"
 end="<!-- /schema-lists -->"
 
-issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" \
-  --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+# Oldest first. Two runs at once can each open one, so there may be several.
+issues=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" \
+  --json number,title --jq "map(select(.title == \"$title\")) | sort_by(.number) | .[].number")
+issue=${issues%%$'\n'*}
 
 if [ "$status" = 0 ]; then
-  if [ -n "$issue" ]; then
+  for issue in $issues; do
     gh issue close "$issue" --repo "$GITHUB_REPOSITORY" \
       --comment "Production now has everything in the schema file: $RUN_URL"
-  else
-    echo "Production is up to date and no issue is open."
-  fi
+  done
+  if [ -z "$issues" ]; then echo "Production is up to date and no issue is open."; fi
   exit 0
 fi
 
@@ -61,7 +62,8 @@ print_body() {
   if printf '%s\n' "$lists" | grep -q '^### Missing'; then
     printf '\n### Deploy the schema\n\n'
     printf '%s\n' "1. Open [CloudKit Console](https://icloud.developer.apple.com/) and choose the container \`$CONTAINER_ID\`."
-    printf '%s\n' "2. Choose *Deploy Schema Changes*, check the list against this one, and deploy."
+    printf '%s\n' "2. If Development doesn't have the change yet, put it there first: see [step 9 of the TestFlight page]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/testflight.md#when-the-issue-arrives)."
+    printf '%s\n' "3. Choose *Deploy Schema Changes*, check the list against this one, and deploy."
   fi
   if [ "$status" = 4 ]; then
     printf '\n%s\n\n' "### A deploy can't fix the differences"
