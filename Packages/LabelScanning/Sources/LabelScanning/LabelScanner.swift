@@ -106,19 +106,24 @@ public struct ScanModel: Sendable {
     /// model has one (`RecipeNamer` uses no other tier). `nil` when this
     /// model doesn't name recipes.
     public var recipeNameSuggester: (any RecipeNameSuggester)?
+    /// Suggests nutrients for the column headers of a restaurant menu that
+    /// the fixed rules don't recognise. `nil` when this model doesn't.
+    public var menuHeaderReader: (any MenuHeaderReader)?
 
     public init(
         tier: ModelTier,
         availability: ModelAvailability,
         reader: any LabelReader,
         recipeReader: (any RecipeReader)? = nil,
-        recipeNameSuggester: (any RecipeNameSuggester)? = nil
+        recipeNameSuggester: (any RecipeNameSuggester)? = nil,
+        menuHeaderReader: (any MenuHeaderReader)? = nil
     ) {
         self.tier = tier
         self.availability = availability
         self.reader = reader
         self.recipeReader = recipeReader
         self.recipeNameSuggester = recipeNameSuggester
+        self.menuHeaderReader = menuHeaderReader
     }
 }
 

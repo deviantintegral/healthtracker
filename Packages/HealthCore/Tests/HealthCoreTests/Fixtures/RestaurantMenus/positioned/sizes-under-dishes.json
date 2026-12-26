@@ -1,0 +1,1417 @@
+{
+ "kind": "pdf",
+ "runs": [
+  {
+   "text": "Juniper Lane Grill Nutrition by Size",
+   "page": 0,
+   "x": 18,
+   "y": 30,
+   "width": 234.0,
+   "height": 13
+  },
+  {
+   "text": "STARTERS",
+   "page": 0,
+   "x": 18,
+   "y": 100,
+   "width": 40.0,
+   "height": 10
+  },
+  {
+   "text": "SERVING SIZE (G)",
+   "page": 0,
+   "x": 276.0,
+   "y": 82.0,
+   "width": 6,
+   "height": 48.0
+  },
+  {
+   "text": "CALORIES (KCAL)",
+   "page": 0,
+   "x": 306.0,
+   "y": 85.0,
+   "width": 6,
+   "height": 45.0
+  },
+  {
+   "text": "TOTAL FAT (G)",
+   "page": 0,
+   "x": 336.0,
+   "y": 91.0,
+   "width": 6,
+   "height": 39.0
+  },
+  {
+   "text": "SATURATED FAT (G)",
+   "page": 0,
+   "x": 366.0,
+   "y": 79.0,
+   "width": 6,
+   "height": 51.0
+  },
+  {
+   "text": "TRANS FAT (G)",
+   "page": 0,
+   "x": 396.0,
+   "y": 91.0,
+   "width": 6,
+   "height": 39.0
+  },
+  {
+   "text": "CHOLESTEROL (MG)",
+   "page": 0,
+   "x": 426.0,
+   "y": 82.0,
+   "width": 6,
+   "height": 48.0
+  },
+  {
+   "text": "SODIUM (MG)",
+   "page": 0,
+   "x": 456.0,
+   "y": 97.0,
+   "width": 6,
+   "height": 33.0
+  },
+  {
+   "text": "TOTAL CARBOHYDRATE (G)",
+   "page": 0,
+   "x": 486.0,
+   "y": 64.0,
+   "width": 6,
+   "height": 66.0
+  },
+  {
+   "text": "FIBRE (G)",
+   "page": 0,
+   "x": 516.0,
+   "y": 103.0,
+   "width": 6,
+   "height": 27.0
+  },
+  {
+   "text": "SUGARS (G)",
+   "page": 0,
+   "x": 546.0,
+   "y": 100.0,
+   "width": 6,
+   "height": 30.0
+  },
+  {
+   "text": "PROTEIN (G)",
+   "page": 0,
+   "x": 576.0,
+   "y": 97.0,
+   "width": 6,
+   "height": 33.0
+  },
+  {
+   "text": "CORN FRITTERS",
+   "page": 0,
+   "x": 18,
+   "y": 142,
+   "width": 45.5,
+   "height": 7
+  },
+  {
+   "text": "STARTER SIZE",
+   "page": 0,
+   "x": 143,
+   "y": 142,
+   "width": 42.0,
+   "height": 7
+  },
+  {
+   "text": "190",
+   "page": 0,
+   "x": 273.75,
+   "y": 142,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "420",
+   "page": 0,
+   "x": 303.75,
+   "y": 142,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 0,
+   "x": 335.5,
+   "y": 142,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 367.25,
+   "y": 142,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 0,
+   "x": 393.75,
+   "y": 142,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 0,
+   "x": 425.5,
+   "y": 142,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "620",
+   "page": 0,
+   "x": 453.75,
+   "y": 142,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "48",
+   "page": 0,
+   "x": 485.5,
+   "y": 142,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 517.25,
+   "y": 142,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 547.25,
+   "y": 142,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 577.25,
+   "y": 142,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "DOUBLE ORDER",
+   "page": 0,
+   "x": 143,
+   "y": 155,
+   "width": 42.0,
+   "height": 7
+  },
+  {
+   "text": "380",
+   "page": 0,
+   "x": 273.75,
+   "y": 155,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "830",
+   "page": 0,
+   "x": 303.75,
+   "y": 155,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "42",
+   "page": 0,
+   "x": 335.5,
+   "y": 155,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 367.25,
+   "y": 155,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.4",
+   "page": 0,
+   "x": 393.75,
+   "y": 155,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "90",
+   "page": 0,
+   "x": 425.5,
+   "y": 155,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1240",
+   "page": 0,
+   "x": 452.0,
+   "y": 155,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "96",
+   "page": 0,
+   "x": 485.5,
+   "y": 155,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 517.25,
+   "y": 155,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 0,
+   "x": 545.5,
+   "y": 155,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 0,
+   "x": 575.5,
+   "y": 155,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "BIRCH SMOKED WINGS",
+   "page": 0,
+   "x": 18,
+   "y": 168,
+   "width": 63.0,
+   "height": 7
+  },
+  {
+   "text": "STARTER SIZE",
+   "page": 0,
+   "x": 143,
+   "y": 168,
+   "width": 42.0,
+   "height": 7
+  },
+  {
+   "text": "240",
+   "page": 0,
+   "x": 273.75,
+   "y": 168,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "540",
+   "page": 0,
+   "x": 303.75,
+   "y": 168,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "38",
+   "page": 0,
+   "x": 335.5,
+   "y": 168,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 0,
+   "x": 365.5,
+   "y": 168,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.3",
+   "page": 0,
+   "x": 393.75,
+   "y": 168,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 0,
+   "x": 423.75,
+   "y": 168,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1310",
+   "page": 0,
+   "x": 452.0,
+   "y": 168,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 487.25,
+   "y": 168,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 517.25,
+   "y": 168,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 547.25,
+   "y": 168,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "44",
+   "page": 0,
+   "x": 575.5,
+   "y": 168,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "DOUBLE ORDER",
+   "page": 0,
+   "x": 143,
+   "y": 181,
+   "width": 42.0,
+   "height": 7
+  },
+  {
+   "text": "480",
+   "page": 0,
+   "x": 273.75,
+   "y": 181,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1080",
+   "page": 0,
+   "x": 302.0,
+   "y": 181,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "76",
+   "page": 0,
+   "x": 335.5,
+   "y": 181,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "22",
+   "page": 0,
+   "x": 365.5,
+   "y": 181,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.6",
+   "page": 0,
+   "x": 393.75,
+   "y": 181,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "420",
+   "page": 0,
+   "x": 423.75,
+   "y": 181,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "2620",
+   "page": 0,
+   "x": 452.0,
+   "y": 181,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 0,
+   "x": 485.5,
+   "y": 181,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 517.25,
+   "y": 181,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 547.25,
+   "y": 181,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "88",
+   "page": 0,
+   "x": 575.5,
+   "y": 181,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "GARLIC RYE TOAST",
+   "page": 0,
+   "x": 18,
+   "y": 194,
+   "width": 56.0,
+   "height": 7
+  },
+  {
+   "text": "95",
+   "page": 0,
+   "x": 275.5,
+   "y": 194,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "260",
+   "page": 0,
+   "x": 303.75,
+   "y": 194,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 0,
+   "x": 335.5,
+   "y": 194,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 367.25,
+   "y": 194,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.1",
+   "page": 0,
+   "x": 393.75,
+   "y": 194,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 0,
+   "x": 425.5,
+   "y": 194,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "410",
+   "page": 0,
+   "x": 453.75,
+   "y": 194,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 0,
+   "x": 485.5,
+   "y": 194,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 517.25,
+   "y": 194,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 547.25,
+   "y": 194,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 577.25,
+   "y": 194,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "LOADED BARLEY NACHOS",
+   "page": 0,
+   "x": 18,
+   "y": 207,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "FULL SIZE",
+   "page": 0,
+   "x": 143,
+   "y": 207,
+   "width": 31.5,
+   "height": 7
+  },
+  {
+   "text": "620",
+   "page": 0,
+   "x": 273.75,
+   "y": 207,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1350",
+   "page": 0,
+   "x": 302.0,
+   "y": 207,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "71",
+   "page": 0,
+   "x": 335.5,
+   "y": 207,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "29",
+   "page": 0,
+   "x": 365.5,
+   "y": 207,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1.4",
+   "page": 0,
+   "x": 393.75,
+   "y": 207,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "140",
+   "page": 0,
+   "x": 423.75,
+   "y": 207,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "2180",
+   "page": 0,
+   "x": 452.0,
+   "y": 207,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "131",
+   "page": 0,
+   "x": 483.75,
+   "y": 207,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 515.5,
+   "y": 207,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 0,
+   "x": 545.5,
+   "y": 207,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "47",
+   "page": 0,
+   "x": 575.5,
+   "y": 207,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "HALF SIZE",
+   "page": 0,
+   "x": 143,
+   "y": 220,
+   "width": 31.5,
+   "height": 7
+  },
+  {
+   "text": "310",
+   "page": 0,
+   "x": 273.75,
+   "y": 220,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "680",
+   "page": 0,
+   "x": 303.75,
+   "y": 220,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "36",
+   "page": 0,
+   "x": 335.5,
+   "y": 220,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 365.5,
+   "y": 220,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.7",
+   "page": 0,
+   "x": 393.75,
+   "y": 220,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "70",
+   "page": 0,
+   "x": 425.5,
+   "y": 220,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1090",
+   "page": 0,
+   "x": 452.0,
+   "y": 220,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "66",
+   "page": 0,
+   "x": 485.5,
+   "y": 220,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 517.25,
+   "y": 220,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 547.25,
+   "y": 220,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 0,
+   "x": 575.5,
+   "y": 220,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Juniper Lane Grill Nutrition by Size",
+   "page": 1,
+   "x": 18,
+   "y": 30,
+   "width": 234.0,
+   "height": 13
+  },
+  {
+   "text": "BOWLS + PLATES",
+   "page": 1,
+   "x": 18,
+   "y": 100,
+   "width": 70.0,
+   "height": 10
+  },
+  {
+   "text": "SERVING SIZE (G)",
+   "page": 1,
+   "x": 276.0,
+   "y": 82.0,
+   "width": 6,
+   "height": 48.0
+  },
+  {
+   "text": "CALORIES (KCAL)",
+   "page": 1,
+   "x": 306.0,
+   "y": 85.0,
+   "width": 6,
+   "height": 45.0
+  },
+  {
+   "text": "TOTAL FAT (G)",
+   "page": 1,
+   "x": 336.0,
+   "y": 91.0,
+   "width": 6,
+   "height": 39.0
+  },
+  {
+   "text": "SATURATED FAT (G)",
+   "page": 1,
+   "x": 366.0,
+   "y": 79.0,
+   "width": 6,
+   "height": 51.0
+  },
+  {
+   "text": "TRANS FAT (G)",
+   "page": 1,
+   "x": 396.0,
+   "y": 91.0,
+   "width": 6,
+   "height": 39.0
+  },
+  {
+   "text": "CHOLESTEROL (MG)",
+   "page": 1,
+   "x": 426.0,
+   "y": 82.0,
+   "width": 6,
+   "height": 48.0
+  },
+  {
+   "text": "SODIUM (MG)",
+   "page": 1,
+   "x": 456.0,
+   "y": 97.0,
+   "width": 6,
+   "height": 33.0
+  },
+  {
+   "text": "TOTAL CARBOHYDRATE (G)",
+   "page": 1,
+   "x": 486.0,
+   "y": 64.0,
+   "width": 6,
+   "height": 66.0
+  },
+  {
+   "text": "FIBRE (G)",
+   "page": 1,
+   "x": 516.0,
+   "y": 103.0,
+   "width": 6,
+   "height": 27.0
+  },
+  {
+   "text": "SUGARS (G)",
+   "page": 1,
+   "x": 546.0,
+   "y": 100.0,
+   "width": 6,
+   "height": 30.0
+  },
+  {
+   "text": "PROTEIN (G)",
+   "page": 1,
+   "x": 576.0,
+   "y": 97.0,
+   "width": 6,
+   "height": 33.0
+  },
+  {
+   "text": "HARVEST GRAIN BOWL WITH",
+   "page": 1,
+   "x": 18,
+   "y": 142,
+   "width": 80.5,
+   "height": 7
+  },
+  {
+   "text": "ROASTED SQUASH",
+   "page": 1,
+   "x": 18,
+   "y": 150,
+   "width": 49.0,
+   "height": 7
+  },
+  {
+   "text": "ENTRÉE SIZE",
+   "page": 1,
+   "x": 143,
+   "y": 142,
+   "width": 38.5,
+   "height": 7
+  },
+  {
+   "text": "460",
+   "page": 1,
+   "x": 273.75,
+   "y": 142,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "550",
+   "page": 1,
+   "x": 303.75,
+   "y": 142,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 1,
+   "x": 335.5,
+   "y": 142,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 367.25,
+   "y": 142,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 397.25,
+   "y": 142,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 427.25,
+   "y": 142,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "740",
+   "page": 1,
+   "x": 453.75,
+   "y": 142,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "78",
+   "page": 1,
+   "x": 485.5,
+   "y": 142,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 1,
+   "x": 515.5,
+   "y": 142,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 1,
+   "x": 545.5,
+   "y": 142,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 1,
+   "x": 575.5,
+   "y": 142,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "SIDE SIZE",
+   "page": 1,
+   "x": 143,
+   "y": 163,
+   "width": 31.5,
+   "height": 7
+  },
+  {
+   "text": "230",
+   "page": 1,
+   "x": 273.75,
+   "y": 163,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "280",
+   "page": 1,
+   "x": 303.75,
+   "y": 163,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 1,
+   "x": 335.5,
+   "y": 163,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1.5",
+   "page": 1,
+   "x": 363.75,
+   "y": 163,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 397.25,
+   "y": 163,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 427.25,
+   "y": 163,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "370",
+   "page": 1,
+   "x": 453.75,
+   "y": 163,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "39",
+   "page": 1,
+   "x": 485.5,
+   "y": 163,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 517.25,
+   "y": 163,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 1,
+   "x": 547.25,
+   "y": 163,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 577.25,
+   "y": 163,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "CEDAR TROUT PLATE",
+   "page": 1,
+   "x": 18,
+   "y": 176,
+   "width": 59.5,
+   "height": 7
+  },
+  {
+   "text": "410",
+   "page": 1,
+   "x": 273.75,
+   "y": 176,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "560",
+   "page": 1,
+   "x": 303.75,
+   "y": 176,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 1,
+   "x": 335.5,
+   "y": 176,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 367.25,
+   "y": 176,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.1",
+   "page": 1,
+   "x": 393.75,
+   "y": 176,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "85",
+   "page": 1,
+   "x": 425.5,
+   "y": 176,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "690",
+   "page": 1,
+   "x": 453.75,
+   "y": 176,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "41",
+   "page": 1,
+   "x": 485.5,
+   "y": 176,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 1,
+   "x": 517.25,
+   "y": 176,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 547.25,
+   "y": 176,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "38",
+   "page": 1,
+   "x": 575.5,
+   "y": 176,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "LENTIL MEATBALLS",
+   "page": 1,
+   "x": 18,
+   "y": 189,
+   "width": 56.0,
+   "height": 7
+  },
+  {
+   "text": "FULL ORDER",
+   "page": 1,
+   "x": 143,
+   "y": 189,
+   "width": 35.0,
+   "height": 7
+  },
+  {
+   "text": "520",
+   "page": 1,
+   "x": 273.75,
+   "y": 189,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "710",
+   "page": 1,
+   "x": 303.75,
+   "y": 189,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 1,
+   "x": 335.5,
+   "y": 189,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 1,
+   "x": 367.25,
+   "y": 189,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.1",
+   "page": 1,
+   "x": 393.75,
+   "y": 189,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 1,
+   "x": 425.5,
+   "y": 189,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1420",
+   "page": 1,
+   "x": 452.0,
+   "y": 189,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "92",
+   "page": 1,
+   "x": 485.5,
+   "y": 189,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 1,
+   "x": 515.5,
+   "y": 189,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "13",
+   "page": 1,
+   "x": 545.5,
+   "y": 189,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "31",
+   "page": 1,
+   "x": 575.5,
+   "y": 189,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "HALF ORDER",
+   "page": 1,
+   "x": 143,
+   "y": 202,
+   "width": 35.0,
+   "height": 7
+  },
+  {
+   "text": "260",
+   "page": 1,
+   "x": 273.75,
+   "y": 202,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "360",
+   "page": 1,
+   "x": 303.75,
+   "y": 202,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 1,
+   "x": 335.5,
+   "y": 202,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3.5",
+   "page": 1,
+   "x": 363.75,
+   "y": 202,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "<1",
+   "page": 1,
+   "x": 395.5,
+   "y": 202,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 1,
+   "x": 425.5,
+   "y": 202,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "710",
+   "page": 1,
+   "x": 453.75,
+   "y": 202,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 1,
+   "x": 485.5,
+   "y": 202,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 517.25,
+   "y": 202,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 1,
+   "x": 547.25,
+   "y": 202,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 1,
+   "x": 575.5,
+   "y": 202,
+   "width": 7.0,
+   "height": 7
+  }
+ ],
+ "hints": {
+  "documentTitle": "Juniper Lane Grill Nutrition by Size",
+  "fileName": "sizes-under-dishes.pdf"
+ }
+}

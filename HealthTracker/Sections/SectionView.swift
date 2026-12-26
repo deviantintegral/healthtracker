@@ -10,6 +10,8 @@ struct SectionView: View {
     @Binding var newFoodName: String?
     /// A recipe file to review for import, handled by Foods.
     @Binding var openedRecipe: URL?
+    /// PDFs to import a restaurant's menu from, handled by Foods.
+    @Binding var waitingMenus: [RestaurantImportRequest]
     /// Photos for Scan Food, handled by Foods.
     @Binding var waitingPhotos: [[CGImage]]
     /// The window's Show/Hide Inspector choice. Each section adds its own
@@ -34,7 +36,7 @@ struct SectionView: View {
         case .log:
             LogView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .foods:
-            FoodsView(newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
+            FoodsView(newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingMenus: $waitingMenus, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
         case .weight:
             WeightView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .trends:

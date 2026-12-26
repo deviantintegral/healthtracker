@@ -8,7 +8,7 @@ HealthTracker has five sections, and they are the same on iPhone, iPad and Mac. 
 | --- | --- | --- |
 | *Today* | Calories left today, today's meals and today's nutrients | [Calories and goals](goals.md) |
 | *Log* | The meals of any day, and where you log food | [Log food](log-food.md) |
-| *Foods* | Your own foods and recipes, and the bundled Reference Foods | [Foods and Reference Foods](foods.md) |
+| *Foods* | Your own foods and recipes, saved restaurant menus, and the bundled Reference Foods | [Foods and Reference Foods](foods.md) |
 | *Weight* | Your weigh-ins and progress to your goal weight | [Weight and Trends](weight-and-trends.md) |
 | *Trends* | Charts of weight, calories and macros | [Weight and Trends](weight-and-trends.md) |
 
@@ -44,7 +44,7 @@ A few changes can't be undone this way:
 
 - **Deleting a food that is in use.** If a recipe contains the food, or you have logged it, the app says how many recipes and logs use it before it deletes. See [Foods and Reference Foods](foods.md#delete-a-food).
 - **Deleting a meal.** The app asks, because the meal's foods go with it.
-- **Closing a form with unsaved changes.** The food form, the recipe editor, a scan's review and recipe import ask *Discard Changes* or *Keep Editing* before *Cancel* (or Escape on the Mac) throws your changes away. You can't swipe such a form away while it has changes. A form you haven't touched closes at once.
+- **Closing a form with unsaved changes.** The food form, the recipe editor, a scan's review, recipe import and restaurant menu import ask *Discard Changes* or *Keep Editing* before *Cancel* (or Escape on the Mac) throws your changes away. You can't swipe such a form away while it has changes. A form you haven't touched closes at once.
 
 ## Units
 

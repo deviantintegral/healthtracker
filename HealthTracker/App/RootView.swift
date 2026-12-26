@@ -36,6 +36,8 @@ struct RootView: View {
     /// commands that would replace one are disabled (issue #436), and a
     /// tapped reminder, an opened file and the welcome wait.
     @State private var openForms = OpenForms()
+    /// The Restaurants screens pushed in this window's Foods.
+    @State private var restaurants = RestaurantNavigation()
 
     /// Set by File menu commands. The section that owns the item shows its
     /// form and clears the request.
@@ -59,6 +61,10 @@ struct RootView: View {
     /// An opened recipe file waiting for this window's form to close:
     /// showing Foods would close the form with its section.
     @State private var waitingRecipe: URL?
+    /// Restaurant menus to import: PDFs opened from Finder or Files, or
+    /// dropped on the Mac's Foods, one element for each. They wait here
+    /// until no form is open.
+    @State private var waitingMenus: [RestaurantImportRequest] = []
     /// Photos dropped on, pasted into or imported to the Mac's Foods, for
     /// Scan Food: one element for each drop. They load in the background, so
     /// a form can open before they arrive. They wait here until it closes.
@@ -101,7 +107,10 @@ struct RootView: View {
                 savedInspectorShown = shown
             }
             .onChange(of: newItem) { _, item in
-                if let item { selection = item.section }
+                guard let item else { return }
+                // The Restaurants screens cover the list that opens it.
+                if item.section == .foods { restaurants.leave() }
+                selection = item.section
             }
             #if os(iOS)
             // A tapped reminder opens its form in the active window: iOS
@@ -120,6 +129,9 @@ struct RootView: View {
             .onChange(of: SiriRequests.shared.pendingNewFoodName) { presentNext() }
             .onChange(of: waitingBackup) { presentNext() }
             .onChange(of: waitingPhotos.count) { previous, count in
+                if count > previous { presentNext() }
+            }
+            .onChange(of: waitingMenus.count) { previous, count in
                 if count > previous { presentNext() }
             }
             .onAppear(perform: presentNext)
@@ -152,6 +164,7 @@ struct RootView: View {
             .onChange(of: onboarding?.launch) { welcomeDidMoveOn() }
             // Last, so the sheets above count too.
             .environment(openForms)
+            .environment(restaurants)
     }
 
     private var showsForm: Bool { openForms.count > 0 }
@@ -165,6 +178,16 @@ struct RootView: View {
             .focusedSceneValue(\.newItem, $newItem)
             .focusedSceneValue(\.dataAction, $dataAction)
             .focusedSceneValue(\.openForms, openForms)
+            .modifier(RestaurantsCommand(id: restaurants.id) {
+                selection = .foods
+                restaurants.showList()
+            })
+            #if os(macOS)
+            // As a section's other pushed screens do on the Mac.
+            .onChange(of: selection) { _, section in
+                if section != .foods { restaurants.leave() }
+            }
+            #endif
             // An opened backup waits for its turn (`presentNext`).
             .backupFlow(
                 request: $dataAction,
@@ -176,8 +199,8 @@ struct RootView: View {
 
     /// Lets one thing from outside this window's own buttons and menus
     /// present, once no form is open: an opened backup, an opened recipe,
-    /// photos for Scan Food, a tapped reminder, Siri's New Food, then the
-    /// welcome or What's New. The rest keep waiting, and the next goes when
+    /// a restaurant's menu, photos for Scan Food, a tapped reminder, Siri's
+    /// New Food, then the welcome or What's New. The rest keep waiting, and the next goes when
     /// that form closes. Each has to open something `OpenForms` counts,
     /// which ends its turn.
     private func presentNext() {
@@ -189,7 +212,7 @@ struct RootView: View {
         if waitingBackup != nil {
             turnNumber += 1
             turn = .backup
-        } else if showWaitingRecipe() || scanWaitingPhotos() || openTappedReminder() || claimSiriRequest() || claimWelcome() {
+        } else if showWaitingRecipe() || importWaitingMenu() || scanWaitingPhotos() || openTappedReminder() || claimSiriRequest() || claimWelcome() {
             turnNumber += 1
             turn = .other
         }
@@ -229,6 +252,10 @@ struct RootView: View {
                 waitingRecipe = url
                 presentNext()
             }
+        case .nutritionPDF(let url):
+            // Held as a recipe file is.
+            OpenedFiles.retain(url)
+            waitingMenus.append(.file(url))
         case nil: break
         }
     }
@@ -238,8 +265,17 @@ struct RootView: View {
     private func showWaitingRecipe() -> Bool {
         guard let url = waitingRecipe else { return false }
         waitingRecipe = nil
+        restaurants.leave()
         selection = .foods
         openedRecipe = url
+        return true
+    }
+
+    /// Opens the restaurant menu import in Foods, which takes the first
+    /// waiting menu.
+    private func importWaitingMenu() -> Bool {
+        guard !waitingMenus.isEmpty else { return false }
+        newItem = .importMenu
         return true
     }
 
@@ -251,11 +287,11 @@ struct RootView: View {
     }
 
     /// `-open-backup` under UI testing: opens a file at launch through the
-    /// same handler as `onOpenURL`.
+    /// same handler as `onOpenURL`, then those the test opens later.
     private func openUITestFile() async {
-        if let url = await OpenedFiles.claimUITestFile(container: modelContext.container) {
-            route(url)
-        }
+        guard let url = await OpenedFiles.claimUITestFile(container: modelContext.container) else { return }
+        route(url)
+        for await url in OpenedFiles.uiTestFilesOpenedLater() { route(url) }
     }
 
     /// How many scans in To Review need the user (`PendingScanStatus`),
@@ -268,6 +304,7 @@ struct RootView: View {
         guard isFrontmost, SiriRequests.shared.pendingNewFoodName != nil,
               let name = SiriRequests.shared.claimNewFood()
         else { return false }
+        restaurants.leave()
         selection = .foods
         newFoodName = name
         return true
@@ -343,7 +380,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
+                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingMenus: $waitingMenus, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
             }
         }
         // Show Inspector, once per window, here rather than in each section
@@ -389,7 +426,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
+                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingMenus: $waitingMenus, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
                             // Today only, to keep the other tabs' toolbars
                             // clear. Leading, as Today's + is trailing.
                             .toolbar {

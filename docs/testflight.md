@@ -116,7 +116,7 @@ Do this for the first release, and again whenever a schema change adds a record 
 
 1. Check out `main`. In `Config/Local.xcconfig`, set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID, then run `xcodegen generate`.
 2. In Xcode, add `-initialize-cloudkit-schema` to the scheme's launch arguments (*Edit Scheme* > *Run* > *Arguments*) and run a Debug build, signed in to iCloud. The app opens once CloudKit answers. The console shows "Created the CloudKit Development schema", or the error. Remove the argument afterwards.
-3. In CloudKit Console, open `iCloud.ca.furrypaws.healthtracker`, Development, and check every record type: `CD_Food`, `CD_RecipeIngredient`, `CD_Meal`, `CD_FoodEntry`, `CD_WeightEntry`, `CD_CalorieGoal`, `CD_DailyActivity`, `CD_PendingHealthDeletion`, `CD_PendingScan`, `CD_WeightGoal` and `CD_UserProfile`. Nothing should be left over from other branches. Every field must have an "Encrypted" type except:
+3. In CloudKit Console, open `iCloud.ca.furrypaws.healthtracker`, Development, and check every record type: `CD_Food`, `CD_RecipeIngredient`, `CD_Meal`, `CD_FoodEntry`, `CD_WeightEntry`, `CD_CalorieGoal`, `CD_DailyActivity`, `CD_PendingHealthDeletion`, `CD_PendingScan`, `CD_WeightGoal`, `CD_UserProfile` and `CD_RestaurantMenu`. Nothing should be left over from other branches. Every field must have an "Encrypted" type except:
    - `CD_…_ckAsset` fields, which hold large values as assets. CloudKit always encrypts those.
    - Relationships: `CD_recipe` and `CD_food` on `CD_RecipeIngredient`, `CD_food` and `CD_meal` on `CD_FoodEntry`, and `CD_food` on `CD_PendingScan`.
    - `CD_entityName` and any other field Core Data adds for itself, which hold none of the user's values.

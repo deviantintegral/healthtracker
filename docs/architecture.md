@@ -12,8 +12,8 @@ The rules that follow from this design, such as which helper a write must go thr
 | `Packages/HealthStore` | Persistence: the SwiftData schema, the migration plan, the model container, and the helpers every write goes through. | SwiftData. No UI frameworks. |
 | `Packages/HealthSync` | Apple Health sync. Only `HealthKitGateway` imports HealthKit. | HealthKit. Linked on iOS only. |
 | `Packages/HealthIntents` | Siri, Shortcuts and Spotlight. | App Intents, Core Spotlight. No UI frameworks, no HealthKit. |
-| `Packages/LabelScanning` | Reading a nutrition label from photos. | Vision, Foundation Models. No UI frameworks, no network. |
-| `HealthTracker/` | The app: SwiftUI views that draw what the packages compute. | SwiftUI, and AppKit or UIKit only through representables. |
+| `Packages/LabelScanning` | Reading a nutrition label from photos, and suggesting what a restaurant menu's unrecognised column holds. | Vision, Foundation Models. No UI frameworks, no network. |
+| `HealthTracker/` | The app: SwiftUI views that draw what the packages compute. `RestaurantImport/` also loads a restaurant's page (WebKit) or PDF (PDFKit) for HealthCore to read. | SwiftUI, and AppKit or UIKit only through representables. |
 | `HealthTrackerWatch/` | The watch app. It keeps no store, only the latest snapshot in an App Group file, and links HealthCore only. | SwiftUI, WatchConnectivity. |
 
 The split has one purpose: a rule should be testable without a simulator. If you find yourself writing an `if` in a view that decides what the user's data means, it belongs in HealthCore.
@@ -30,7 +30,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 | `.local()` | A store in Application Support, with CloudKit off. | The default build. |
 | `.cloudKit(containerIdentifier:)` | The same store, mirrored to the user's private iCloud database. | Builds with `HEALTHTRACKER_CLOUDKIT`. See [iCloud sync for developers](icloud-sync.md). |
 
-The schema is versioned. Each change adds a `VersionedSchema` (the newest is `SchemaV16`) and a stage in `HealthStoreMigrationPlan`.
+The schema is versioned. Each change adds a `VersionedSchema` (the newest is `SchemaV17`) and a stage in `HealthStoreMigrationPlan`.
 
 Device-local state lives outside the synced store: Apple Health query anchors in their own `SyncState` configuration, and preferences, reminder settings, the welcome's state and the sync status record in `UserDefaults`.
 
@@ -38,8 +38,9 @@ Device-local state lives outside the synced store: Apple Health query anchors in
 
 Models live in `Packages/HealthStore`.
 
-- **`Food`**: a reusable item in *My Foods*. It stores its label basis (per serving, per 100 g or per 100 ml), named serving sizes and nutrient amounts. It may also have a photo of the product front, a photo of the nutrition panel, a barcode, a favourite flag, and the Reference Food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore and are stored as JSON keyed by raw value, so adding a nutrient needs no schema change.
+- **`Food`**: a reusable item in *My Foods*. It stores its label basis (per serving, per 100 g or per 100 ml), named serving sizes and nutrient amounts. It may also have a photo of the product front, a photo of the nutrition panel, a barcode, a favourite flag, and the Reference Food it was copied from (`referenceID`, such as `cnf:1696`) or the restaurant menu's food it was copied from (`menuItemID`). Nutrients come from the `Nutrient` catalogue in HealthCore and are stored as JSON keyed by raw value, so adding a nutrient needs no schema change.
 - **Recipes**: a recipe is a `Food` with a servings count, an optional cooked weight, method, source link, photo and rating, and ordered `RecipeIngredient` rows. Its per-serving nutrition is calculated by HealthCore's `RecipeCalculator` and stored in the food's ordinary label fields, so search, logging and Apple Health treat it like any other food. `RecipeGraph` refuses loops and orders recalculation so inner recipes come first. A loop that two devices create by editing at once is reported, not followed. A deleted ingredient's row stays, with its snapshot, so the recipe keeps its nutrition.
+- **`RestaurantMenu`**: a restaurant's menu that the user imported: its name, its foods with their stated nutrition (one JSON value, a CloudKit asset), and where and when they were last imported. HealthCore's `RestaurantMenus/` reads and checks it, and only `RestaurantMenuStore` writes it. A food copied from a menu is linked only by `menuItemID`, so changing or deleting a menu never changes foods. See [Restaurant menus for developers](restaurant-menus.md).
 - **`Meal`**: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack) and the time zone it was logged in. Deleting a meal deletes its entries.
 - **`FoodEntry`**: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. A Quick Calories entry is a `FoodEntry` with no food.
 - **`WeightEntry`**: body weight in kilograms. Its origin is the app or Apple Health.

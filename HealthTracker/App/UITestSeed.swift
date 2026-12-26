@@ -126,6 +126,9 @@ enum UITestSeed {
         if arguments.contains(amountsArgument) {
             seedAmounts(in: context)
         }
+        if arguments.contains(restaurantMenuArgument) {
+            seedRestaurantMenu(in: context)
+        }
         seedTodayFigures(in: context)
         try? context.save()
     }

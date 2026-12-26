@@ -25,6 +25,7 @@ UI tests launch the app with `-ui-testing YES`, which uses an in-memory store an
 | `-seed-quick-logging YES` | Realistic sample foods and meals |
 | `-seed-duplicate-foods YES` | A library with likely duplicates |
 | `-seed-recipes YES` | Sample recipes |
+| `-seed-restaurant-menu YES` | A saved sample restaurant menu |
 | `-seed-empty-meals YES` | A breakfast and lunch logged today |
 | `-seed-trends YES` | About seven months of weigh-ins, meals, goals and *Active Energy* |
 | `-seed-long-history YES` | Weekly weigh-ins over the two years before that |
@@ -40,7 +41,7 @@ UI tests launch the app with `-ui-testing YES`, which uses an in-memory store an
 | `-show-welcome YES`, `-show-tips YES`, `-show-whats-new YES` | Shows the welcome, the tips or What's New, which UI tests otherwise skip |
 | `-icloud-check arrives\|none\|waiting` | With `-show-welcome YES`, scripts the first launch's check of iCloud |
 | `-icloud-sync <state>` | Scripts the iCloud sync status: `completed`, `syncing`, `first-sync`, `waiting`, `offline`, `not-signed-in`, `storage-full` or `not-accepted`. The default is `off`. A running test can switch the state with a Darwin notification (`ICloudSyncMonitor.swift`). |
-| `-stub-label-scanner YES` | Scans without a camera or model. It also stubs recipe import's page download with a sample page. |
+| `-stub-label-scanner YES` | Scans without a camera or model. It also stubs recipe import's page download, and restaurant menu import's page loading, with sample pages. |
 | `-stub-label-ocr-text YES` | Gives the stub sample OCR text, so the flags that come from the label's text show |
 
 A UI test sets `SIRI_NEW_FOOD=<name>` in the app's environment to check the *New Food* form that Siri opens.

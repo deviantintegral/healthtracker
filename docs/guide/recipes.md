@@ -43,7 +43,7 @@ If one ingredient doesn't list a nutrient that the others do, the recipe's total
 
 ## Import a recipe
 
-Start from a recipe web page or from photos of one, instead of adding each ingredient by hand. On iPhone and iPad, choose *Import Recipe From a Link or Photos…* in the *Foods* toolbar's + menu. On the Mac, choose *Import Recipe* > *From a Link or Photos…* in the toolbar, or *File* > *Import Recipe…* (⌥⇧⌘N).
+Start from a recipe web page or from photos of one, instead of adding each ingredient by hand. On iPhone and iPad, choose *Import Recipe From a Link or Photos…* in the *Foods* toolbar's + menu. On the Mac, choose *File* > *Import Recipe…* (⌥⇧⌘N), or use the import menu in the *Foods* toolbar.
 
 - **From a link.** Paste the page's link. The app downloads that one page itself, over https. There is no server, account or fee in between.
 - **From photos.** Take or choose photos of a cookbook's ingredients and method pages, in order. The photos are read on your device and never kept.
@@ -80,7 +80,7 @@ A recipe with an ingredient that needs its amount checked can't be shared until 
 
 ### Open a shared recipe
 
-Open the file from Files or the Finder, or choose *Import Recipe File…*: under *File* (⌘O) or the toolbar's *Import Recipe* menu on the Mac, and in the *Foods* toolbar's + menu on iPhone and iPad. A review sheet shows the recipe and its nutrition before anything is saved.
+Open the file from Files or the Finder, or choose *Import Recipe File…*: under *File* (⌘O) or in the *Foods* toolbar's import menu on the Mac, and in the *Foods* toolbar's + menu on iPhone and iPad. A review sheet shows the recipe and its nutrition before anything is saved.
 
 Your own foods are reused, never overwritten:
 

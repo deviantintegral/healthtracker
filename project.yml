@@ -222,6 +222,11 @@ targets:
     supportedDestinations: [iOS, macOS]
     sources:
       - HealthTrackerTests
+      # The invented restaurant menus HealthCore's tests use, as a folder in
+      # the test bundle (see MenuFixtures in MenuPDFExtractorTests.swift).
+      - path: Packages/HealthCore/Tests/HealthCoreTests/Fixtures/RestaurantMenus
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: HealthTracker
     settings:

@@ -43,8 +43,8 @@ public enum BackupRestorer {
     ///
     /// It restores an empty backup with every rule above, and also deletes
     /// every day of Active Energy, all in the same save:
-    /// - Foods, recipes, meals, food entries, calorie goals, the weight
-    ///   goal, the profile and the app's weights are gone.
+    /// - Foods, recipes, restaurant menus, meals, food entries, calorie
+    ///   goals, the weight goal, the profile and the app's weights are gone.
     /// - `removingHealthSamples` decides what happens in Apple Health.
     ///   When true, each removed app weight and food entry gets a
     ///   `PendingHealthDeletion` tombstone, as a restore does, so its
@@ -141,10 +141,11 @@ public enum BackupRestorer {
         // no goal and no profile.
         for record in try context.fetch(FetchDescriptor<WeightGoal>()) { context.delete(record) }
         for record in try context.fetch(FetchDescriptor<UserProfile>()) { context.delete(record) }
+        for record in try context.fetch(FetchDescriptor<RestaurantMenu>()) { context.delete(record) }
     }
 
     /// Inserts the backup's foods with their recipe ingredients, meals with
-    /// their entries, and app weights. The plan has already dropped records
+    /// their entries, app weights and restaurant menus. The plan has already dropped records
     /// missing a required field, so the fallbacks here only cover optional
     /// ones. Recipes keep the nutrition in the file; nothing is recalculated.
     private static func insert(_ backup: HealthBackup, in context: ModelContext) throws {
@@ -174,6 +175,9 @@ public enum BackupRestorer {
             food.rating = record.recipeServings == nil ? nil : RecipeRating.normalized(record.rating)
             food.recipeMethod = record.recipeMethod
             food.recipeSourceURL = record.recipeSourceURL
+            // Kept even when its menu isn't in the file, as when a menu is
+            // deleted.
+            food.menuItemID = record.menuItemID
             context.insert(food)
             if let id = record.id, foodsByID[id] == nil {
                 foodsByID[id] = food
@@ -288,6 +292,21 @@ public enum BackupRestorer {
             profile.createdAt = record.createdAt ?? now
             profile.updatedAt = record.updatedAt ?? profile.createdAt
             context.insert(profile)
+        }
+
+        // Inserted as stored rather than through `RestaurantMenuStore`,
+        // which would give a new identifier and import date.
+        for record in backup.restaurantMenus ?? [] {
+            guard let identifier = record.identifier, let name = record.name else { continue }
+            let menu = RestaurantMenu(name: name)
+            menu.syncID = identifier
+            menu.createdAt = record.createdAt ?? now
+            menu.modifiedAt = record.modifiedAt ?? menu.createdAt
+            menu.importedAt = record.importedAt
+            menu.sourceURL = record.sourceURL
+            menu.sourceFileName = record.sourceFileName
+            menu.items = record.items ?? []
+            context.insert(menu)
         }
     }
 

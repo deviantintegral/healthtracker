@@ -49,7 +49,7 @@ Your foods and logged foods are added to the Spotlight index on your device, so 
 
 ## Limits
 
-- **Reference Foods aren't matched.** Copy one into *My Foods* first, by logging it once in the app.
+- **Reference Foods and restaurant menus aren't matched.** Copy a food into *My Foods* first, by logging it once in the app.
 - **On the Mac,** the same actions appear in Shortcuts and Spotlight. Whether Siri itself reaches them on macOS 27 hasn't been checked.
 - **Unverified on a device.** Siri can't run in automated tests. Live Siri, the Spotlight results, and a Siri-logged weight reaching Apple Health still need checking on a device.
 

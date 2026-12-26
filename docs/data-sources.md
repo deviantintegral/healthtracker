@@ -49,6 +49,14 @@ Product photos (CC BY-SA) are never bundled, and values are never merged with ot
 
 This is a reading of the licence, not legal advice. Recheck it against the ODbL text and Open Food Facts' licence page before each release. [Issue #153](https://github.com/deviantintegral/healthtracker/issues/153) tracks the check.
 
+## Restaurant menus
+
+The app ships no restaurant data. A menu the user [imports](guide/restaurant-menus.md) is their own copy of what that restaurant published.
+
+- It stays with their data: on the device, in iCloud and in backups.
+- A shared recipe file never includes a menu. A food copied from a menu is an ordinary food, so sharing a recipe that uses it includes its name, brand and nutrition.
+- No restaurant endorses the app or is affiliated with it.
+
 ## Related
 
 - [Regenerate the bundled data](regenerate-data.md)

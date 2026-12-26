@@ -119,7 +119,7 @@ Bundled product names are often in capitals. `ProductNameCasing` re-cases the na
 
 ## Private Cloud Compute
 
-Set `HEALTHTRACKER_PCC = YES` in `Config/Local.xcconfig` to also offer Apple's larger server model, which is tried before the on-device one. It sends the photos to Apple's servers, and it needs Apple's managed entitlement and so a paid developer account.
+Set `HEALTHTRACKER_PCC = YES` in `Config/Local.xcconfig` to also offer Apple's larger server model, which is tried before the on-device one. It sends the photos to Apple's servers, and for a [restaurant menu](restaurant-menus.md#column-suggestions) an unrecognised column's header and up to three of its cells. It needs Apple's managed entitlement and so a paid developer account.
 
 The flag adds the `HEALTHTRACKER_PCC` compilation condition and switches to an entitlements file with `com.apple.developer.private-cloud-compute`. That key name comes from Apple's developer forums, not Apple's documentation, and is **unverified**. Without the flag, the app contains no Private Cloud Compute code.
 

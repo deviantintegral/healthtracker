@@ -151,6 +151,7 @@ struct FoodCommands: Commands {
     @FocusedValue(\.referenceTarget) private var reference
     @FocusedValue(\.reviewScan) private var reviewScan
     @FocusedValue(\.rescanScans) private var rescanScans
+    @FocusedValue(\.restaurantActions) private var restaurant
     @FocusedValue(\.openForms) private var openForms
 
     var body: some Commands {
@@ -184,7 +185,14 @@ struct FoodCommands: Commands {
             }
             .keyboardShortcut("l", modifiers: [.command, .option])
             .disabled(favorites == nil)
-            Button("Add to My Foods") { reference?.add() }
+            Button(reference?.asksFirst == true ? "Add to My Foods…" : "Add to My Foods") {
+                // A restaurant food opens Check Nutrition.
+                if reference?.asksFirst == true {
+                    openForms.ifNoFormIsOpen { reference?.add() }
+                } else {
+                    reference?.add()
+                }
+            }
                 .keyboardShortcut("k", modifiers: [.command, .option])
                 .disabled(reference == nil)
             Divider()
@@ -197,6 +205,16 @@ struct FoodCommands: Commands {
             Button("Rescan") { openForms.ifNoFormIsOpen { rescanScans?.rescan() } }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(rescanScans == nil)
+            Divider()
+            Button("Rename Restaurant…") { openForms.ifNoFormIsOpen { restaurant?.rename() } }
+                .keyboardShortcut("e", modifiers: [.command, .control])
+                .disabled(restaurant == nil)
+            Button("Import Newer Menu…") { openForms.ifNoFormIsOpen { restaurant?.importNewer() } }
+                .keyboardShortcut("o", modifiers: [.command, .control])
+                .disabled(restaurant == nil)
+            Button("Delete Restaurant…") { openForms.ifNoFormIsOpen { restaurant?.delete() } }
+                .keyboardShortcut(.delete, modifiers: [.command, .control])
+                .disabled(restaurant == nil)
         }
     }
 

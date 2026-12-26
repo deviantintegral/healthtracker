@@ -23,7 +23,7 @@ struct RecipeShareExporterTests {
         "recipeMethod", "recipeSourceURL",
         "thumbnail",  // a recipe's photo only
     ]
-    private static let privateFoodFields: Set<String> = ["notes", "createdAt", "modifiedAt", "isFavorite", "rating", "panelPhoto"]
+    private static let privateFoodFields: Set<String> = ["notes", "createdAt", "modifiedAt", "isFavorite", "rating", "panelPhoto", "menuItemID"]
     private static let sharedIngredientFields: Set<String> = [
         "foodID", "amount", "name", "brand", "labelBasis", "servingSizes", "nutrients", "incompleteNutrients",
     ]
@@ -69,6 +69,7 @@ struct RecipeShareExporterTests {
         lentils.thumbnailData = Data([1, 2, 3])
         lentils.barcode = "00012345678905"
         rice.referenceID = "cnf:1234"
+        rice.menuItemID = "4F2E9C1B-7A35-4D0E-B6C8-92D1E5A7F304/rice|"
         for item in [lentils, tomato, muffin, rice] { context.insert(item) }
 
         let sauce = try save("Sauce", rating: 4, photo: Data([9, 9]), [cups(lentils), cups(tomato), cups(muffin)])
@@ -97,6 +98,7 @@ struct RecipeShareExporterTests {
             #expect(record.createdAt == nil)
             #expect(record.modifiedAt == nil)
             #expect(record.rating == nil)
+            #expect(record.menuItemID == nil)
             for ingredient in record.ingredients ?? [] { #expect(ingredient.createdAt == nil) }
         }
         // Only a recipe keeps its photo.

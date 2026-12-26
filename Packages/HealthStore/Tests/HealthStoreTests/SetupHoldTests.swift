@@ -153,7 +153,7 @@ struct SetupHoldTests {
     @Test func countsUseICloudsNames() throws {
         try receive()
         let counts = try UserData.countsByICloudType(in: context)
-        #expect(counts.count == SchemaV16.mainStoreModels.count)
+        #expect(counts.count == SchemaV17.mainStoreModels.count)
         #expect(counts["CD_WeightEntry"] == 1)
         #expect(counts["CD_UserProfile"] == 1)
         #expect(counts["CD_FoodEntry"] == 0)

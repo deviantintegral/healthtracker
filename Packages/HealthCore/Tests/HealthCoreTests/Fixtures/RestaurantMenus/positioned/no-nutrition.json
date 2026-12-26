@@ -1,0 +1,113 @@
+{
+ "kind": "webPage",
+ "runs": [
+  {
+   "text": "About Juniper Lane Grill",
+   "page": 0,
+   "x": 40,
+   "y": 30,
+   "width": 156.0,
+   "height": 13
+  },
+  {
+   "text": "Our Story",
+   "page": 0,
+   "x": 40,
+   "y": 64,
+   "width": 45.0,
+   "height": 10
+  },
+  {
+   "text": "Juniper Lane Grill opened in 2014 as a twelve seat diner.",
+   "page": 0,
+   "x": 40,
+   "y": 82,
+   "width": 256.5,
+   "height": 9
+  },
+  {
+   "text": "Today we cook for three neighbourhoods from the same recipes.",
+   "page": 0,
+   "x": 40,
+   "y": 95,
+   "width": 274.5,
+   "height": 9
+  },
+  {
+   "text": "Hours",
+   "page": 0,
+   "x": 40,
+   "y": 122,
+   "width": 25.0,
+   "height": 10
+  },
+  {
+   "text": "Monday to Friday: 11 a.m. to 10 p.m.",
+   "page": 0,
+   "x": 40,
+   "y": 140,
+   "width": 162.0,
+   "height": 9
+  },
+  {
+   "text": "Saturday and Sunday: 9 a.m. to 11 p.m.",
+   "page": 0,
+   "x": 40,
+   "y": 153,
+   "width": 171.0,
+   "height": 9
+  },
+  {
+   "text": "Weekly Specials",
+   "page": 0,
+   "x": 40,
+   "y": 180,
+   "width": 75.0,
+   "height": 10
+  },
+  {
+   "text": "Tuesday burger night, $14.50",
+   "page": 0,
+   "x": 40,
+   "y": 198,
+   "width": 126.0,
+   "height": 9
+  },
+  {
+   "text": "Friday fish and chips, $17.00",
+   "page": 0,
+   "x": 40,
+   "y": 211,
+   "width": 130.5,
+   "height": 9
+  },
+  {
+   "text": "Visit Us",
+   "page": 0,
+   "x": 40,
+   "y": 238,
+   "width": 40.0,
+   "height": 10
+  },
+  {
+   "text": "40 Juniper Lane",
+   "page": 0,
+   "x": 40,
+   "y": 256,
+   "width": 67.5,
+   "height": 9
+  },
+  {
+   "text": "Reservations for groups of 8 or more: 555-0142",
+   "page": 0,
+   "x": 40,
+   "y": 269,
+   "width": 207.0,
+   "height": 9
+  }
+ ],
+ "hints": {
+  "pageTitle": "About Juniper Lane Grill",
+  "host": "juniperlanegrill.example"
+ }
+}

@@ -10,8 +10,9 @@ public enum HealthBackupError: Error, Equatable, Sendable {
     /// missing or damaged.
     case damaged
     /// A newer app wrote the file in a format version this app can't read.
-    /// The version only goes up when existing data must be read differently,
-    /// so reading it as an older version could restore wrong values.
+    /// The version goes up when existing data must be read differently or
+    /// when a whole kind of record would be lost, so reading it as an older
+    /// version could restore wrong values or silently drop data.
     case newerVersion(Int)
     /// The file is a shared recipe (`SharedRecipeCodec`), not a backup.
     case isSharedRecipe
@@ -27,11 +28,12 @@ public struct DecodedHealthBackup: Equatable, Sendable {
 
 /// Reads and writes `HealthBackup` files.
 ///
-/// Version 2 (what `encode` writes, saved as `.htbackup`) is a zip archive:
-/// `backup.json` first, deflated, then each photo as a JPEG file under
-/// `photos/`, stored (JPEGs don't compress further). `backup.json` has the
-/// same keys and conventions as version 1, except that `thumbnail`,
-/// `frontPhoto` and `panelPhoto` hold the photo's path in the archive.
+/// Version 3 (what `encode` writes, saved as `.htbackup`) is version 2 with
+/// restaurant menus. Both are a zip archive: `backup.json` first, deflated,
+/// then each photo as a JPEG file under `photos/`, stored (JPEGs don't
+/// compress further). `backup.json` has the same keys and conventions as
+/// version 1, except that `thumbnail`, `frontPhoto` and `panelPhoto` hold
+/// the photo's path in the archive.
 /// Version 1 is that JSON on its own with base64 photos; it still decodes.
 ///
 /// `ZipArchive` only knows the zip format; every backup-specific rule
@@ -40,7 +42,7 @@ public enum HealthBackupCodec {
     /// The JSON document's name in the archive.
     static let documentName = "backup.json"
 
-    /// Writes a version-2 archive. Its JSON is pretty-printed with sorted
+    /// Writes a version-3 archive. Its JSON is pretty-printed with sorted
     /// keys, so files diff well and people can read them, and dates are
     /// ISO 8601 in UTC with milliseconds. Every entry is dated `exportedAt`,
     /// so the same backup always gives the same bytes.
@@ -108,9 +110,9 @@ public enum HealthBackupCodec {
         return decoder
     }
 
-    /// Decodes any version of the format up to this app's: a version-2
-    /// archive, or JSON on its own (version 1, or a `backup.json` taken out
-    /// of an archive, whose photos then read as nil). Throws
+    /// Decodes any version of the format up to this app's: an archive
+    /// (version 2 or 3), or JSON on its own (version 1, or a `backup.json`
+    /// taken out of an archive, whose photos then read as nil). Throws
     /// `HealthBackupError`.
     public static func decode(_ data: Data) throws(HealthBackupError) -> DecodedHealthBackup {
         guard ZipArchive.isZip(data) else { return try decodeDocument(data, photos: [:]) }

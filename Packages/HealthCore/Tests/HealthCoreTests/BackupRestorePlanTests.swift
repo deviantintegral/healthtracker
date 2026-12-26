@@ -72,6 +72,18 @@ struct BackupRestorePlanTests {
         #expect(backup.summary.isEmpty)
     }
 
+    @Test func aRestaurantMenuNeedsItsIdentifierAndAName() {
+        func menu(_ identifier: UUID?, _ name: String?) -> HealthBackup.RestaurantMenu {
+            HealthBackup.RestaurantMenu(identifier: identifier, name: name, items: [RestaurantMenuItem(name: "Fries", nutrients: [.energy: 450])])
+        }
+        // Only the identifier and name are required.
+        let bare = HealthBackup.RestaurantMenu(identifier: UUID(), name: "Bare")
+        let kept = menu(UUID(), "Prairie Grill")
+        let plan = HealthBackup(restaurantMenus: [kept, menu(nil, "No identifier"), menu(UUID(), nil), menu(UUID(), " \n"), bare]).restorePlan
+        #expect(plan.records.restaurantMenus == [kept, bare])
+        #expect(plan.unreadable == 3)
+    }
+
     @Test func recordsWithUnreadableRequiredFieldsAreSkippedNotDefaulted() throws {
         // Each kind has one good record and bad ones: a string weight, a
         // missing date, an entry with no amount, an unknown label basis.

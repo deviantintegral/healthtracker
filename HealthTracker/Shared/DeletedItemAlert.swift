@@ -11,6 +11,7 @@ enum DeletedItem {
     case loggedFood
     case meal
     case weight
+    case restaurant
 
     var title: String {
         switch self {
@@ -19,6 +20,7 @@ enum DeletedItem {
         case .loggedFood: String(localized: "This Food Was Deleted from the Log")
         case .meal: String(localized: "This Meal Was Deleted")
         case .weight: String(localized: "This Weight Was Deleted")
+        case .restaurant: String(localized: "This Restaurant Was Deleted")
         }
     }
 
@@ -34,7 +36,8 @@ extension View {
         alert(item.title, isPresented: isPresented) {
             Button("OK") {}
         } message: {
-            Text(DeletedItem.message)
+            // A restaurant's name was typed in an alert, which has closed.
+            Text(item == .restaurant ? String(localized: "Your changes can’t be saved.") : DeletedItem.message)
         }
         // Save is a toolbar button; see `observes(_:)`.
         .observes(isPresented.wrappedValue)

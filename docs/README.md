@@ -13,6 +13,7 @@ Start with the tour, then go to whatever you want to do.
 | [Foods and Reference Foods](guide/foods.md) | Add your own foods, search the bundled catalogue, and merge duplicates |
 | [Scan a food](guide/scan-food.md) | Add a packaged food from its barcode or a photo of its label |
 | [Recipes](guide/recipes.md) | Build, import, log and share recipes |
+| [Restaurant menus](guide/restaurant-menus.md) | Import a restaurant's nutrition PDF or page, and log its foods |
 | [Calories and goals](guide/goals.md) | Understand *Calories Remaining*, and set a daily goal and a weight goal |
 | [Weight and Trends](guide/weight-and-trends.md) | Log your weight and read the charts |
 | [Connect Apple Health](guide/apple-health.md) | Sync activity, weight and food with Apple Health |
@@ -45,6 +46,7 @@ Then the page for the area you are changing.
 | [iCloud sync for developers](icloud-sync.md) | Turn sync on, change the schema safely, and test on two devices |
 | [Apple Health sync](health-sync.md) | Understand the sync engine, and test on a real iPhone |
 | [Label scanning and barcodes](label-scanning.md) | Understand how a label is read and checked |
+| [Restaurant menus for developers](restaurant-menus.md) | Understand how a menu is read, and measure it on real files |
 | [Regenerate the bundled data](regenerate-data.md) | Rebuild the Reference Foods and barcode files |
 | [UI text rules](ui-text.md) | Word anything the app shows or says |
 | [Writing guide](writing-guide.md) | Write or review these docs |

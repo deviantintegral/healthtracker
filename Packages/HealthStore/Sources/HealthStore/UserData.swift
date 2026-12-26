@@ -58,7 +58,7 @@ public enum UserData {
     /// name in iCloud.
     public static func countsByICloudType(in context: ModelContext) throws -> [String: Int] {
         var counts: [String: Int] = [:]
-        for model in SchemaV16.mainStoreModels {
+        for model in SchemaV17.mainStoreModels {
             counts[iCloudType(model)] = try count(model, in: context)
         }
         return counts

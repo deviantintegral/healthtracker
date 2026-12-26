@@ -12,6 +12,7 @@ Your data stays on your devices, and in your own iCloud account if sync is on. T
 - **Scan packaged food.** Scan a barcode, or photograph the label and let your device read it. You review every value before it is saved. [Scan a food](docs/guide/scan-food.md)
 - **Search 22,000 foods offline.** A catalogue from Health Canada, the USDA and UK data ships inside the app. [Foods and Reference Foods](docs/guide/foods.md)
 - **Build recipes.** Combine foods into a dish, import one from a web page or a cookbook photo, and share it as a file. [Recipes](docs/guide/recipes.md)
+- **Import a restaurant's menu.** Give the app a restaurant's nutrition PDF or link, then search its foods and log them. [Restaurant menus](docs/guide/restaurant-menus.md)
 - **Set goals.** Set a daily calorie goal, or a goal weight and let the app suggest one. [Calories and goals](docs/guide/goals.md)
 - **See trends.** Chart your weight, calories and macros. [Weight and Trends](docs/guide/weight-and-trends.md)
 - **Work with Apple Health, Siri and Apple Watch.** [Apple Health](docs/guide/apple-health.md), [Siri and Shortcuts](docs/guide/siri.md), [Apple Watch](docs/guide/apple-watch.md)
@@ -22,7 +23,7 @@ On the Mac it is a Mac app, with menu commands, keyboard shortcuts, undo and mul
 ## What it doesn't do
 
 - **It doesn't guess.** HealthTracker never estimates the calories in a photo of your plate or a food it doesn't know. Scanning reads what the label prints, and Siri logs only foods you already have or calories you state yourself.
-- **It has no server.** Food and barcode lookups use data inside the app. Apart from iCloud sync, the only thing the app downloads is a recipe page whose link you paste in.
+- **It has no server.** Food and barcode lookups use data inside the app. Apart from iCloud sync, the app downloads only the recipe pages and restaurant menus whose links you give it.
 - **It isn't medical advice.** Goal figures are estimates.
 
 Some features haven't been tested on real devices yet. Where that is so, the feature's guide page says it under *Limits*.

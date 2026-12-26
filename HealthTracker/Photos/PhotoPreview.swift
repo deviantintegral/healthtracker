@@ -204,6 +204,13 @@ private struct PhotoPreviewModifier: ViewModifier {
             .alert("The photo couldn’t be opened.", isPresented: $failed) {
                 Button("OK", role: .cancel) {}
             }
+            // Nothing else can present over either. The Mac's Quick Look is a
+            // panel beside the window, so it holds nothing up.
+            #if os(iOS)
+            .countsAsOpenForm(while: selection != nil || failed)
+            #else
+            .countsAsOpenForm(while: failed)
+            #endif
     }
 
     private func open(_ request: PhotoPreviewRequest) async {

@@ -54,7 +54,7 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Add | Putting something into a list or form: "Add Ingredient", "Add to Favourites", "Add Serving Size". "Add Food" stays as the name of the logging dialog. | "Log" for these. |
 | Quick Calories | The calories-only entry and its form: the Add Food button, the Apple Watch's Log page button and its number pad's title, "Log Quick Calories…" in menus (a form follows, so the ellipsis), the form's "Log" and, when editing, "Save". Its energy field is "Energy", since it may show kJ. | "Quick Add", "Calories Only", "Log Calories". |
 | Logged food | A food in a meal in the Log, in prose and counts ("Logged Foods"). | "Food Entry", "Item". |
-| Search All Foods | The prompt of a search that covers My Foods and Reference Foods (Add Food, Foods). Its results show My Foods, then Reference Foods. | "Search Foods" for such a search: it reads as filtering only the short list on screen. |
+| Search All Foods | The prompt of a search that covers My Foods and Reference Foods (Add Food, Foods). Its results show My Foods, then Restaurant Foods, then Reference Foods. | "Search Foods" for such a search: it reads as filtering only the short list on screen. |
 | Done | The button that closes a dialog after something was saved in it (Add Food after a log), or the recipe ingredient picker, which stays open to add several foods. It replaces Cancel, which would suggest the log is thrown away. | "Close", or "Cancel" after a save. |
 | Logged, Deleted | Undo banners name what changed in the past tense, then offer Undo: "Logged Oats" (from Foods, with the meal: "Logged Oats to Lunch"), "Deleted Banana", "Deleted 2 Foods", "Deleted Breakfast", "Deleted Weight", "Dismissed Scan", "Merged 2 Foods into Oikos Yogurt", "Cleared Weight Goal", "Updated Peanut Butter" (Apply Scanned Label). | "Added", "Removed", "Success". |
 | Discard Changes, Keep Editing | The two answers when Cancel would lose unsaved changes. The question names what's lost: "Discard this new food?", "Discard your changes to this recipe?", "Discard this scan?" (with "The label reading and photos will be lost."). | "Don't Save", "Delete", "OK". |
@@ -95,6 +95,10 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Apply Scanned Label | Check Label’s default button, which applies at once and can be undone: the food takes the scanned values and serving and keeps the values the scan didn’t read. | "Apply", "Update", "Accept". |
 | Keep Saved Values | Check Label’s other button: the food keeps its values and the check is dropped (undoable). | "Dismiss", "Ignore", "Reject". |
 | To Review | Foods’ section of scans that wait to be read or reviewed, with their count, "To Review (2)". The Foods tab and sidebar badge counts those that need you. | "Pending", "Queue", "Inbox". |
+| Restaurant | A saved restaurant and its menu, as the thing listed, renamed and deleted: "Restaurants", "Save Restaurant", "Rename Restaurant…", "Delete Restaurant…", "Show Restaurants". | "Chain", "Venue", "Saved Menu". |
+| Restaurant Foods | The search section, in Foods and Add Food, of foods from saved menus that aren't in My Foods (or differ from their copy there). | "Menu Items", "Restaurant Items". |
+| Menu | One restaurant's foods: "Add to Menu", "Replace Menu", "Import Newer Menu…", "Search Menu". In running text it never means an app menu: name the command instead. | "List", "Catalogue"; "menu" for an app menu in running text. |
+| Import | The verb for reading a file or link from outside the app, to check before saving: "Import Restaurant Menu…", "Import Recipe…", "Import Recipe File…", "Import Newer Menu…". Copying a food into My Foods is "Add to My Foods", and loading a backup is "Restore". | "Upload", "Load"; "Scan" for a file or link. |
 
 ## What never changes
 

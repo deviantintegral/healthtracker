@@ -12,13 +12,19 @@ enum OpenedFile: Equatable {
     case backup(URL)
     /// A `.htrecipe` file, shown in the Foods import review.
     case recipe(URL)
+    /// A PDF, shown in the Foods restaurant menu import.
+    case nutritionPDF(URL)
 
     /// Chooses by what the file holds, not its name: a zip with
     /// `recipe.json` is a recipe, anything else a backup. A file that can't
-    /// be read (yet) goes by its extension, so the flow it reaches can say
-    /// why. Other file types are ignored.
+    /// be read (yet) goes by its extension, as every `.pdf` does, so the flow
+    /// it reaches can say why. Other file types are ignored.
     init?(url: URL) {
         guard url.isFileURL, let type = UTType(filenameExtension: url.pathExtension) else { return nil }
+        if type.conforms(to: .pdf) {
+            self = .nutritionPDF(url)
+            return
+        }
         let byName: OpenedFile
         if type.conforms(to: .healthTrackerRecipe) {
             byName = .recipe(url)
@@ -102,6 +108,9 @@ enum OpenedFiles {
     /// text file named `.htrecipe`).
     static let uiTestRecipeArgument = "-open-recipe"
 
+    /// The same for a restaurant menu PDF: `sample`, the stub mode's menu.
+    static let uiTestMenuArgument = "-open-menu"
+
     private static var uiTestFileClaimed = false
 
     /// The file a UI-test launch asks to open, written into the UI-test
@@ -109,6 +118,11 @@ enum OpenedFiles {
     static func claimUITestFile(container: ModelContainer) async -> URL? {
         guard !uiTestFileClaimed, let folder = BackupFiles.uiTestFolder else { return nil }
         let defaults = UserDefaults.standard
+        if defaults.string(forKey: String(uiTestMenuArgument.dropFirst())) == "sample" {
+            uiTestFileClaimed = true
+            let url = folder.appending(path: "Juniper Lane Menu.pdf")
+            return (try? RestaurantImportSamples.menuPDF().write(to: url)) == nil ? nil : url
+        }
         if let kind = defaults.string(forKey: String(uiTestRecipeArgument.dropFirst())) {
             uiTestFileClaimed = true
             return recipeFile(kind, container: container, folder: folder)
@@ -130,6 +144,33 @@ enum OpenedFiles {
                 return nil
             }
         } catch {
+            return nil
+        }
+    }
+
+    /// The Darwin notification a running UI test posts, after `-open-menu`,
+    /// to open another PDF: XCUITest's own `open(_:)` relaunches the app.
+    /// The file holds a web page's text, not a PDF.
+    static let uiTestMenuNotification = "ca.furrypaws.healthtracker.uitest.open-menu"
+
+    private static var laterUITestFiles: AsyncStream<Void>.Continuation?
+
+    /// The files a UI test opens while the app runs, for the window that
+    /// claimed the launch's file.
+    static func uiTestFilesOpenedLater() -> AsyncStream<URL> {
+        guard let folder = BackupFiles.uiTestFolder else { return AsyncStream { $0.finish() } }
+        let (requests, continuation) = AsyncStream.makeStream(of: Void.self)
+        laterUITestFiles = continuation
+        // The callback is a C function: it captures nothing.
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), nil,
+            { _, _, _, _, _ in Task { @MainActor in OpenedFiles.laterUITestFiles?.yield() } },
+            uiTestMenuNotification as CFString, nil, .deliverImmediately)
+        return AsyncStream {
+            for await _ in requests {
+                let url = folder.appending(path: "Juniper Lane Drinks.pdf")
+                if (try? Data("<html>Not found</html>".utf8).write(to: url)) != nil { return url }
+            }
             return nil
         }
     }

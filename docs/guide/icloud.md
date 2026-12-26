@@ -15,7 +15,7 @@ Sync follows the iCloud account your device is signed in to. If you sign out, th
 
 ## What syncs
 
-Foods and recipes with their photos, meals and logged foods, weights, calorie goals, your weight goal and profile, days of *Active Energy*, and scans waiting in *To Review*. Your two display units sync too.
+Foods and recipes with their photos, meals and logged foods, weights, calorie goals, your weight goal and profile, days of *Active Energy*, saved restaurant menus, and scans waiting in *To Review*. Your two display units sync too.
 
 Reminders, whether you have seen the welcome and tips, and the Apple Health connection stay on each device.
 
@@ -42,7 +42,7 @@ The status describes this device only. Apple doesn't tell an app how many change
 
 ## What Apple can read
 
-Every synced value is stored in iCloud's encrypted fields: your foods, meals, weights, goals, profile, *Active Energy* and scans. The keys are in your iCloud Keychain, so only your own devices can read the values. Photos are stored as encrypted files.
+Every synced value is stored in iCloud's encrypted fields: your foods, meals, weights, goals, profile, *Active Energy*, restaurant menus and scans. The keys are in your iCloud Keychain, so only your own devices can read the values. Photos are stored as encrypted files.
 
 What stays readable to Apple: the types and names of your records, which records are related, and when each was created and changed.
 

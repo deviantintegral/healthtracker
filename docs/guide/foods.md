@@ -8,12 +8,13 @@
 - **Scan it.** Choose *Scan Food* to read a barcode or photograph the label. See [Scan a food](scan-food.md).
 - **Copy a Reference Food.** See [Use a Reference Food](#use-a-reference-food).
 - **Build a recipe.** See [Recipes](recipes.md).
+- **Take it from a restaurant's menu.** See [Restaurant menus](restaurant-menus.md).
 
 While you type a new food's name, the form looks for a food with the same name. If it finds one, "You already have…" appears under *Brand*. *Show Food* closes the form without saving, scrolls to that food and shows its details.
 
 ## Find a food
 
-Searching in *Foods*, Add Food or Add Ingredient looks through *My Foods* and the Reference Foods together. In *Foods* and Add Food the search field says "Search All Foods". Results come in two sections, *My Foods* first. On iPhone and iPad, *Foods* also says what a search covers before you type.
+Searching in *Foods*, Add Food or Add Ingredient looks through *My Foods* and the Reference Foods together. In *Foods* and Add Food the search field says "Search All Foods". *My Foods* come first, then *Restaurant Foods* when a [saved menu](restaurant-menus.md) matches (not in Add Ingredient), then the Reference Foods. On iPhone and iPad, *Foods* also says what a search covers before you type.
 
 - **My Foods** are listed closest name first, so "milk" finds Milk, then Milk, 2%, then Oat Milk. In Add Food, favourites and the foods you logged most recently come next.
 - **Reference Foods** show up to 50 matches, best first. Each is tagged with its source: Canada, USDA Foundation, USDA SR Legacy, USDA Survey or UK. Your region's source comes first among equal matches.

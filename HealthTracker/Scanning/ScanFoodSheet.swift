@@ -1217,8 +1217,12 @@ private struct LiveBarcodeScanner: UIViewControllerRepresentable {
 
 /// The user's foods that probably are the found product, above it, each
 /// with Use Existing. Nothing changes unless the user picks one.
-private struct ProductMatchesSection: View {
+struct ProductMatchesSection: View {
     let matches: [DuplicateFood]
+    var footer: LocalizedStringKey = "Use Existing adds this barcode to your food instead of making a new one."
+    /// Starts the identifiers, so another screen (a restaurant food's
+    /// confirmation) has its own.
+    var identifierPrefix = "barcode"
     let use: (Food) -> Void
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
@@ -1237,15 +1241,15 @@ private struct ProductMatchesSection: View {
         if !live.isEmpty {
             Section {
                 ForEach(live, id: \.food.persistentModelID) { match in
-                    DuplicateRow(duplicate: match, energyUnit: energyUnit, useIdentifier: "barcode-use-existing-\(match.food.name)") {
+                    DuplicateRow(duplicate: match, energyUnit: energyUnit, useIdentifier: "\(identifierPrefix)-use-existing-\(match.food.name)") {
                         use(match.food)
                     }
                 }
             } header: {
                 Text("Already in Your Foods?")
-                    .accessibilityIdentifier("barcode-matches-section")
+                    .accessibilityIdentifier("\(identifierPrefix)-matches-section")
             } footer: {
-                Text("Use Existing adds this barcode to your food instead of making a new one.")
+                Text(footer)
             }
         }
     }

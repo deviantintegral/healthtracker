@@ -24,7 +24,7 @@ Each morning, until the iPhone sends the new day's numbers, *Today* says "Waitin
 
 The amount is the one you logged last time, in the unit you used. To log a different amount, use the iPhone.
 
-Search looks through your own foods and recipes on the iPhone, not the Reference Foods. When the iPhone isn't nearby, search filters the listed foods instead, and says so.
+Search looks through your own foods and recipes on the iPhone, not the Reference Foods or your restaurant menus. When the iPhone isn't nearby, search filters the listed foods instead, and says so.
 
 A food you have never logged isn't listed or found, because the watch has no amount to log it with. Neither is a food whose last amount no longer fits its label.
 

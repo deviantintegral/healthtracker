@@ -2,7 +2,7 @@
 
 A HealthTracker backup is one `.htbackup` file holding every synced record. It is a standard zip archive, so it is meant to be readable and usable without the app. The types live in `Packages/HealthCore/Sources/HealthCore/Backup/` (`HealthBackup`, `HealthBackupCodec`), and the zip container in `Packages/HealthCore/Sources/HealthCore/Archive/` (`ZipArchive`).
 
-Samples are committed in `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/`: `backup-v1.json` (version 1), `backup-v2.htbackup` (version 2; re-encoding it reproduces its bytes) and `backup-v2-infozip.zip` (the same data re-zipped with Info-ZIP inside a top-level folder).
+Samples are committed in `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/`: `backup-v1.json` (version 1), `backup-v2.htbackup` (version 2; re-encoding it as version 2 reproduces its bytes), `backup-v2-infozip.zip` (the same data re-zipped with Info-ZIP inside a top-level folder) and `backup-v3.htbackup` (version 3, with a restaurant menu; re-encoding it reproduces its bytes).
 
 ## Archive
 
@@ -22,7 +22,7 @@ Readers ignore entries they don't know, and accept all entries inside one top-le
 | Key | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `format` | string | yes | Always `"healthtracker-backup"`. Files without it are rejected. |
-| `formatVersion` | integer | yes | The format version. Currently `2`. |
+| `formatVersion` | integer | yes | The format version. Currently `3`. |
 | `exportedAt` | date | no | When the backup was made. |
 | `appVersion` | string | no | The exporting app's version, for people reading the file. |
 | `foods` | array | yes | Foods (see below). |
@@ -33,6 +33,7 @@ Readers ignore entries they don't know, and accept all entries inside one top-le
 | `pendingScans` | array | no | Label scans waiting for review, with their photos. Absent when there are none, and in files from before barcode scanning. |
 | `weightGoal` | object | no | The weight goal. Absent when none is set, and in files from before weight goals; either restores as no goal. |
 | `userProfile` | object | no | The birth date, sex and height the maintenance estimate uses. Absent when never saved, and in files from before weight goals; either restores as no profile. |
+| `restaurantMenus` | array | no | Saved restaurant menus, each holding its items. Absent when there are none, and in files from before version 3; either restores as no menus. |
 
 Keys are written in sorted order and pretty-printed, so two backups diff cleanly.
 
@@ -62,8 +63,9 @@ Every record field is optional when read, so one odd value never makes the whole
 | Pending scan | `frontPhoto`, `panelPhoto` or `result`; for a correction, a `foodID` of a restored food |
 | Weight goal | `goalKilograms` (above zero) |
 | User profile | nothing |
+| Restaurant menu | `identifier`, `name` (not empty) |
 
-**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (the archive path of a JPEG, such as `photos/food-1.jpg`: the product front from a label scan, or a recipe's photo; up to 1024 px for photos saved since foods kept their panel photo, smaller before; absent in files from before label scanning), `panelPhoto` (the archive path of a JPEG of the scanned nutrition panel, such as `photos/food-1-panel.jpg`; absent for recipes, for foods saved before foods kept their panel photo, and in older files), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite), and for recipes `recipeServings`, `recipeCookedWeightGrams`, `incompleteNutrients` and `ingredients` (all absent in files from before recipes, which restore as plain foods), and `referenceID` (the bundled reference food it was copied from, such as `cnf:1696`; absent for other foods and in files from before reference foods), and `barcode` (the product's 14-digit GTIN, such as `00055577102145`, for a food saved from a barcode scan; absent for other foods and in files from before barcodes), and for recipes `rating` (whole stars from 1 to 5; absent when unrated and in files from before ratings, which restore as unrated; a value outside 1 to 5 restores as unrated), and for recipes `recipeMethod` (the method, as plain text) and `recipeSourceURL` (the link the recipe came from, as a string, exactly as the recipe editor shows it), each absent when the recipe has none and in files from before recipe methods and source links, which restore with neither.
+**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (the archive path of a JPEG, such as `photos/food-1.jpg`: the product front from a label scan, or a recipe's photo; up to 1024 px for photos saved since foods kept their panel photo, smaller before; absent in files from before label scanning), `panelPhoto` (the archive path of a JPEG of the scanned nutrition panel, such as `photos/food-1-panel.jpg`; absent for recipes, for foods saved before foods kept their panel photo, and in older files), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite), and for recipes `recipeServings`, `recipeCookedWeightGrams`, `incompleteNutrients` and `ingredients` (all absent in files from before recipes, which restore as plain foods), and `referenceID` (the bundled reference food it was copied from, such as `cnf:1696`; absent for other foods and in files from before reference foods), and `barcode` (the product's 14-digit GTIN, such as `00055577102145`, for a food saved from a barcode scan; absent for other foods and in files from before barcodes), and for recipes `rating` (whole stars from 1 to 5; absent when unrated and in files from before ratings, which restore as unrated; a value outside 1 to 5 restores as unrated), and for recipes `recipeMethod` (the method, as plain text) and `recipeSourceURL` (the link the recipe came from, as a string, exactly as the recipe editor shows it), each absent when the recipe has none and in files from before recipe methods and source links, which restore with neither, and `menuItemID` (the restaurant menu item it was copied from: the menu's `identifier`, `/` and the item's `key`, such as `4F2E9C1B-7A35-4D0E-B6C8-92D1E5A7F304/fries|`; kept even when that menu is gone; absent for other foods and in files from before version 3).
 
 A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one serving named `serving` (with the cooked weight divided by the servings as its grams, when `recipeCookedWeightGrams` is known), and its `nutrients` are per serving, calculated from the ingredients. A restore keeps those values as they are; the app recalculates a recipe only when it or one of its ingredients is edited. `incompleteNutrients` lists `Nutrient` raw values whose amounts are partial sums because some ingredients don't state them (absent when none are); a restore ignores names it doesn't know.
 
@@ -85,13 +87,17 @@ A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one servin
 
 **User profile**: `birthDate`, `sex` (`female` or `male`; absent when not set, and any other value restores as not set), `heightCentimetres`, `createdAt`, `updatedAt`. Every field is optional. There is at most one, and a restore replaces the device's.
 
+**Restaurant menu**: `identifier` (UUID; the `menuItemID` of a food copied from the menu starts with it), `name` (the restaurant's), `createdAt`, `modifiedAt`, `importedAt` (when items were last imported), `sourceURL` (the last import's link; absent when it was a file), `sourceFileName` (the last import's file name; absent when it was a link) and `items`, in the menu's order. A restore replaces all the device's menus with the file's. Menus aren't in the CSV export.
+
+**Menu item** (inside a menu's `items`): `key` (the name and serving text in lower case, joined by `|`; it identifies the item within its menu, so when a menu repeats a name and serving the key also ends with the heading, a number or both), `name`, `section` (the heading it's listed under), `servingText` (the serving as printed, such as `219 g`), `servingGrams`, `servingMilliliters` and `nutrients` (for one serving, as the restaurant states them). `key`, `name` and `nutrients` are required: an item without them, or with an unreadable value, is left out and the rest of the menu is kept. Items left out this way aren't in the confirmation's count of skipped records.
+
 Not included: display unit preferences (per device), Health sync state such as query anchors and written versions (per device), and pending Health deletions (sync bookkeeping).
 
 ## Versions
 
-- Adding an optional field does **not** change `formatVersion`. Readers ignore keys they don't know, so older apps read newer files, and fields an older file lacks take defaults.
-- `formatVersion` goes up only when existing data has to be read differently. Version 2 moved photos out of the JSON into archive entries. The app keeps reading every earlier version.
-- A file with a higher `formatVersion` than the app knows is refused, with a message to update the app. Reading it as an older version could restore wrong values.
+- Adding an optional field to a record does **not** change `formatVersion`. Readers ignore keys they don't know, so older apps read newer files, and fields an older file lacks take defaults.
+- `formatVersion` goes up when existing data has to be read differently, or when an older app restoring the file would silently lose a whole kind of record. Version 2 moved photos out of the JSON into archive entries. Version 3 added restaurant menus (`restaurantMenus`, and a food's `menuItemID`); its layout is otherwise version 2's. Every backup is now written as version 3, with or without menus. The app keeps reading every earlier version.
+- A file with a higher `formatVersion` than the app knows is refused, with a message to update the app. Reading it as an older version could restore wrong values, or drop records.
 - Every schema change in `Packages/HealthStore` must add its fields here and in `HealthBackup`; `BackupTests.theBackupCoversEveryStoredProperty` fails until it does.
 
 ## Version 1
@@ -110,7 +116,7 @@ Top level of `recipe.json`:
 - `recipeID`: the `id` of the shared recipe among `foods`.
 - `foods`: the shared recipe, then every food its ingredients use, nested recipes included, each once, with `id`s `food-1`, `food-2`, … (unique within the file only).
 
-The records are the backup's `Food` and `RecipeIngredient` (see Records), so a recipe file reads like a small backup. Shared: `id`, `name`, `brand`, `labelBasis`, `servingSizes`, `nutrients`, `incompleteNutrients`, `referenceID`, `barcode`, the recipe fields (`recipeServings`, `recipeCookedWeightGrams`, `recipeMethod`, `recipeSourceURL`, `ingredients`) and, for recipes only, `thumbnail`. Left out, as private to the sender: a food's `notes`, `isFavorite`, `rating`, `createdAt` and `modifiedAt`, an ingredient's `createdAt`, the thumbnail of a plain food, and any food's `panelPhoto` (the label's values are in the record). A received `panelPhoto` is dropped. Nothing else from a backup (meals, entries, weights, goals, activity, scans) is in the file.
+The records are the backup's `Food` and `RecipeIngredient` (see Records), so a recipe file reads like a small backup. Shared: `id`, `name`, `brand`, `labelBasis`, `servingSizes`, `nutrients`, `incompleteNutrients`, `referenceID`, `barcode`, the recipe fields (`recipeServings`, `recipeCookedWeightGrams`, `recipeMethod`, `recipeSourceURL`, `ingredients`) and, for recipes only, `thumbnail`. Left out, as private to the sender: a food's `notes`, `isFavorite`, `rating`, `createdAt`, `modifiedAt` and `menuItemID` (it names an item in the sender's own menus), an ingredient's `createdAt`, the thumbnail of a plain food, and any food's `panelPhoto` (the label's values are in the record). A received `panelPhoto` is dropped. Nothing else from a backup (meals, entries, weights, goals, activity, scans, restaurant menus) is in the file.
 
 Photos are archive entries as in a backup: `photos/food-<id>.jpg`, stored, one per recipe with a photo. A photo field that names a missing entry counts as absent, and a photo that isn't a JPEG, is over 1 MB or belongs to a plain food is dropped.
 

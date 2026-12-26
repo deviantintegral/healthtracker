@@ -19,8 +19,8 @@ public enum RecipeShareProblem: Error, Equatable, Sendable {
 ///
 /// The file holds the recipe, every recipe nested in it and every food its
 /// ingredients use, mapped as the backup maps them (`BackupExporter`), minus
-/// what is private to the sharer: notes, favourites, dates, ratings, and the
-/// photo of a plain food. A recipe's own photo is shared.
+/// what is private to the sharer: notes, favourites, dates, ratings, links to
+/// their restaurant menus, and the photo of a plain food. A recipe's own photo is shared.
 @MainActor
 public enum RecipeShareExporter {
     /// Why `recipe` can't be shared, or nil when it can: it isn't a recipe,
@@ -75,6 +75,8 @@ public enum RecipeShareExporter {
         record.createdAt = nil
         record.modifiedAt = nil
         record.rating = nil
+        // It names an item in the sharer's own menus, which aren't in the file.
+        record.menuItemID = nil
         if !isRecipe { record.thumbnail = nil }
         // The label's values travel in the record; the photo of it stays.
         record.panelPhoto = nil

@@ -109,6 +109,9 @@ struct EntryForm: View {
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
+    @State private var restaurantResults = RestaurantResults()
+    /// A restaurant food being confirmed, then given an amount.
+    @State private var restaurantFood: RestaurantFoodToConfirm?
     @State private var sheet: EntryFormSheet?
     /// The Quick Calories form pushed over the list.
     @State private var quickCalories: QuickCaloriesStart?
@@ -129,6 +132,10 @@ struct EntryForm: View {
 
     private var referenceFoods: [ReferenceFood] {
         isSearching ? referenceResults.foods : []
+    }
+
+    private var restaurantFoods: [RestaurantMenuSearch.Result] {
+        isSearching ? restaurantResults.foods : []
     }
 
     /// "Lunch · Today".
@@ -170,6 +177,7 @@ struct EntryForm: View {
                     let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
                     if !Task.isCancelled { referenceResults = results }
                 }
+                .restaurantFoodSearch(searchText, copiesIn: foods, results: $restaurantResults)
                 // Also decodes the catalogue now, so the first search is
                 // quicker.
                 .task {
@@ -206,6 +214,14 @@ struct EntryForm: View {
                         confirmTitle: "Log"
                     ) { amount in
                         add(reference, amount: amount)
+                    }
+                }
+                .navigationDestination(item: $restaurantFood) { food in
+                    RestaurantFoodLogSteps(food: food) { use, amount in
+                        log(amount: amount) { food.food(for: use, in: modelContext) }
+                    } onGone: {
+                        restaurantResults.removeMenu(food.result.menuIdentifier)
+                        restaurantFood = nil
                     }
                 }
                 .navigationDestination(item: $quickCalories) { start in
@@ -293,6 +309,9 @@ struct EntryForm: View {
                         }
                     }
                 }
+                RestaurantFoodsSection(results: restaurantFoods) { result in
+                    restaurantRow(result)
+                }
                 if !referenceResults.isCurrent(for: searchText) {
                     HStack(spacing: 8) {
                         ProgressView()
@@ -354,7 +373,8 @@ struct EntryForm: View {
                 scanButton(identifier: "entry-empty-scan-food")
             }
         } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
-                    && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText) {
+                    && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText)
+                    && restaurantFoods.isEmpty && restaurantResults.isCurrent(for: searchText) {
             // `ContentUnavailableView.search(text:)` with actions.
             ContentUnavailableView {
                 Label("No Results for “\(searchText.trimmed)”", systemImage: "magnifyingglass")
@@ -461,6 +481,30 @@ struct EntryForm: View {
         }
     }
 
+    private func restaurantRow(_ result: RestaurantMenuSearch.Result) -> some View {
+        Button {
+            choose(result)
+        } label: {
+            HStack {
+                RestaurantFoodRow(result: result, energyUnit: energyUnit)
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("entry-restaurant-\(result.rowIdentifier)")
+    }
+
+    /// A restaurant food with a matching copy goes on to its amount. Others
+    /// are confirmed first.
+    private func choose(_ result: RestaurantMenuSearch.Result) {
+        switch result.start(in: modelContext) {
+        case .use(let food): chosenFood = food
+        case .confirm(let food): restaurantFood = food
+        case .gone: restaurantResults.removeMenu(result.menuIdentifier)
+        }
+    }
+
     /// The amount as the row and its quick-log button name it, with the
     /// weight of the food's size: "2 slices · 70 g" in the row, and with a
     /// comma in the button's label, which VoiceOver reads.
@@ -494,15 +538,16 @@ struct EntryForm: View {
         log(amount: amount) { ReferenceFoodStore.food(for: reference, in: modelContext) }
     }
 
-    /// Logs `amount` of `food()` into the destination meal, in one undoable
-    /// edit, through `FoodEntry.log`. An empty meal is inserted along with
+    /// Logs `amount` of `food()` (`nil` when it has gone) into the
+    /// destination meal, in one undoable edit, through `FoodEntry.log`. An empty meal is inserted along with
     /// its first food, so one Undo removes the meal, the entry and any food
     /// copied for it. Then it's back to the list with "Logged Oats", or an
     /// alert if nothing was logged.
-    private func log(amount: EntryAmount, food: () -> Food) {
+    private func log(amount: EntryAmount, food: () -> Food?) {
         let entry = modelContext.edit(undoManager: undoManager) { () -> FoodEntry? in
-            try? FoodEntry.log(
-                food(),
+            guard let food = food() else { return nil }
+            return try? FoodEntry.log(
+                food,
                 amount: amount,
                 into: targetMeal,
                 orNewMealOf: target.type,
@@ -531,6 +576,7 @@ struct EntryForm: View {
         let logged = AddFoodLog(name: entry.name)
         chosenFood = nil
         chosenReference = nil
+        restaurantFood = nil
         searchText = ""
         #if os(iOS)
         // End the search too. On iPad an active search, even a cleared

@@ -1,0 +1,2137 @@
+{
+ "kind": "pdf",
+ "runs": [
+  {
+   "text": "Juniper Lane Grill : valeurs nutritives",
+   "page": 0,
+   "x": 18,
+   "y": 30,
+   "width": 253.5,
+   "height": 13
+  },
+  {
+   "text": "Aliment",
+   "page": 0,
+   "x": 18,
+   "y": 68,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "Portion",
+   "page": 0,
+   "x": 236.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 242.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Calories",
+   "page": 0,
+   "x": 268.0,
+   "y": 68,
+   "width": 24.0,
+   "height": 6
+  },
+  {
+   "text": "Lipides",
+   "page": 0,
+   "x": 300.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 306.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Gras",
+   "page": 0,
+   "x": 339.0,
+   "y": 60,
+   "width": 12.0,
+   "height": 6
+  },
+  {
+   "text": "saturés (g)",
+   "page": 0,
+   "x": 328.5,
+   "y": 68,
+   "width": 33.0,
+   "height": 6
+  },
+  {
+   "text": "Gras",
+   "page": 0,
+   "x": 374.0,
+   "y": 60,
+   "width": 12.0,
+   "height": 6
+  },
+  {
+   "text": "trans (g)",
+   "page": 0,
+   "x": 366.5,
+   "y": 68,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "Cholestérol",
+   "page": 0,
+   "x": 399.5,
+   "y": 60,
+   "width": 33.0,
+   "height": 6
+  },
+  {
+   "text": "(mg)",
+   "page": 0,
+   "x": 410.0,
+   "y": 68,
+   "width": 12.0,
+   "height": 6
+  },
+  {
+   "text": "Sodium",
+   "page": 0,
+   "x": 443.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(mg)",
+   "page": 0,
+   "x": 446.0,
+   "y": 68,
+   "width": 12.0,
+   "height": 6
+  },
+  {
+   "text": "Protéines",
+   "page": 0,
+   "x": 471.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 480.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Glucides",
+   "page": 0,
+   "x": 506.0,
+   "y": 60,
+   "width": 24.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 513.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Fibres",
+   "page": 0,
+   "x": 540.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 544.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Sucres",
+   "page": 0,
+   "x": 570.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 574.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Déjeuners",
+   "page": 0,
+   "x": 18,
+   "y": 86,
+   "width": 45.0,
+   "height": 10
+  },
+  {
+   "text": "Œufs bénédictine classiques",
+   "page": 0,
+   "x": 18,
+   "y": 102,
+   "width": 94.5,
+   "height": 7
+  },
+  {
+   "text": "310",
+   "page": 0,
+   "x": 250.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "610",
+   "page": 0,
+   "x": 282.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "39",
+   "page": 0,
+   "x": 316.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 354.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0,8",
+   "page": 0,
+   "x": 382.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "425",
+   "page": 0,
+   "x": 422.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1460",
+   "page": 0,
+   "x": 451.0,
+   "y": 102,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 0,
+   "x": 492.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "38",
+   "page": 0,
+   "x": 524.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 557.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 587.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Omelette aux champignons et fromage",
+   "page": 0,
+   "x": 18,
+   "y": 115,
+   "width": 122.5,
+   "height": 7
+  },
+  {
+   "text": "290",
+   "page": 0,
+   "x": 250.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "440",
+   "page": 0,
+   "x": 282.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "33",
+   "page": 0,
+   "x": 316.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "13",
+   "page": 0,
+   "x": 354.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0,6",
+   "page": 0,
+   "x": 382.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "510",
+   "page": 0,
+   "x": 422.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "890",
+   "page": 0,
+   "x": 454.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "29",
+   "page": 0,
+   "x": 492.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 527.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 557.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 587.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Crêpes au sirop d’érable",
+   "page": 0,
+   "x": 18,
+   "y": 128,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "260",
+   "page": 0,
+   "x": 250.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "560",
+   "page": 0,
+   "x": 282.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 0,
+   "x": 316.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 357.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,3",
+   "page": 0,
+   "x": 382.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "95",
+   "page": 0,
+   "x": 426.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "720",
+   "page": 0,
+   "x": 454.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "13",
+   "page": 0,
+   "x": 492.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "92",
+   "page": 0,
+   "x": 524.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 557.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 0,
+   "x": 584.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Pain doré brioché aux bleuets",
+   "page": 0,
+   "x": 18,
+   "y": 141,
+   "width": 101.5,
+   "height": 7
+  },
+  {
+   "text": "280",
+   "page": 0,
+   "x": 250.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "540",
+   "page": 0,
+   "x": 282.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 0,
+   "x": 316.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 357.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,4",
+   "page": 0,
+   "x": 382.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 0,
+   "x": 422.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "540",
+   "page": 0,
+   "x": 454.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 492.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "78",
+   "page": 0,
+   "x": 524.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 557.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "31",
+   "page": 0,
+   "x": 584.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Bol de gruau aux pommes",
+   "page": 0,
+   "x": 18,
+   "y": 154,
+   "width": 80.5,
+   "height": 7
+  },
+  {
+   "text": "340",
+   "page": 0,
+   "x": 250.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "360",
+   "page": 0,
+   "x": 282.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 319.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1,5",
+   "page": 0,
+   "x": 350.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 389.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 429.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "180",
+   "page": 0,
+   "x": 454.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 0,
+   "x": 492.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "64",
+   "page": 0,
+   "x": 524.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 557.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 0,
+   "x": 584.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Assiette du bûcheron",
+   "page": 0,
+   "x": 18,
+   "y": 167,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "480",
+   "page": 0,
+   "x": 250.5,
+   "y": 167,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "950",
+   "page": 0,
+   "x": 282.5,
+   "y": 167,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "54",
+   "page": 0,
+   "x": 316.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 0,
+   "x": 354.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 389.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "590",
+   "page": 0,
+   "x": 422.5,
+   "y": 167,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "2130",
+   "page": 0,
+   "x": 451.0,
+   "y": 167,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 0,
+   "x": 492.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "71",
+   "page": 0,
+   "x": 524.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 557.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 0,
+   "x": 584.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Yogourt, granola et petits fruits",
+   "page": 0,
+   "x": 18,
+   "y": 180,
+   "width": 115.5,
+   "height": 7
+  },
+  {
+   "text": "250",
+   "page": 0,
+   "x": 250.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "310",
+   "page": 0,
+   "x": 282.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 319.5,
+   "y": 180,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 357.5,
+   "y": 180,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,1",
+   "page": 0,
+   "x": 382.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 426.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 0,
+   "x": 454.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 0,
+   "x": 492.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 0,
+   "x": 524.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 557.5,
+   "y": 180,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 0,
+   "x": 584.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Salades et bols",
+   "page": 0,
+   "x": 18,
+   "y": 201,
+   "width": 75.0,
+   "height": 10
+  },
+  {
+   "text": "Salade César au poulet grillé",
+   "page": 0,
+   "x": 18,
+   "y": 217,
+   "width": 101.5,
+   "height": 7
+  },
+  {
+   "text": "320",
+   "page": 0,
+   "x": 250.5,
+   "y": 217,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "470",
+   "page": 0,
+   "x": 282.5,
+   "y": 217,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 0,
+   "x": 316.0,
+   "y": 217,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 357.5,
+   "y": 217,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,4",
+   "page": 0,
+   "x": 382.5,
+   "y": 217,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "105",
+   "page": 0,
+   "x": 422.5,
+   "y": 217,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "980",
+   "page": 0,
+   "x": 454.5,
+   "y": 217,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "39",
+   "page": 0,
+   "x": 492.0,
+   "y": 217,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 0,
+   "x": 524.0,
+   "y": 217,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 557.5,
+   "y": 217,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 587.5,
+   "y": 217,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Salade de chèvre chaud",
+   "page": 0,
+   "x": 18,
+   "y": 230,
+   "width": 77.0,
+   "height": 7
+  },
+  {
+   "text": "270",
+   "page": 0,
+   "x": 250.5,
+   "y": 230,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "350",
+   "page": 0,
+   "x": 282.5,
+   "y": 230,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 0,
+   "x": 316.0,
+   "y": 230,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 357.5,
+   "y": 230,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,2",
+   "page": 0,
+   "x": 382.5,
+   "y": 230,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 0,
+   "x": 426.0,
+   "y": 230,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "510",
+   "page": 0,
+   "x": 454.5,
+   "y": 230,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "13",
+   "page": 0,
+   "x": 492.0,
+   "y": 230,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 0,
+   "x": 524.0,
+   "y": 230,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 557.5,
+   "y": 230,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 0,
+   "x": 584.0,
+   "y": 230,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Bol de saumon et riz",
+   "page": 0,
+   "x": 18,
+   "y": 243,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "430",
+   "page": 0,
+   "x": 250.5,
+   "y": 243,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "610",
+   "page": 0,
+   "x": 282.5,
+   "y": 243,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "22",
+   "page": 0,
+   "x": 316.0,
+   "y": 243,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 357.5,
+   "y": 243,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,1",
+   "page": 0,
+   "x": 382.5,
+   "y": 243,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "60",
+   "page": 0,
+   "x": 426.0,
+   "y": 243,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "870",
+   "page": 0,
+   "x": 454.5,
+   "y": 243,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "31",
+   "page": 0,
+   "x": 492.0,
+   "y": 243,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "72",
+   "page": 0,
+   "x": 524.0,
+   "y": 243,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 557.5,
+   "y": 243,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 587.5,
+   "y": 243,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Bol végétarien au tofu",
+   "page": 0,
+   "x": 18,
+   "y": 256,
+   "width": 77.0,
+   "height": 7
+  },
+  {
+   "text": "400",
+   "page": 0,
+   "x": 250.5,
+   "y": 256,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "490",
+   "page": 0,
+   "x": 282.5,
+   "y": 256,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 0,
+   "x": 316.0,
+   "y": 256,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2,5",
+   "page": 0,
+   "x": 350.5,
+   "y": 256,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 389.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 429.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "760",
+   "page": 0,
+   "x": 454.5,
+   "y": 256,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "22",
+   "page": 0,
+   "x": 492.0,
+   "y": 256,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "61",
+   "page": 0,
+   "x": 524.0,
+   "y": 256,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 557.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 0,
+   "x": 584.0,
+   "y": 256,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Soupe à l’oignon gratinée",
+   "page": 0,
+   "x": 18,
+   "y": 269,
+   "width": 87.5,
+   "height": 7
+  },
+  {
+   "text": "350",
+   "page": 0,
+   "x": 250.5,
+   "y": 269,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "300",
+   "page": 0,
+   "x": 282.5,
+   "y": 269,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 0,
+   "x": 316.0,
+   "y": 269,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 357.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,5",
+   "page": 0,
+   "x": 382.5,
+   "y": 269,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "40",
+   "page": 0,
+   "x": 426.0,
+   "y": 269,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1680",
+   "page": 0,
+   "x": 451.0,
+   "y": 269,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 492.0,
+   "y": 269,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "29",
+   "page": 0,
+   "x": 524.0,
+   "y": 269,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 557.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 587.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Potage du jour",
+   "page": 0,
+   "x": 18,
+   "y": 282,
+   "width": 49.0,
+   "height": 7
+  },
+  {
+   "text": "250",
+   "page": 0,
+   "x": 250.5,
+   "y": 282,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "150",
+   "page": 0,
+   "x": 282.5,
+   "y": 282,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 319.5,
+   "y": 282,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 357.5,
+   "y": 282,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,1",
+   "page": 0,
+   "x": 382.5,
+   "y": 282,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 0,
+   "x": 426.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "790",
+   "page": 0,
+   "x": 454.5,
+   "y": 282,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 495.5,
+   "y": 282,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 0,
+   "x": 524.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 557.5,
+   "y": 282,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 587.5,
+   "y": 282,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Sandwichs et plats",
+   "page": 0,
+   "x": 18,
+   "y": 303,
+   "width": 90.0,
+   "height": 10
+  },
+  {
+   "text": "Sandwich au bœuf fumé",
+   "page": 0,
+   "x": 18,
+   "y": 319,
+   "width": 73.5,
+   "height": 7
+  },
+  {
+   "text": "300",
+   "page": 0,
+   "x": 250.5,
+   "y": 319,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "540",
+   "page": 0,
+   "x": 282.5,
+   "y": 319,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 0,
+   "x": 316.0,
+   "y": 319,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 357.5,
+   "y": 319,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1,2",
+   "page": 0,
+   "x": 382.5,
+   "y": 319,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 0,
+   "x": 422.5,
+   "y": 319,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1890",
+   "page": 0,
+   "x": 451.0,
+   "y": 319,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "38",
+   "page": 0,
+   "x": 492.0,
+   "y": 319,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "42",
+   "page": 0,
+   "x": 524.0,
+   "y": 319,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 557.5,
+   "y": 319,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 587.5,
+   "y": 319,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Burger de la maison",
+   "page": 0,
+   "x": 18,
+   "y": 332,
+   "width": 66.5,
+   "height": 7
+  },
+  {
+   "text": "295",
+   "page": 0,
+   "x": 250.5,
+   "y": 332,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "650",
+   "page": 0,
+   "x": 282.5,
+   "y": 332,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "37",
+   "page": 0,
+   "x": 316.0,
+   "y": 332,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 0,
+   "x": 354.0,
+   "y": 332,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1,6",
+   "page": 0,
+   "x": 382.5,
+   "y": 332,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 0,
+   "x": 422.5,
+   "y": 332,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1090",
+   "page": 0,
+   "x": 451.0,
+   "y": 332,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 0,
+   "x": 492.0,
+   "y": 332,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "44",
+   "page": 0,
+   "x": 524.0,
+   "y": 332,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 557.5,
+   "y": 332,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 587.5,
+   "y": 332,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Poutine traditionnelle",
+   "page": 0,
+   "x": 18,
+   "y": 345,
+   "width": 77.0,
+   "height": 7
+  },
+  {
+   "text": "420",
+   "page": 0,
+   "x": 250.5,
+   "y": 345,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "840",
+   "page": 0,
+   "x": 282.5,
+   "y": 345,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "44",
+   "page": 0,
+   "x": 316.0,
+   "y": 345,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 0,
+   "x": 354.0,
+   "y": 345,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1,8",
+   "page": 0,
+   "x": 382.5,
+   "y": 345,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "75",
+   "page": 0,
+   "x": 426.0,
+   "y": 345,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2210",
+   "page": 0,
+   "x": 451.0,
+   "y": 345,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 0,
+   "x": 492.0,
+   "y": 345,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "86",
+   "page": 0,
+   "x": 524.0,
+   "y": 345,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 557.5,
+   "y": 345,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 587.5,
+   "y": 345,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Pâtes à la bolognaise",
+   "page": 0,
+   "x": 18,
+   "y": 358,
+   "width": 73.5,
+   "height": 7
+  },
+  {
+   "text": "450",
+   "page": 0,
+   "x": 250.5,
+   "y": 358,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "670",
+   "page": 0,
+   "x": 282.5,
+   "y": 358,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "23",
+   "page": 0,
+   "x": 316.0,
+   "y": 358,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 357.5,
+   "y": 358,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,7",
+   "page": 0,
+   "x": 382.5,
+   "y": 358,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "70",
+   "page": 0,
+   "x": 426.0,
+   "y": 358,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1120",
+   "page": 0,
+   "x": 451.0,
+   "y": 358,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "33",
+   "page": 0,
+   "x": 492.0,
+   "y": 358,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "82",
+   "page": 0,
+   "x": 524.0,
+   "y": 358,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 557.5,
+   "y": 358,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 0,
+   "x": 584.0,
+   "y": 358,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Truite aux amandes",
+   "page": 0,
+   "x": 18,
+   "y": 371,
+   "width": 63.0,
+   "height": 7
+  },
+  {
+   "text": "230",
+   "page": 0,
+   "x": 250.5,
+   "y": 371,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "410",
+   "page": 0,
+   "x": 282.5,
+   "y": 371,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "26",
+   "page": 0,
+   "x": 316.0,
+   "y": 371,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4,5",
+   "page": 0,
+   "x": 350.5,
+   "y": 371,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 389.5,
+   "y": 371,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "95",
+   "page": 0,
+   "x": 426.0,
+   "y": 371,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "430",
+   "page": 0,
+   "x": 454.5,
+   "y": 371,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "37",
+   "page": 0,
+   "x": 492.0,
+   "y": 371,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 527.5,
+   "y": 371,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 557.5,
+   "y": 371,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 587.5,
+   "y": 371,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Tarte au sucre",
+   "page": 0,
+   "x": 18,
+   "y": 384,
+   "width": 49.0,
+   "height": 7
+  },
+  {
+   "text": "130",
+   "page": 0,
+   "x": 250.5,
+   "y": 384,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "450",
+   "page": 0,
+   "x": 282.5,
+   "y": 384,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 0,
+   "x": 316.0,
+   "y": 384,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 357.5,
+   "y": 384,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0,4",
+   "page": 0,
+   "x": 382.5,
+   "y": 384,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "55",
+   "page": 0,
+   "x": 426.0,
+   "y": 384,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 0,
+   "x": 454.5,
+   "y": 384,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 495.5,
+   "y": 384,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "66",
+   "page": 0,
+   "x": 524.0,
+   "y": 384,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 557.5,
+   "y": 384,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "47",
+   "page": 0,
+   "x": 584.0,
+   "y": 384,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Mousse à l’érable",
+   "page": 0,
+   "x": 18,
+   "y": 397,
+   "width": 59.5,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 0,
+   "x": 250.5,
+   "y": 397,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "270",
+   "page": 0,
+   "x": 282.5,
+   "y": 397,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 0,
+   "x": 316.0,
+   "y": 397,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 0,
+   "x": 354.0,
+   "y": 397,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0,6",
+   "page": 0,
+   "x": 382.5,
+   "y": 397,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "90",
+   "page": 0,
+   "x": 426.0,
+   "y": 397,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "60",
+   "page": 0,
+   "x": 458.0,
+   "y": 397,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 495.5,
+   "y": 397,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "26",
+   "page": 0,
+   "x": 524.0,
+   "y": 397,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 557.5,
+   "y": 397,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "23",
+   "page": 0,
+   "x": 584.0,
+   "y": 397,
+   "width": 7.0,
+   "height": 7
+  }
+ ],
+ "hints": {
+  "documentTitle": "Juniper Lane Grill : valeurs nutritives",
+  "fileName": "reordered-fr.pdf"
+ }
+}

@@ -6,7 +6,7 @@ You log food into a meal, on a day. This page covers logging a food, the faster 
 
 1. Open *Log*, or stay on *Today*. Each day shows *Breakfast*, *Lunch*, *Dinner* and *Snack*.
 2. Choose *Add Food* in a meal.
-3. Pick a food from the list, or search for one. The search covers your own foods and the Reference Foods.
+3. Pick a food from the list, or search for one. The search covers your own foods, the foods on your [saved restaurant menus](restaurant-menus.md) and the Reference Foods.
 4. Set the amount and choose *Log*.
 
 Add Food stays open after each food, back at the list with "Logged Oats" and *Undo*, so the next food is one pick away. *Cancel* becomes *Done* once you have logged something. The subtitle says where the foods go: "Lunch · Today".

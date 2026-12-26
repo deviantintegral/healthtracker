@@ -14,6 +14,7 @@
 # line. Refresh it from a full run's logs when the balance drifts; line order
 # doesn't matter. LogDragTests is macOS-only, so it costs the iPhone nothing
 # (0 0). LogDayTests (plan 71) is an estimate until the next refresh.
+# RestaurantMenuTests (plan 90) is from Mac VM runs of the class.
 AboutVersionTests 17 22
 AddFoodTests 72 0
 AmountTests 89 49
@@ -41,6 +42,7 @@ RecipeSharingTests 56 64
 RecipeTests 252 102
 ReferenceFoodsTests 115 46
 ReminderTests 128 55
+RestaurantMenuTests 123 189
 ScanFlowTests 148 65
 # ScrollingTests: its Foods, Edit Food and scan review stages, measured on
 # a Mac VM iPhone (89-103 s), until a full run refreshes it.

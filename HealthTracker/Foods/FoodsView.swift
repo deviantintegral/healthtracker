@@ -13,11 +13,15 @@ struct FoodsView: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]
     @Query(PendingScan.newestFirst) private var pendingScans: [PendingScan]
+    @Query private var menus: [RestaurantMenu]
     @Binding var newItem: NewItem?
     /// A name Siri asked to open New Food with.
     @Binding var newFoodName: String?
     /// A recipe file opened from outside the app, for the import review.
     @Binding var openedRecipe: URL?
+    /// Menus waiting for the restaurant menu import. `RootView` asks for
+    /// `.importMenu` once no form is open.
+    @Binding var waitingMenus: [RestaurantImportRequest]
     /// Photos waiting for Scan Food. `RootView` asks for `.scanFood` once no
     /// form is open.
     @Binding var waitingPhotos: [[CGImage]]
@@ -47,6 +51,9 @@ struct FoodsView: View {
     /// The photos being shown full size in Quick Look.
     @State private var photoPreview: PhotoPreviewRequest?
     @State private var referenceResults = ReferenceResults()
+    @State private var restaurantResults = RestaurantResults()
+    /// The Restaurants screens pushed over the foods.
+    @Environment(RestaurantNavigation.self) private var restaurants
     /// The Undo banner after a delete, dismiss or merge (iOS).
     @State private var undoOffer: UndoOffer?
     /// Foods (and scans) waiting for the in-use confirmation.
@@ -102,6 +109,22 @@ struct FoodsView: View {
     }
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
+
+    /// Restaurant foods matching the search, hidden by the favourites
+    /// filter as reference foods are.
+    private var restaurantFoods: [RestaurantMenuSearch.Result] {
+        favoritesOnly || !isSearching ? [] : restaurantResults.foods
+    }
+
+    private var selectedRestaurantFoods: [RestaurantMenuSearch.Result] {
+        restaurantFoods.filter { selection.contains(.restaurant($0.id)) }
+    }
+
+    /// The Restaurants row, hidden like To Review while searching or showing
+    /// favourites.
+    private var showsRestaurantsRow: Bool {
+        !menus.allSatisfy(\.isDeleted) && !favoritesOnly && !isSearching
+    }
 
     /// Whether the list starts with the row saying what a search covers: on
     /// iOS, while the search is open and still empty. A Mac search field
@@ -199,6 +222,8 @@ struct FoodsView: View {
                 .accessibilityIdentifier("import-recipe-link-or-photos")
             Button("Import Recipe File…", systemImage: "doc.zipper") { chooseRecipeFile() }
                 .accessibilityIdentifier("import-recipe-file")
+            Button("Import Restaurant Menu…", systemImage: "menucard") { sheet = .importMenu() }
+                .accessibilityIdentifier("import-restaurant-menu")
         }
         .accessibilityIdentifier("foods-add-menu")
     }
@@ -239,7 +264,7 @@ struct FoodsView: View {
             withAnimation {
                 switch row {
                 case .food(let id): proxy.scrollTo(id)
-                case .pendingScan, .reference: proxy.scrollTo(row, anchor: .top)
+                case .pendingScan, .reference, .restaurant, .restaurants: proxy.scrollTo(row, anchor: .top)
                 }
             }
         }
@@ -267,8 +292,10 @@ struct FoodsView: View {
 
     /// The list's rows, top to bottom.
     private var shownRows: [FoodListItem] {
-        shownScans.map { .pendingScan($0.persistentModelID) }
+        (showsRestaurantsRow ? [.restaurants] : [])
+            + shownScans.map { .pendingScan($0.persistentModelID) }
             + filteredFoods.map { .food($0.persistentModelID) }
+            + restaurantFoods.map { .restaurant($0.id) }
             + referenceFoods.map { .reference($0.id) }
     }
 
@@ -289,8 +316,45 @@ struct FoodsView: View {
         }
     }
 
+    private var showsNoFoods: Bool {
+        foods.isEmpty && pendingScans.isEmpty && !isSearching && !showsSearchScope
+    }
+
+    private var noFoods: some View {
+        ContentUnavailableView {
+            Label("No Foods", systemImage: AppSection.foods.systemImage)
+        } description: {
+            Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds Reference Foods, such as apples or flour.")
+        } actions: {
+            Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan(images: []) }
+                .accessibilityIdentifier("foods-empty-scan-food")
+            Button("New Food", systemImage: "plus") { sheet = .new(FoodDraft()) }
+                .accessibilityIdentifier("foods-empty-new-food")
+        }
+    }
+
     private var list: some View {
         List(selection: $selection) {
+            if showsRestaurantsRow {
+                restaurantsRow
+                if showsNoFoods {
+                    // Under the row, not over the list, where its buttons
+                    // would cover the row.
+                    Section {
+                        noFoods
+                            .labelStyle(.titleAndIcon)
+                            #if os(iOS)
+                            // Each button takes only its own taps, not the
+                            // row's.
+                            .buttonStyle(.borderless)
+                            #endif
+                            .frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .selectionDisabled()
+                    }
+                }
+            }
             if showsSearchScope {
                 Section {
                     FoodSearchScopeFooter(catalogueSize: catalogueSize, identifier: "foods-search-scope")
@@ -314,6 +378,11 @@ struct FoodsView: View {
                 }
             } else {
                 foodRows
+            }
+            RestaurantFoodsSection(results: restaurantFoods) { result in
+                RestaurantFoodRow(result: result, energyUnit: energyUnit)
+                    .accessibilityIdentifier("restaurant-row-\(result.rowIdentifier)")
+                    .tag(FoodListItem.restaurant(result.id))
             }
             ReferenceFoodsSection(results: referenceFoods) { reference in
                 ReferenceFoodRow(food: reference, energyUnit: energyUnit)
@@ -340,6 +409,7 @@ struct FoodsView: View {
             let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
             if !Task.isCancelled { referenceResults = results }
         }
+        .restaurantFoodSearch(searchText, copiesIn: foods, results: $restaurantResults)
         .photoPreview($photoPreview)
         #if os(macOS)
         // Space previews the selected item's photos, as in Finder. Quick
@@ -354,29 +424,22 @@ struct FoodsView: View {
             requestDelete(selection.compactMap(food(for:)), scans: selection.compactMap(scan(for:)))
         }
         // Photos dropped, pasted or imported from an iPhone open Scan Food
-        // with them. They load in the background, so a form may have opened
-        // meanwhile: `RootView` holds them until it closes.
-        .importsImages { images in
+        // with them, and dropped PDFs the restaurant menu import. They load
+        // in the background, so a form may have opened meanwhile: `RootView`
+        // holds them until it closes.
+        .importsImages(onDroppedPDFs: { waitingMenus += $0 }) { images in
             if !images.isEmpty { waitingPhotos.append(images) }
         }
         #endif
         .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: FoodSearchScope.prompt)
         .overlay {
-            if foods.isEmpty && pendingScans.isEmpty && !isSearching && !showsSearchScope {
-                ContentUnavailableView {
-                    Label("No Foods", systemImage: AppSection.foods.systemImage)
-                } description: {
-                    Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds Reference Foods, such as apples or flour.")
-                } actions: {
-                    Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan(images: []) }
-                        .accessibilityIdentifier("foods-empty-scan-food")
-                    Button("New Food", systemImage: "plus") { sheet = .new(FoodDraft()) }
-                        .accessibilityIdentifier("foods-empty-new-food")
-                }
+            if showsNoFoods {
+                if !showsRestaurantsRow { noFoods }
             } else if isSearching {
                 // Wait for the reference search before saying nothing matched.
-                if filteredFoods.isEmpty && referenceFoods.isEmpty
-                    && (favoritesOnly || referenceResults.isCurrent(for: searchText)) {
+                if filteredFoods.isEmpty && restaurantFoods.isEmpty && referenceFoods.isEmpty
+                    && (favoritesOnly || referenceResults.isCurrent(for: searchText)
+                        && restaurantResults.isCurrent(for: searchText)) {
                     ContentUnavailableView.search(text: searchText)
                 }
             } else if favoritesOnly && filteredFoods.isEmpty {
@@ -406,13 +469,16 @@ struct FoodsView: View {
                     .accessibilityIdentifier("add-recipe")
             }
             ToolbarItem(placement: .primaryAction) {
-                Menu("Import Recipe", systemImage: "square.and.arrow.down") {
-                    Button("From a Link or Photos…", systemImage: "link") { sheet = .importRecipe }
+                Menu("Import", systemImage: "square.and.arrow.down") {
+                    Button("Import Recipe From a Link or Photos…", systemImage: "link") { sheet = .importRecipe }
                         .accessibilityIdentifier("import-recipe-link-or-photos")
                     Button("Import Recipe File…", systemImage: "doc.zipper") { chooseRecipeFile() }
                         .accessibilityIdentifier("import-recipe-file")
+                    Divider()
+                    Button("Import Restaurant Menu…", systemImage: "menucard") { sheet = .importMenu() }
+                        .accessibilityIdentifier("import-restaurant-menu")
                 }
-                .help("Import a Recipe from a Link, Photos or a Shared File")
+                .help("Import a Recipe or a Restaurant’s Menu")
                 .accessibilityIdentifier("import-recipe")
             }
             // The favourites filter is its own group, apart from the add
@@ -546,13 +612,32 @@ struct FoodsView: View {
                         self.sheet = nil
                         _ = addToMyFoods([reference])
                     }
+                case .importMenu(let request):
+                    RestaurantImportSheet(reading: request, undoManager: undoManager) { offer in
+                        self.sheet = nil
+                        undoOffer = offer
+                    }
+                    // An opened file's iOS Inbox copy is let go.
+                    .onDisappear {
+                        if case .file(let url) = request { OpenedFiles.release(url) }
+                    }
+                case .restaurantFood(let food):
+                    RestaurantFoodSheet(food: food) { use in
+                        finish(food, use)
+                    } onGone: {
+                        restaurantResults.removeMenu(food.result.menuIdentifier)
+                        self.sheet = nil
+                    }
                 }
             }
             // Menu commands and a tapped reminder wait for it to close.
             .countsAsOpenForm()
+            .uiTestColorScheme()
         }
-        // A recipe file's panel and message too: `RootView` waits for them.
-        .countsAsOpenForm(while: sheet != nil || recipeFileFailure != nil || recipeFileImporterShown || choosingAnotherRecipeFile)
+        // The delete question, and a recipe file's panel and message, too:
+        // `RootView` waits for them.
+        .countsAsOpenForm(while: sheet != nil || pendingDeletion != nil || recipeFileFailure != nil
+            || recipeFileImporterShown || choosingAnotherRecipeFile)
         // A selection made where the inspector was available would otherwise
         // stay behind the compact list. The other way, the inspector takes
         // over from pushed details.
@@ -575,7 +660,7 @@ struct FoodsView: View {
             if let scan = scan(for: item) {
                 review(scan)
                 selection.removeAll()
-            } else if case .food = item, !previous.contains(item) {
+            } else if food(for: item) != nil || restaurant(for: item) != nil, !previous.contains(item) {
                 inspectorShown = true
             }
         }
@@ -618,7 +703,8 @@ struct FoodsView: View {
                 self.sheet = nil
             }
         }
-        .focusedSceneValue(\.reviewScan, firstReviewableScan.map { scan in ReviewScanAction { review(scan) } })
+        // Not over the Restaurants screens, which cover the list.
+        .focusedSceneValue(\.reviewScan, restaurants.showsList ? nil : firstReviewableScan.map { scan in ReviewScanAction { review(scan) } })
         .focusedSceneValue(\.rescanScans, rescannable.isEmpty ? nil : RescanScansAction {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
@@ -629,9 +715,7 @@ struct FoodsView: View {
         #endif
         .focusedSceneValue(\.quickLookPhoto, quickLookPhotoAction)
         .focusedFavoriteTarget(commandFoods, context: modelContext, undoManager: undoManager)
-        .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
-            _ = addToMyFoods(selectedReferences)
-        })
+        .focusedSceneValue(\.referenceTarget, addTarget)
         #if os(iOS)
         // `onNewItem` doesn't run while pushed details cover the list, so a
         // request (a keyboard shortcut) closes them first. The list also
@@ -644,6 +728,9 @@ struct FoodsView: View {
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
         .onNewItem(.importRecipeFile, request: $newItem) { chooseRecipeFile() }
+        .onNewItem(.importMenu, request: $newItem) {
+            sheet = .importMenu(reading: waitingMenus.isEmpty ? nil : waitingMenus.removeFirst())
+        }
         .onNewItem(.scanFood, request: $newItem) {
             sheet = .scan(images: waitingPhotos.isEmpty ? [] : waitingPhotos.removeFirst())
         }
@@ -652,14 +739,26 @@ struct FoodsView: View {
         .onAppear(perform: receiveNewFoodName)
         .onChange(of: newFoodName) { receiveNewFoodName() }
         // The toolbar buttons and menus (New Food, Scan Food, New Recipe,
-        // Import Recipe, Merge, a pushed food's Edit) set `sheet`, and
+        // Import, Merge, a pushed food's Edit) set `sheet`, and
         // Import Recipe File… sets `recipeFileImporterShown`; see
         // `observes(_:)`.
         .observes(sheet == nil)
     }
 
     var body: some View {
+        @Bindable var restaurants = restaurants
         foodList
+        .navigationDestination(isPresented: $restaurants.showsList) {
+            RestaurantsView(navigation: restaurants)
+        }
+        // Nothing stays selected for menu commands to act on behind them.
+        .onChange(of: restaurants.showsList) { _, shown in
+            guard shown else { return }
+            selection.removeAll()
+            #if os(iOS)
+            detailFood = nil
+            #endif
+        }
         // A shared recipe file: opened from outside the app, or picked. It
         // waits while another sheet or message is up, then shows its review.
         .fileImporter(isPresented: $recipeFileImporterShown, allowedContentTypes: [.healthTrackerRecipe]) { result in
@@ -693,6 +792,31 @@ struct FoodsView: View {
         .onChange(of: choosingAnotherRecipeFile) { chooseAnotherRecipeFileIfAsked() }
         .observes(recipeFileImporterShown)
         .observes(recipeFileFailure?.id)
+    }
+
+    // MARK: Restaurants
+
+    private var restaurantsRow: some View {
+        let count = menus.count { !$0.isDeleted }
+        return Button(action: restaurants.showList) {
+            HStack {
+                Label("Restaurants", systemImage: "menucard")
+                    .stacksIconAtAccessibilitySizes()
+                Spacer()
+                Text(count.formatted())
+                    .foregroundStyle(.secondary)
+                Image(systemName: "chevron.forward")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .selectionDisabled()
+        #if os(iOS)
+        .disabled(editMode.isEditing)
+        #endif
+        .accessibilityIdentifier("foods-restaurants")
     }
 
     /// From `onChange`, not `task(id:)`, which doesn't run while a pushed
@@ -783,19 +907,23 @@ struct FoodsView: View {
                 undoOffer = PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
                 selection.removeAll()
             }
-        } else if references.isEmpty {
-            Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
-                .disabled(items.count != 1)
-            if items.count == 1, let food = chosen.first {
-                Button("Log…") { sheet = .log(food) }
-                    .accessibilityIdentifier("log-food")
-            }
-        } else {
+        } else if !references.isEmpty {
             Button("Show Details…") { showDetails(references[0]) }
                 .disabled(items.count != 1)
             Button("Add to My Foods", systemImage: "plus") {
                 let references = target.current.compactMap(reference(for:))
                 if !references.isEmpty { _ = addToMyFoods(references) }
+            }
+        } else if let result = items.lazy.compactMap(restaurant(for:)).first {
+            Button("Add to My Foods…", systemImage: "plus") { choose(result) }
+                .disabled(items.count != 1)
+                .accessibilityIdentifier("restaurant-add")
+        } else {
+            Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
+                .disabled(items.count != 1)
+            if items.count == 1, let food = chosen.first {
+                Button("Log…") { sheet = .log(food) }
+                    .accessibilityIdentifier("log-food")
             }
         }
         if !chosen.isEmpty {
@@ -851,7 +979,44 @@ struct FoodsView: View {
             #endif
         } else if let reference = reference(for: item) {
             showDetails(reference)
+        } else if let result = restaurant(for: item) {
+            choose(result)
         }
+    }
+
+    /// A restaurant food with a matching copy shows that food. Others are
+    /// confirmed first.
+    private func choose(_ result: RestaurantMenuSearch.Result) {
+        switch result.start(in: modelContext) {
+        case .use(let food): show(food)
+        case .confirm(let food): sheet = .restaurantFood(food)
+        case .gone: restaurantResults.removeMenu(result.menuIdentifier)
+        }
+    }
+
+    /// Does what the confirmation's user chose. A new food is selected in
+    /// the search, as a copied reference food is; one that was there already
+    /// is selected in the whole list.
+    private func finish(_ confirmed: RestaurantFoodToConfirm, _ use: RestaurantFoodUse) {
+        let done = confirmed.apply(use, in: modelContext, undoManager: undoManager)
+        sheet = nil
+        guard let done else { return }
+        switch use {
+        case .add, .addAsNew:
+            selection = [.food(done.food.persistentModelID)]
+        case .update, .existing:
+            select(done.food)
+            undoOffer = done.offer
+        }
+    }
+
+    /// Food > Add to My Foods: the selected reference foods, else the one
+    /// selected restaurant food.
+    private var addTarget: ReferenceTarget? {
+        let references = selectedReferences
+        if !references.isEmpty { return ReferenceTarget { _ = addToMyFoods(references) } }
+        guard selection.count == 1, let result = selectedRestaurantFoods.first else { return nil }
+        return ReferenceTarget(asksFirst: true) { choose(result) }
     }
 
     /// Closes a shared recipe's review and shows the recipe the user already
@@ -895,9 +1060,10 @@ struct FoodsView: View {
     private var inspector: some View {
         let chosen = selectedFoods
         let references = selectedReferences
+        let restaurantFoods = selectedRestaurantFoods
         // Count what's shown: a reference food stays selected after the
         // search changes, and scans hide while searching.
-        let shownCount = chosen.count + references.count
+        let shownCount = chosen.count + references.count + restaurantFoods.count
             + shownScans.count(where: { selection.contains(.pendingScan($0.persistentModelID)) })
         if shownCount > 1 {
             InspectorMultipleSelection(count: shownCount)
@@ -907,6 +1073,9 @@ struct FoodsView: View {
         } else if let reference = references.first {
             ReferenceFoodInspector(food: reference) { _ = addToMyFoods([reference]) }
                 .id(reference.id)
+        } else if let result = restaurantFoods.first {
+            RestaurantFoodInspector(result: result) { choose(result) }
+                .id(result.id)
         } else {
             InspectorEmptyState(hint: "Select a food to see its details.")
         }
@@ -955,6 +1124,11 @@ struct FoodsView: View {
     private func reference(for item: FoodListItem) -> ReferenceFood? {
         guard case .reference(let id) = item else { return nil }
         return referenceFoods.first { $0.id == id }
+    }
+
+    private func restaurant(for item: FoodListItem) -> RestaurantMenuSearch.Result? {
+        guard case .restaurant(let id) = item else { return nil }
+        return restaurantFoods.first { $0.id == id }
     }
 
     /// Copies `references` as one undoable change and selects the copies,
@@ -1128,6 +1302,10 @@ private enum FoodSheet: Identifiable {
     case editRecipe(Food)
     case merge([Food])
     case reference(ReferenceFood)
+    /// A restaurant food to confirm before it's added.
+    case restaurantFood(RestaurantFoodToConfirm)
+    /// The restaurant menu import, with any PDF or link to read at once.
+    case importMenu(reading: RestaurantImportRequest? = nil)
 
     /// The editor for `food`: the recipe editor for a recipe, otherwise the
     /// food form.
@@ -1147,24 +1325,31 @@ private enum FoodSheet: Identifiable {
         case .reviewSharedRecipe(let shared): AnyHashable(shared.id)
         case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))
         case .reference(let food): AnyHashable("reference-\(food.id)")
+        case .restaurantFood(let food): AnyHashable("restaurant-\(food.id)")
+        // By request, so another file gets a new sheet, which reads it.
+        case .importMenu(let request): AnyHashable([AnyHashable("importMenu"), AnyHashable(request)])
         }
     }
 
     /// The existing foods the sheet can't stay open without.
     var foods: [Food] {
         switch self {
-        case .new, .editFood, .editRecipe, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
+        case .new, .editFood, .editRecipe, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference, .restaurantFood, .importMenu: []
         case .log(let food): [food]
         case .merge(let foods): foods
         }
     }
 }
 
-/// A row in the Foods list: one of the user's foods, a reference food
-/// shown while searching, or a scan to review.
+/// A row in the Foods list: one of the user's foods, a restaurant or
+/// reference food shown while searching, or a scan to review.
 private enum FoodListItem: Hashable {
     case food(PersistentIdentifier)
     case reference(String)
+    /// A saved menu's food, by its item ID.
+    case restaurant(String)
+    /// The row that opens the Restaurants list; never selected.
+    case restaurants
     /// A scan in To Review.
     case pendingScan(PersistentIdentifier)
 }

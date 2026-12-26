@@ -42,6 +42,10 @@ public enum BackupExporter {
             ($0.createdAt.ms, $0.modifiedAt.ms, $0.barcode ?? "") < ($1.createdAt.ms, $1.modifiedAt.ms, $1.barcode ?? "")
         }
 
+        let menus = try context.fetch(FetchDescriptor<RestaurantMenu>()).sorted {
+            ($0.createdAt.ms, $0.syncID.uuidString) < ($1.createdAt.ms, $1.syncID.uuidString)
+        }
+
         // One of each; sync can make duplicates, and the file keeps the one
         // the app reads (`WeightGoalStore.swift`).
         let weightGoal = try WeightGoal.current(in: context)
@@ -136,6 +140,18 @@ public enum BackupExporter {
                     createdAt: profile.createdAt,
                     updatedAt: profile.updatedAt
                 )
+            },
+            restaurantMenus: menus.isEmpty ? nil : menus.map { menu in
+                HealthBackup.RestaurantMenu(
+                    identifier: menu.syncID,
+                    name: menu.name,
+                    createdAt: menu.createdAt,
+                    modifiedAt: menu.modifiedAt,
+                    importedAt: menu.importedAt,
+                    sourceURL: menu.sourceURL,
+                    sourceFileName: menu.sourceFileName,
+                    items: menu.items
+                )
             }
         )
     }
@@ -214,7 +230,8 @@ extension BackupExporter {
             rating: food.rating,
             recipeMethod: food.recipeMethod,
             recipeSourceURL: food.recipeSourceURL,
-            panelPhoto: food.panelPhotoData
+            panelPhoto: food.panelPhotoData,
+            menuItemID: food.menuItemID
         )
     }
 }
