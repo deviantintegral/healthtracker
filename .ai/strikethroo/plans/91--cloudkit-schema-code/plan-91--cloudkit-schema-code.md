@@ -267,10 +267,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Schema rules and command-line tool
 
-### Phase 2: Generator and workflows
+### ✅ Phase 2: Generator and workflows
 **Parallel Tasks:**
-- Task 002: Generator, committed file and up-to-date test (depends on: 001)
-- Task 003: Schema workflow, TestFlight gate and Linux check (depends on: 001)
+- ✔️ Task 002: Generator, committed file and up-to-date test (depends on: 001)
+- ✔️ Task 003: Schema workflow, TestFlight gate and Linux check (depends on: 001)
 
 ### Phase 3: Documentation
 **Parallel Tasks:**

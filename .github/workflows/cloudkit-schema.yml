@@ -1,0 +1,255 @@
+name: CloudKit schema
+
+# Compares CloudKit's Production schema with the committed schema file, and
+# keeps one issue that says what Production lacks. Three ways in:
+#
+#   push to main    when the schema file changed: import the file into
+#                   Development, then compare Production
+#   by hand         the same; or, with `export`, save one environment's
+#                   schema as an artifact and do nothing else
+#   workflow_call   from testflight.yml, with the commit to be uploaded:
+#                   compare Production only, and fail when it is behind
+#
+# Never on a pull request: it reads secrets. Nothing here writes to
+# Production; that is the Deploy Schema Changes button in CloudKit Console.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - Packages/HealthStore/CloudKitSchema.ckdb
+  workflow_dispatch:
+    inputs:
+      export:
+        description: Only save this environment's schema as an artifact.
+        type: choice
+        options:
+          - 'no'
+          - development
+          - production
+        default: 'no'
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit whose schema file Production must match.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  # Turned on, and then removed with the step that reads it, once the
+  # generator's file has been compared with a real export of Development
+  # (plan 91). Importing a wrong file would replace what Core Data created.
+  IMPORT_ENABLED: 'false'
+
+jobs:
+  schema:
+    name: Check Production's schema
+    runs-on: xcode-27
+    # The secrets are the environment's own. Only main may use it, and it
+    # needs no approval. The token covers schema, never data.
+    environment: cloudkit-schema
+    permissions:
+      contents: read
+      issues: write
+    # Push and manual runs take turns and are never cancelled in progress,
+    # but GitHub drops an older run that is still waiting. That is fine for
+    # those, as the newer one does the same work. A call and an export must
+    # not be dropped or displace one, so each has a group of its own.
+    concurrency:
+      group: cloudkit-schema-${{ (inputs.sha || inputs.export == 'development' || inputs.export == 'production') && github.run_id || 'main' }}
+      cancel-in-progress: false
+    timeout-minutes: 20
+    env:
+      CONTAINER_ID: iCloud.ca.furrypaws.healthtracker
+      SCHEMA: Packages/HealthStore/CloudKitSchema.ckdb
+      EXPORT_ONLY: ${{ inputs.export == 'development' || inputs.export == 'production' }}
+      # In a called workflow, github.event_name is the caller's, so a call is
+      # recognised by its sha input.
+      CALLED: ${{ inputs.sha != '' }}
+      RENEW: >-
+        If the management token has expired, create a new one in CloudKit
+        Console (https://icloud.developer.apple.com/) under Tokens & Keys,
+        save it as CLOUDKIT_MANAGEMENT_TOKEN in this repository's
+        cloudkit-schema environment, then re-run this workflow.
+    steps:
+      # github.workflow_ref is the caller's in a call, so an empty sha can't
+      # make a call look like a push and import.
+      - name: Check the ref
+        env:
+          REF: ${{ github.ref }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          if [ "$REF" != refs/heads/main ]; then
+            echo "::error::The CloudKit schema workflow runs only on main, not $REF."
+            exit 1
+          fi
+          case "$WORKFLOW_REF" in
+            */.github/workflows/cloudkit-schema.yml@*) ;;
+            *)
+              if [ "$CALLED" != true ]; then
+                echo "::error::The calling workflow passed an empty sha."
+                exit 1
+              fi
+              ;;
+          esac
+
+      - name: Check the secrets
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=0
+          for name in CLOUDKIT_MANAGEMENT_TOKEN APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Can't check CloudKit: secret $name is missing from the cloudkit-schema environment."
+              missing=1
+            fi
+          done
+          if [ "$missing" = 1 ]; then echo "$RENEW"; fi
+          exit "$missing"
+
+      # Not setup-xcode: this needs no XcodeGen and no simulators. Keep the
+      # version in step with that action.
+      - name: Select Xcode 27
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: env.EXPORT_ONLY != 'true'
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          persist-credentials: false
+
+      # Before the network steps, so a build failure isn't mistaken for a
+      # failed check.
+      - name: Build the schema tool
+        if: env.EXPORT_ONLY != 'true'
+        working-directory: Packages/HealthCore
+        run: |
+          swift build -c release --product CloudKitSchemaTool
+          echo "TOOL=$(swift build -c release --show-bin-path)/CloudKitSchemaTool" >> "$GITHUB_ENV"
+
+      - name: Check that every field is encrypted
+        if: env.EXPORT_ONLY != 'true'
+        run: |
+          if ! "$TOOL" check "$SCHEMA"; then
+            echo "::error::$SCHEMA can't be read or has fields that aren't encrypted (listed above)."
+            exit 1
+          fi
+
+      # A re-run, or a release that waited, can have an older schema file
+      # than main. Its answer about Production still holds for that commit,
+      # but it must not import the old file or rewrite main's issue. When
+      # main can't be fetched, carry on as if the file were current.
+      - name: Compare the file with main's
+        if: env.EXPORT_ONLY != 'true'
+        run: |
+          current=true
+          if ! git fetch --quiet --depth 1 origin main; then
+            echo "::warning::Couldn't fetch main to see whether this schema file is still current."
+          elif ! git diff --quiet HEAD FETCH_HEAD -- "$SCHEMA"; then
+            echo "::notice::main has a different schema file, so this run won't import this one or touch the issue."
+            current=false
+          fi
+          echo "CURRENT=$current" >> "$GITHUB_ENV"
+
+      # Development only, and never from an input. `cktool` reads the token
+      # from the environment, so it is never on a command line.
+      - name: Import the file into Development
+        if: env.EXPORT_ONLY != 'true' && env.CALLED != 'true' && env.CURRENT == 'true' && env.IMPORT_ENABLED == 'true'
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if ! xcrun cktool import-schema \
+            --team-id "$APPLE_TEAM_ID" \
+            --container-id "$CONTAINER_ID" \
+            --environment development \
+            --validate \
+            --file "$SCHEMA"; then
+            echo "::error::Couldn't import the schema file into Development; cktool's message is above. $RENEW"
+            exit 1
+          fi
+
+      - name: Say that the import is off
+        if: env.EXPORT_ONLY != 'true' && env.CALLED != 'true' && env.IMPORT_ENABLED != 'true'
+        run: echo "::notice::The import into Development is off until the schema file has been compared with a real export (IMPORT_ENABLED in cloudkit-schema.yml)."
+
+      - name: Export the schema
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ENVIRONMENT: ${{ env.EXPORT_ONLY == 'true' && inputs.export || 'production' }}
+        run: |
+          if ! xcrun cktool export-schema \
+            --team-id "$APPLE_TEAM_ID" \
+            --container-id "$CONTAINER_ID" \
+            --environment "$ENVIRONMENT" \
+            --output-file "$RUNNER_TEMP/cloudkit-schema-$ENVIRONMENT.ckdb"; then
+            echo "::error::Can't check CloudKit: exporting the $ENVIRONMENT schema failed; cktool's message is above. $RENEW"
+            exit 1
+          fi
+
+      - name: Upload the exported schema
+        if: env.EXPORT_ONLY == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cloudkit-schema-${{ inputs.export }}
+          path: ${{ runner.temp }}/cloudkit-schema-${{ inputs.export }}.ckdb
+          if-no-files-found: error
+
+      # The tool's exit status decides the result (0 up to date, 3 missing,
+      # 4 different, anything else can't check). The issue is written first,
+      # and a failure to write it never changes a failing result:
+      #
+      #              push or by hand                   call
+      #   0          pass                              pass
+      #   3          pass (fail if no issue written)   fail
+      #   4, other   fail                              fail
+      - name: Compare Production with the file
+        if: env.EXPORT_ONLY != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          report="$RUNNER_TEMP/cloudkit-schema-report.md"
+          lists="$RUNNER_TEMP/cloudkit-schema-lists.txt"
+          status=0
+          "$TOOL" compare "$SCHEMA" "$RUNNER_TEMP/cloudkit-schema-production.ckdb" \
+            --report "$report" > "$lists" || status=$?
+          cat "$lists"
+          case "$status" in
+            0 | 3 | 4) ;;
+            *)
+              echo "::error::Can't check CloudKit: comparing Production's schema failed with status $status; the message is above. $RENEW"
+              exit 1
+              ;;
+          esac
+          if [ "$status" != 0 ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+
+          issue_written=true
+          if [ "$CURRENT" = true ] \
+            && ! .github/scripts/cloudkit-schema-issue.sh "$status" "$report"; then
+            issue_written=false
+            echo "::warning::Couldn't update the \"CloudKit Production schema is behind\" issue."
+          fi
+
+          if [ "$status" = 0 ]; then exit 0; fi
+          console="https://icloud.developer.apple.com/ (container $CONTAINER_ID)"
+          if [ "$status" = 4 ]; then
+            message="Production's CloudKit schema has fields that differ from the schema file, which a deploy can't fix. See docs/icloud-sync.md and $console."
+          else
+            message="Production's CloudKit schema is behind. Choose Deploy Schema Changes in CloudKit Console, $console, then re-run."
+          fi
+          # An annotation is one line, with %0A for each line break.
+          message="$message%0A$(awk '{ printf "%s%%0A", $0 }' "$lists")"
+          if [ "$status" = 3 ] && [ "$CALLED" != true ] && [ "$issue_written" = true ]; then
+            echo "::warning::$message"
+            exit 0
+          fi
+          echo "::error::$message"
+          exit 1

@@ -6,6 +6,10 @@ name: TestFlight
 # request or a push: the job reads signing secrets, which exist only in the
 # `testflight` environment, so it waits there until it is approved. It runs
 # no tests (CI has tested main).
+#
+# Before that, cloudkit-schema.yml checks that CloudKit's Production schema
+# has everything in the commit's schema file: a build whose record types or
+# fields Production lacks can't sync them.
 on:
   workflow_dispatch: {}
   workflow_call:
@@ -19,8 +23,25 @@ permissions:
   contents: read
 
 jobs:
+  # Fails when Production is behind or can't be checked, and the upload then
+  # never starts, so nothing is approved, signed or archived.
+  schema:
+    name: iCloud schema
+    # A called workflow can't get more than its caller gives. It updates the
+    # issue that says Production is behind.
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/cloudkit-schema.yml
+    # For its own `cloudkit-schema` environment's secrets, which would
+    # otherwise be empty (see the upload job).
+    secrets: inherit
+    with:
+      sha: ${{ inputs.sha || github.sha }}
+
   testflight:
     name: Upload to TestFlight
+    needs: schema
     runs-on: xcode-27
     # The secrets are the environment's own. A calling workflow must still
     # set `secrets: inherit`: without it, a called job gets every secret

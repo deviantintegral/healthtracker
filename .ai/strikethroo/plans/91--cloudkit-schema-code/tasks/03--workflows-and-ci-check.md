@@ -2,7 +2,7 @@
 id: 3
 group: "workflows"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-26
 skills:
   - github-actions
@@ -20,13 +20,13 @@ Import the committed schema into Development on merge, tell the user when Produc
 GitHub Actions (environments, reusable workflows, permissions) and bash.
 
 ## Acceptance Criteria
-- [ ] `.github/workflows/cloudkit-schema.yml` runs on a push to `main` that changes `Packages/HealthStore/CloudKitSchema.ckdb`, by hand, and by `workflow_call`. No trigger is a pull request.
-- [ ] It names each missing secret, imports into Development only (a fixed value, never an input) and only while the import switch is on, exports Production, compares, and opens, updates or closes one issue.
-- [ ] By hand it can instead export one environment's schema as an artifact and stop.
-- [ ] `testflight.yml` has a gate job that calls it and that the upload job `needs`, for the manual start and the release call. Nothing is signed or archived when it fails.
-- [ ] Any failure to export or compare, other than "missing" and "different", fails as "can't check" and says how to renew the token.
-- [ ] CI's `linux` job runs `CloudKitSchemaTool check` on the committed file.
-- [ ] `actionlint` passes on every workflow (with shellcheck if installed), and the issue and status logic has been run locally against a stub `gh` for: missing, different, up to date with and without an open issue.
+- [x] `.github/workflows/cloudkit-schema.yml` runs on a push to `main` that changes `Packages/HealthStore/CloudKitSchema.ckdb`, by hand, and by `workflow_call`. No trigger is a pull request.
+- [x] It names each missing secret, imports into Development only (a fixed value, never an input) and only while the import switch is on, exports Production, compares, and opens, updates or closes one issue.
+- [x] By hand it can instead export one environment's schema as an artifact and stop.
+- [x] `testflight.yml` has a gate job that calls it and that the upload job `needs`, for the manual start and the release call. Nothing is signed or archived when it fails.
+- [x] Any failure to export or compare, other than "missing" and "different", fails as "can't check" and says how to renew the token.
+- [x] CI's `linux` job runs `CloudKitSchemaTool check` on the committed file.
+- [x] `actionlint` passes on every workflow (with shellcheck if installed), and the issue and status logic has been run locally against a stub `gh` for: missing, different, up to date with and without an open issue.
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -260,6 +260,8 @@ LabelScanningEvaluation/ smoke
 .github/workflows/pr-title.yml smoke
 .github/workflows/release-please.yml smoke
 .github/workflows/testflight.yml smoke
+.github/workflows/cloudkit-schema.yml smoke
+.github/scripts/cloudkit-schema-issue.sh smoke
 .github/scripts/ui-test-selection.sh smoke
 .github/scripts/test-ui-test-selection.sh smoke
 .github/scripts/ui-test-durations.sh smoke
