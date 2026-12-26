@@ -18,10 +18,10 @@ package enum CloudKitSchemaRendering {
         .appending(path: "CloudKitSchema.ckdb")
 
     private static let header = [
-        "Generated from HealthStore's newest schema. Don't edit it by hand.",
-        "After a model change, run this on a Mac from the repository's root:",
+        "Generated from the newest HealthStore schema. Never edit it by hand.",
+        "After a model change, run this on a Mac from the repository root:",
         "  \(command)",
-        "CloudKit's Development environment is imported from this file.",
+        "CI imports this file into the CloudKit Development environment.",
     ]
 
     /// The text the committed file must have.
