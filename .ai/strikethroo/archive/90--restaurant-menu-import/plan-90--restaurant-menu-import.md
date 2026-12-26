@@ -543,11 +543,23 @@ After each phase: run `swift test` in `Packages/HealthCore`, and for phases that
   - Two pieces of code only tests used were removed.
 - Two info notes from that review were left: a page's size is capped by its stated length (a page with no stated length is limited by the time and text limits), and `Food.merge` doesn't carry `menuItemID` over, the same as `referenceID`.
 - After the fixes the gates were re-run in full: HealthCore on Linux (771 tests), the four packages and both builds on a Mac VM (no warnings), the `--changed` selections (iPhone: 92 unit and 27 UI tests, 0 failures; macOS: 79 unit and 26 UI tests, 0 failures), `RestaurantMenuTests` on the iPad simulator (4 tests), and the apostrophe, UI pattern and UI test map checks. The six real PDFs gave the same food, column and flag counts as before the fixes.
+- **Merge with `main` on 2026-12-25 (18 commits).** `main` had moved the rules to `AGENTS.md` and the README's sections to `docs/` (#429), given Foods a "+" menu and tap-to-select (#442), and added the open-forms rules (#436, #443, #446). The feature was fitted into each: *Import Restaurant Menu…* is in Foods' "+" menu and the Mac toolbar's import menu, the restaurant commands run through `openForms.ifNoFormIsOpen`, and an opened or dropped PDF waits in `RootView.presentNext`. `RestaurantNavigation`, owned by `RootView`, replaced `RestaurantRequests`. That also fixed a Mac bug this branch had: with a Restaurants screen open, New Food and Import Restaurant Menu… did nothing and an opened PDF never appeared.
+- **A second independent review** (uncertified, one Opus subagent, of the merged app code) found no critical defects, 1 major, 7 minor and 2 notes. All ten were fixed:
+  - A restaurant deleted in another window, by sync or by an undo closed its screen from under an open editor or import preview, losing what was typed. The screen now waits for the form to close.
+  - Rename, Delete, Add to Menu and Replace Menu… find the restaurant with `liveModel(of:)`, and Rename says when it was deleted.
+  - Foods' delete question and the photo preview count as open forms.
+  - Every PDF dropped on Foods is imported in turn. Photos dropped with them open in Scan Food afterwards.
+  - Any opened `.pdf` reaches the import, which says when it isn't a PDF.
+  - Two page loader tests no longer depend on WebKit's timing, the restaurant commands' focused values compare by ID, and an unused parameter and argument were removed.
+  - The gate flow also undoes a first use, opens a PDF over a question and, on the Mac, deletes a restaurant in another window. A UI test opens a file in the running app through a Darwin notification that only works with the UI-test folder set.
+- After the merge and these fixes: HealthCore on Linux (780 tests), the four packages and both builds on a Mac VM (no warnings), every macOS gate test on the merge commit (122 UI tests, 0 failures), every iPhone gate test on the merge commit (126 UI tests, 1 failure), and on the final code the app's unit tests (iPhone 95, macOS 82), the gate flow three times on each of iPhone and macOS, and `RestaurantMenuTests` on the iPad simulator (4 tests). The one iPhone failure, `UndoTests.testDiscardChangesInTheFoodFormAndRecipeEditor`, also fails on `main`'s own code on both Mac VMs and passes in CI on `main`.
 
 ### Necessary follow-ups
 - #424: checks only real devices can make (the on-device model's column suggestions, iCloud sync of a menu, sharing a PDF from Safari and Files on iPhone).
 - Decide whether to raise the UI test selection's 450 s cap now that the unit tests are counted at 36 s.
-- `receiveOpenedRecipe` in `FoodsView` has the same shape as the opened-menu gap fixed here and predates this plan; a recipe file opened while a Restaurants sheet is up probably behaves as the PDF did.
+- The Log's "Delete this meal…?" question isn't counted as an open form, so a file opened while it shows can present over it. Foods' question had the same gap and was fixed here.
+- `UndoTests.testDiscardChangesInTheFoodFormAndRecipeEditor` fails on the Mac VMs' iPhone simulator on `main` too, while CI passes it.
+- Not tried by hand: a real drag and drop onto Foods, a file opened from Finder or Files while the app runs, and a restaurant deleted by iCloud sync while its screen is open.
 - Known reader limits, in the README: one file's French half (cholesterol printed in grams, two pages with no sodium header and no flag for the missing sodium), a salt column, section names printed sideways, and foods a source prints as 0 kcal.
 - At the largest text size the import sheet's title and the restaurant's name are cut short.
 - `scripts/mac-vm/run.sh` exits 1 with "the selection () ran no test" for `-only-testing:` runs of Swift Testing tests that passed. `utm-mac-1` has no working main display and is low on disk.
