@@ -17,7 +17,7 @@ The workflow is `.github/workflows/ci.yml`. It uses no secrets and no signing id
 
 ### Changes that skip the test jobs
 
-The `changes` job decides what a run needs. The `linux` job and the Apple jobs are skipped when a change touches only docs (any `.md` file), plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`), the licence files, release and Renovate config, or the `pr-title.yml`, `release-please.yml` and `testflight.yml` workflows. The required check still passes.
+The `changes` job decides what a run needs. The `linux` job and the Apple jobs are skipped when a change touches only docs (any `.md` file), plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`), the licence files, release and Renovate config, or the `pr-title.yml`, `release-please.yml`, `testflight.yml` and `cloudkit-schema.yml` workflows. The required check still passes.
 
 - A pull request is judged over its whole diff.
 - A push to `main` is compared with the newest passing `main` run, and runs every job if that comparison isn't available.
@@ -28,7 +28,7 @@ The `changes` job decides what a run needs. The `linux` job and the Apple jobs a
 
 ### `linux`
 
-Runs in the `swift:6.4` container. It runs `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore`, and the UI text and UI pattern checks.
+Runs in the `swift:6.4` container. It runs `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore`, and the UI text and UI pattern checks. It also runs `CloudKitSchemaTool check`, which fails when a field in `Packages/HealthStore/CloudKitSchema.ckdb` is unencrypted and not one of the allowed ones.
 
 ### The Apple jobs
 
@@ -87,7 +87,8 @@ A pull request run doesn't prove that every screen works. It runs the tests its 
 
 - **`pr-title.yml`** checks that each pull request title is a conventional commit of 64 characters or fewer. Pull requests are squash-merged, so the title becomes the commit on `main`.
 - **`release-please.yml`** keeps a release pull request open and tags a release when it is merged. See [Releases](releases.md).
-- **`testflight.yml`** signs and uploads builds. See [TestFlight](testflight.md).
+- **`testflight.yml`** signs and uploads builds. Before the upload job, it calls `cloudkit-schema.yml`, and fails when CloudKit's Production schema doesn't have everything in the schema file or can't be checked. See [TestFlight](testflight.md).
+- **`cloudkit-schema.yml`** compares Production with the schema file and keeps the "CloudKit Production schema is behind" issue. It runs on a push to `main` that changes the file, by hand (with `export`, it only saves one environment's schema as an artifact), and from `testflight.yml`. It never runs on a pull request. It imports into Development only, and that step is off (`IMPORT_ENABLED`) until the file has been compared with a real export. Its secrets are in the `cloudkit-schema` environment, which allows `main` only and needs no approval. It hasn't run yet, so it is **unverified**. See [step 9 of the TestFlight page](testflight.md#9-deploy-the-cloudkit-schema-to-production).
 
 Lint workflow changes with `actionlint`. The `xcode-27` runner label is declared in `.github/actionlint.yaml`.
 

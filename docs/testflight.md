@@ -1,6 +1,6 @@
 # TestFlight
 
-This page sets up TestFlight for HealthTracker, in order. These are the manual steps in the Apple developer portal, App Store Connect, CloudKit Console and GitHub. You do most of them once for an Apple Developer account. Step 9 comes back whenever the schema changes.
+This page sets up TestFlight for HealthTracker, in order. These are the manual steps in the Apple developer portal, App Store Connect, CloudKit Console and GitHub. You do most of them once for an Apple Developer account. Step 9 comes back whenever the schema changes, and the CloudKit management token in it is renewed each year.
 
 `.github/workflows/testflight.yml` does the rest. It builds, signs, checks and uploads the iPhone app, with the Apple Watch app and its complications, and the Mac app. It runs when release-please tags a release, or when you start it by hand on `main`, and each run waits for your approval. It is the only workflow that signs, and it never runs on a pull request.
 
@@ -92,42 +92,88 @@ The workflow names any missing secret and stops before building.
 
 ## 8. Upload a build
 
+Set up the schema check in [step 9](#set-up-the-schema-check) first. Each upload starts by comparing CloudKit's Production schema with the committed schema file, and until the setup is done it fails there, naming the missing secrets.
+
 To upload `main` by hand:
 
 ```sh
 gh workflow run testflight.yml --ref main
 ```
 
-Then open the run in the repository's Actions tab, choose **Review deployments** and approve `testflight`. Nothing reads the secrets until you do.
+Then open the run in the repository's Actions tab, choose **Review deployments** and approve `testflight`. Nothing reads the signing secrets until you do.
+
+The schema check, *iCloud schema*, runs before the approval. When Production lacks a record type or field, holds one differently, or can't be checked, the run fails and nothing is signed or archived.
 
 Merging a release-please PR starts the same upload: once release-please tags the release, its workflow calls the TestFlight workflow with the release commit. That run also waits for your approval.
 
 Each upload's build number is the UTC time (`YYYYMMDDHHMM`). The version comes from release-please, so a manual run between releases has the current version with a newer build number.
 
-Uploaded builds have iCloud on and Private Cloud Compute off. The workflow sets this itself. They don't sync until step 9 has been done for the first time.
-
-The upload command is `xcrun altool --upload-app`, with `--api-key` and `--api-issuer`.
+Uploaded builds have iCloud on and Private Cloud Compute off. The workflow sets this itself. The upload command is `xcrun altool --upload-app`, with `--api-key` and `--api-issuer`.
 
 ## 9. Deploy the CloudKit schema to Production
 
-Do this for the first release, and again whenever a schema change adds a record type or a field.
+Do this for the first release, and again whenever a schema change adds a record type or a field. CI never writes to Production: you press the button.
 
-**A field's encryption can't change once it's in Production**, so check it in the Development environment first.
+`Packages/HealthStore/CloudKitSchema.ckdb` says what Production must hold. After a change to it reaches `main`, the *CloudKit schema* workflow (`cloudkit-schema.yml`) compares Production with it. When Production is behind, the workflow opens or updates an issue, "CloudKit Production schema is behind", that lists what is missing. The token, the workflow, the import, the gate and the issue haven't run against CloudKit yet, so they are **unverified**.
+
+### Set up the schema check
+
+You do this once.
+
+1. Create a management token in the Settings section of [CloudKit Console](https://icloud.developer.apple.com/). Apple says it lasts one year by default. It can change the schema, but can't read or write data.
+2. In the GitHub repository, under Settings > Environments, create an environment named `cloudkit-schema`. Under Deployment branches and tags, allow `main` only. Add **no** required reviewer, so the check can run unattended. If the environment already exists, set the same rules on it: GitHub creates it without any when the workflow first runs.
+3. Add two secrets to that environment: `CLOUDKIT_MANAGEMENT_TOKEN` and `APPLE_TEAM_ID`.
+
+### Prove the schema file
+
+You do this once too. The file is generated from the models, and hasn't been compared with what Core Data creates, so it is **unverified**. Until it passes, the workflow doesn't import the file into Development.
 
 1. Check out `main`. In `Config/Local.xcconfig`, set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID, then run `xcodegen generate`.
 2. In Xcode, add `-initialize-cloudkit-schema` to the scheme's launch arguments (*Edit Scheme* > *Run* > *Arguments*) and run a Debug build, signed in to iCloud. The app opens once CloudKit answers. The console shows "Created the CloudKit Development schema", or the error. Remove the argument afterwards.
-3. In CloudKit Console, open `iCloud.ca.furrypaws.healthtracker`, Development, and check every record type: `CD_Food`, `CD_RecipeIngredient`, `CD_Meal`, `CD_FoodEntry`, `CD_WeightEntry`, `CD_CalorieGoal`, `CD_DailyActivity`, `CD_PendingHealthDeletion`, `CD_PendingScan`, `CD_WeightGoal`, `CD_UserProfile` and `CD_RestaurantMenu`. Nothing should be left over from other branches. Every field must have an "Encrypted" type except:
-   - `CD_…_ckAsset` fields, which hold large values as assets. CloudKit always encrypts those.
-   - Relationships: `CD_recipe` and `CD_food` on `CD_RecipeIngredient`, `CD_food` and `CD_meal` on `CD_FoodEntry`, and `CD_food` on `CD_PendingScan`.
-   - `CD_entityName` and any other field Core Data adds for itself, which hold none of the user's values.
-4. If a field that should be encrypted isn't, stop. CloudKit can't encrypt a field that already exists. Fix the model, then reset Development and start again from step 2:
-   1. In HealthTracker Dev on each device, export a backup if you want to keep its data.
-   2. Delete HealthTracker Dev from every device. An older build would create the plain field again, and an installed app may not sync correctly after a reset.
-   3. Choose *Reset Environment* for Development. It deletes Development's data and record types, and doesn't touch Production.
-5. Run the [two-device checklist](icloud-sync.md#two-device-checklist).
-6. Deploy the schema changes to Production.
+3. Export Development with the workflow, then download the file from the finished run:
+
+   ```sh
+   gh workflow run cloudkit-schema.yml --ref main -f export=development
+   gh run list --workflow cloudkit-schema.yml --limit 1
+   gh run download <run-id> -n cloudkit-schema-development -D /tmp/cloudkit-export
+   ```
+
+4. Compare in both directions. Both commands must exit 0:
+
+   ```sh
+   swift run --package-path Packages/HealthCore CloudKitSchemaTool compare \
+     Packages/HealthStore/CloudKitSchema.ckdb /tmp/cloudkit-export/cloudkit-schema-development.ckdb
+   swift run --package-path Packages/HealthCore CloudKitSchemaTool compare \
+     /tmp/cloudkit-export/cloudkit-schema-development.ckdb Packages/HealthStore/CloudKitSchema.ckdb
+   ```
+
+   Exit status 3 means the second file lacks a record type or field, and 4 means a type or encryption differs. If the difference is something another branch left in Development, reset Development (below) and start again from step 2. Otherwise correct the generator, never the export. `CD_moveReceipt` is the field most likely to differ.
+5. Turn the import on with a pull request that removes `IMPORT_ENABLED`, its condition and the *Say that the import is off* step from `cloudkit-schema.yml`. After it merges, start the workflow by hand, because a change to the workflow file doesn't trigger it:
+
+   ```sh
+   gh workflow run cloudkit-schema.yml --ref main
+   ```
+
+### When the issue arrives
+
+While the import is off, first put the change in Development: do steps 1 and 2 of [Prove the schema file](#prove-the-schema-file).
+
+1. Run the [two-device checklist](icloud-sync.md#two-device-checklist).
+2. In CloudKit Console, open `iCloud.ca.furrypaws.healthtracker` and choose *Deploy Schema Changes*. Check the list against the issue, then deploy. **A field's type and encryption can't change once it's in Production**, so don't deploy a field you don't recognise or one that should be encrypted and isn't.
+3. Check again with `gh workflow run cloudkit-schema.yml --ref main`, which closes the issue when Production has everything. If an upload failed at the schema check, re-run it.
+
+If the issue lists fields under *Different*, a deploy can't fix them: see [When Production holds a field differently](icloud-sync.md#when-production-holds-a-field-differently).
 
 Once a schema is in Production, changes to it must be additive: add, never rename or remove.
+
+### Reset Development
+
+Reset when Development holds a field that is wrong or left over from another branch, before you deploy it. CloudKit can't encrypt a field that already exists.
+
+1. In HealthTracker Dev on each device, export a backup if you want to keep its data.
+2. Delete HealthTracker Dev from every device. An older build would create the old field again, and an installed app may not sync correctly after a reset.
+3. In CloudKit Console, choose *Reset Environment* for Development. It deletes Development's data and resets its schema to Production's, and doesn't touch Production.
+4. Put the schema back: start the *CloudKit schema* workflow, or while its import is off, do steps 1 and 2 of [Prove the schema file](#prove-the-schema-file).
 
 ## 10. Add internal testers
 
@@ -138,8 +184,9 @@ Internal testing needs no Beta App Review. External testing would: it also needs
 ## Renewing and revoking
 
 - **Each year:** certificates and profiles expire. Create new ones (step 4) and replace their secrets.
+- **Each year:** the CloudKit management token expires, and uploads fail at the schema check. Create a new one in the Settings section of CloudKit Console, replace `CLOUDKIT_MANAGEMENT_TOKEN` in the `cloudkit-schema` environment, and re-run.
 - **To rotate the API key:** create a new key, replace `ASC_KEY_ID` and `ASC_KEY_P8` (and `ASC_ISSUER_ID` if it differs), then revoke the old key.
-- **If a secret leaks:** revoke the certificate in the developer portal or the key in App Store Connect, then replace the secrets.
+- **If a secret leaks:** revoke the certificate in the developer portal or the key in App Store Connect, then replace the secrets. Revoke a leaked CloudKit management token in CloudKit Console.
 
 ## Dev and TestFlight side by side
 

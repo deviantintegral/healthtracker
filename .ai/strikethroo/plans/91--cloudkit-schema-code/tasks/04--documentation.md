@@ -2,7 +2,7 @@
 id: 4
 group: "documentation"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-26
 skills:
   - technical-writing
@@ -18,10 +18,10 @@ Describe the new flow, the one-time setup and the yearly renewal, so the user ca
 Technical writing, following `docs/writing-guide.md`.
 
 ## Acceptance Criteria
-- [ ] `docs/testflight.md`, `docs/icloud-sync.md`, `docs/ci.md`, `docs/development.md` and `AGENTS.md` are updated as the plan's "Documentation" section lists.
-- [ ] Every command, file name, secret name and exit status in the text matches the code (checked by reading the workflows and the tool, not the task files).
-- [ ] What hasn't run yet (the token, the import, the comparison with a real export) is marked **unverified**.
-- [ ] Every relative link and anchor in the changed files resolves, checked with a script.
+- [x] `docs/testflight.md`, `docs/icloud-sync.md`, `docs/ci.md`, `docs/development.md` and `AGENTS.md` are updated as the plan's "Documentation" section lists.
+- [x] Every command, file name, secret name and exit status in the text matches the code (checked by reading the workflows and the tool, not the task files).
+- [x] What hasn't run yet (the token, the import, the comparison with a real export) is marked **unverified**.
+- [x] Every relative link and anchor in the changed files resolves, checked with a script.
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -71,7 +71,7 @@ jobs:
       CALLED: ${{ inputs.sha != '' }}
       RENEW: >-
         If the management token has expired, create a new one in CloudKit
-        Console (https://icloud.developer.apple.com/) under Tokens & Keys,
+        Console (https://icloud.developer.apple.com/) in its Settings section,
         save it as CLOUDKIT_MANAGEMENT_TOKEN in this repository's
         cloudkit-schema environment, then re-run this workflow.
     steps:
