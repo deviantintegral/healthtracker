@@ -239,3 +239,43 @@ The pieces that need no token (the rules, the tool, the generator, the file, the
 - **A change from the proposal:** the token lives in the new environment only, not in `testflight`, and the gate runs before the approval. The reason is in "The TestFlight gate".
 - **Not in scope:** promoting to Production from CI, any change to the models or the app, a schedule that polls Production, and a check of Development's data.
 - The implementation's pull request title needs a scope that the app's What's New hides, since people using the app can't see this work.
+
+## Findings Before Implementation
+
+Checked on 2026-12-26 on a Mac VM (Xcode 27.2, cktool 1.0.23001) and against public schema exports of other Core Data apps:
+
+- `initializeCloudKitSchema` with the dry-run and print options still needs a signed-in iCloud account, on the Mac and in the simulator, so a Mac VM can't show what Core Data would create. The comparison with a real export remains the proof.
+- `cktool` reads the management token from the environment variable `CLOUDKIT_MANAGEMENT_TOKEN`, so the token is never on a command line.
+- In real exports, a string or data attribute has a second `_ckAsset` field, a UUID is a string without one, encrypted fields have no index options, and Core Data adds `CD_entityName`. `CD_moveReceipt` is in the exports of some apps and not of others, so it is the field most likely to differ from the real export.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Schema rules and tool] --> 002[Task 002: Generator and committed file]
+    001 --> 003[Task 003: Workflows and CI check]
+    002 --> 004[Task 004: Documentation]
+    003 --> 004
+```
+
+### Phase 1: Rules
+**Parallel Tasks:**
+- Task 001: Schema rules and command-line tool
+
+### Phase 2: Generator and workflows
+**Parallel Tasks:**
+- Task 002: Generator, committed file and up-to-date test (depends on: 001)
+- Task 003: Schema workflow, TestFlight gate and Linux check (depends on: 001)
+
+### Phase 3: Documentation
+**Parallel Tasks:**
+- Task 004: Documentation (depends on: 002, 003)
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4
