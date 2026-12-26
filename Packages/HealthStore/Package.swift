@@ -18,6 +18,13 @@ let package = Package(
             // BarcodeFoodStore defaults to the bundled barcode files.
             .product(name: "HealthCoreReferenceData", package: "HealthCore"),
         ]),
-        .testTarget(name: "HealthStoreTests", dependencies: ["HealthStore"]),
+        // Renders CloudKitSchema.ckdb from the synced models. Kept out of the
+        // HealthStore target and product, so the app doesn't link it.
+        .target(name: "CloudKitSchemaRendering", dependencies: [
+            "HealthStore",
+            .product(name: "CloudKitSchema", package: "HealthCore"),
+        ]),
+        .executableTarget(name: "CloudKitSchemaGenerator", dependencies: ["CloudKitSchemaRendering"]),
+        .testTarget(name: "HealthStoreTests", dependencies: ["HealthStore", "CloudKitSchemaRendering"]),
     ]
 )

@@ -26,11 +26,22 @@ On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitle
 
 ## Create and deploy the CloudKit schema
 
-SwiftData creates the schema in CloudKit's Development environment as records sync. To create all of it at once, run a Debug build with the flag on and the launch argument `-initialize-cloudkit-schema`.
+`Packages/HealthStore/CloudKitSchema.ckdb` is the schema CloudKit must hold, generated from the newest `VersionedSchema`. Regenerate it with every schema change ([how](development.md#regenerate-the-cloudkit-schema-file)).
 
-Before a release, check in CloudKit Console that every field is encrypted, then deploy the schema to Production. Follow [step 9 of the TestFlight page](testflight.md#9-deploy-the-cloudkit-schema-to-production).
+The *CloudKit schema* workflow (`cloudkit-schema.yml`) imports the file into Development after a change to it reaches `main`, and opens an issue when Production is behind. The import is off until the file has been compared with a real export. Importing may remove a feature branch's fields from Development; that branch's next Debug run puts them back. The workflow and the import are **unverified**.
 
-Once the schema is in Production, changes must be additive: add, never rename or remove.
+To have Core Data create its own schema in Development, run a Debug build with the flag on and the launch argument `-initialize-cloudkit-schema`.
+
+Production changes only when you choose *Deploy Schema Changes* in CloudKit Console: follow [step 9 of the TestFlight page](testflight.md#9-deploy-the-cloudkit-schema-to-production). Once the schema is in Production, changes must be additive: add, never rename or remove.
+
+### When Production holds a field differently
+
+The workflow reports a field whose type or encryption in Production differs from the file, and TestFlight uploads fail. CloudKit can't change either one in Production, so a deploy doesn't help. Never rename or remove the field.
+
+- **If the file is wrong,** because Core Data created the field as Production has it, correct the generator (HealthCore's `CloudKitSchema`), regenerate the file and merge.
+- **If the model changed the attribute,** put the attribute back as it was, and add a new one with a new name in a new schema version.
+
+An old field that is unencrypted in Production would also fail the encryption check, which has no exception for it yet.
 
 ## Rules for the schema
 
@@ -99,7 +110,7 @@ Automated tests can't reach iCloud, so this checklist is the only check of the C
 10. On device A, build a recipe from two foods, and a second recipe that contains the first. On device B both arrive intact: the same ingredients, amounts and nutrition per serving, and the outer recipe still lists the inner one. Edit an ingredient food on device A; on device B both recipes show the recalculated values. Add a photo and a rating to a recipe on device A; on device B, Foods shows both, and the recipe editor shows them too. Save a food from a scan on device A; on device B, Show Photos opens both its front and its nutrition panel photos.
 11. On device A, copy a reference food (Add to My Foods, or log it). On device B the same Food appears in Foods, and using that reference food there reuses it instead of adding a second copy.
 12. On device A, change Settings > Units > Energy to kJ. Bring the app to the foreground on device B. It shows energy in kJ, and its Settings shows Kilojoules.
-13. In CloudKit Console (Development), open a record type such as `CD_Food`. Every value field has an encrypted type; [step 9 of the TestFlight page](testflight.md#9-deploy-the-cloudkit-schema-to-production) lists the fields that don't.
+13. Run `swift run --package-path Packages/HealthCore CloudKitSchemaTool check Packages/HealthStore/CloudKitSchema.ckdb`, which CI's Linux job also runs. It exits 0 when every field is encrypted or allowed. In CloudKit Console (Development), open a record type such as `CD_Food` and confirm that its value fields have encrypted types.
 14. After setting up an iPhone (connect Apple Health in the welcome, then check the Profile), install on a Mac that has never run HealthTracker and open it. "Syncing with iCloud…" shows with "This can take a minute.", then the app, with no welcome, and Settings > My Goals > Profile matches the iPhone.
 15. Do the same on an iPad. After the check, only the Apple Health page shows; after connecting it, the app opens.
 16. Repeat step 14 with a long history on the iPhone. The check stays up until all of it is on the Mac, however long that takes. "This can take a minute." gives way to the line about the first sync after a minute. Turn Wi-Fi off during it: the line says you're offline. Quit and reopen: the check comes back.

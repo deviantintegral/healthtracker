@@ -154,7 +154,8 @@ jobs:
           draft=false
           # Paths that can't affect the app build or tests. testflight.yml
           # builds the app, but only an approved run on main tests it.
-          skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$|\.github/workflows/(pr-title|release-please|testflight)\.yml$)|\.md$'
+          # cloudkit-schema.yml reads secrets, so it too runs only on main.
+          skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$|\.github/workflows/(pr-title|release-please|testflight|cloudkit-schema)\.yml$)|\.md$'
           if [ "$EVENT" = "pull_request" ]; then
             # A renamed file's old name is listed too: the old path's tests
             # are affected as much as the new one's.
@@ -420,6 +421,12 @@ jobs:
         working-directory: Packages/HealthCore
         run: swift test -Xswiftc -warnings-as-errors
 
+      # CloudKit can't change a field's encryption once it is in Production,
+      # so every field in the committed schema file must be an encrypted type
+      # or on the tool's list. The same flags as above, so nothing is rebuilt.
+      - name: Check the CloudKit schema's encryption
+        working-directory: Packages/HealthCore
+        run: swift run -Xswiftc -warnings-as-errors CloudKitSchemaTool check ../HealthStore/CloudKitSchema.ckdb
 
   # The Apple jobs run in parallel on separate runners: the macOS tests and
   # the iPhone tests (two shards in a run of every gate test), plus the iPad

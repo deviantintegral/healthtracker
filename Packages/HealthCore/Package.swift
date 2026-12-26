@@ -15,6 +15,9 @@ let package = Package(
         // scoring, for HealthCore's and LabelScanning's tests only. The app
         // and the watch never link it.
         .library(name: "LabelScanEvaluation", targets: ["LabelScanEvaluation"]),
+        // The CloudKit schema file's rules, for HealthStore's generator and
+        // tests and for CloudKitSchemaTool. The app and the watch never link it.
+        .library(name: "CloudKitSchema", targets: ["CloudKitSchema"]),
     ],
     targets: [
         // ReferenceFoods.json, Barcodes-CA.bin and Barcodes-US.bin are
@@ -46,5 +49,12 @@ let package = Package(
             name: "ReferenceFoodSourcesTests", dependencies: ["ReferenceFoodSources", "HealthCoreReferenceData"],
             resources: [.copy("Fixtures")]
         ),
+        // Reads, writes, checks and compares CloudKit schema files. No
+        // dependencies or resources, and not linked into the app.
+        .target(name: "CloudKitSchema"),
+        // CI's encryption check and Production comparison. Not linked into
+        // the app.
+        .executableTarget(name: "CloudKitSchemaTool", dependencies: ["CloudKitSchema"]),
+        .testTarget(name: "CloudKitSchemaTests", dependencies: ["CloudKitSchema"]),
     ]
 )

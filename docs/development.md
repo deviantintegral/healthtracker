@@ -63,6 +63,23 @@ Run `swift test` in `Packages/HealthCore` before every push. CI fails on any bui
 
 Vision text recognition and Apple Intelligence don't work in a VM or on CI. The label scanning evaluation needs a real Mac: see [Label scanning and barcodes](label-scanning.md#fixtures-and-the-evaluation).
 
+## Regenerate the CloudKit schema file
+
+After a model change, regenerate `Packages/HealthStore/CloudKitSchema.ckdb` and commit it; a HealthStore test fails until you do. It needs a Mac, but no iCloud account. On a Mac, from the repository root:
+
+```sh
+swift run --package-path Packages/HealthStore CloudKitSchemaGenerator
+```
+
+From Linux, run it on a [Mac VM](mac-vm.md) and copy the output back:
+
+```sh
+(set -o pipefail
+ scripts/mac-vm/run.sh sh swift run --package-path Packages/HealthStore CloudKitSchemaGenerator --print |
+   sed -n '/^BEGIN CloudKitSchema.ckdb$/,/^END CloudKitSchema.ckdb$/{//!p;}' > /tmp/CloudKitSchema.ckdb) &&
+ mv /tmp/CloudKitSchema.ckdb Packages/HealthStore/CloudKitSchema.ckdb
+```
+
 ## Run on your own iPhone
 
 A Debug build from Xcode is named "HealthTracker Dev" and has its own bundle ID, `ca.furrypaws.healthtracker.app.dev`. It installs next to the TestFlight app, with separate data.
