@@ -2,7 +2,7 @@
 id: 2
 group: "schema-generator"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-26
 skills:
   - swiftdata
@@ -19,13 +19,13 @@ Describe the synced store's Core Data model as `CloudKitModel`, write the schema
 SwiftData and Core Data models, on a Mac VM.
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthStore/CloudKitSchema.ckdb` is committed, generated from the newest schema, never written by hand.
-- [ ] `swift run --package-path Packages/HealthStore CloudKitSchemaGenerator` writes that file on a Mac, and `… CloudKitSchemaGenerator --print` writes it to standard output between two marker lines, so it can be captured from a Mac VM.
-- [ ] A test in `HealthStoreTests` fails when the committed file differs from the generator's output, with a message that names the command. Proved on a Mac VM: it passes, then fails with a scratch stored property on a synced model, and after regenerating the file has that field as an encrypted type. The scratch change is discarded.
-- [ ] `HealthStore` itself doesn't link `CloudKitSchema`, so the app's code is unchanged apart from access levels.
-- [ ] An attribute type or relationship the generator can't derive (many-to-many, an inherited entity, a type not in `CloudKitModel`) throws an error that names it.
-- [ ] `swift run CloudKitSchemaTool check ../HealthStore/CloudKitSchema.ckdb` in `Packages/HealthCore` exits 0.
-- [ ] `scripts/mac-vm/run.sh packages HealthStore` passes (warnings are errors there).
+- [x] `Packages/HealthStore/CloudKitSchema.ckdb` is committed, generated from the newest schema, never written by hand.
+- [x] `swift run --package-path Packages/HealthStore CloudKitSchemaGenerator` writes that file on a Mac, and `… CloudKitSchemaGenerator --print` writes it to standard output between two marker lines, so it can be captured from a Mac VM.
+- [x] A test in `HealthStoreTests` fails when the committed file differs from the generator's output, with a message that names the command. Proved on a Mac VM: it passes, then fails with a scratch stored property on a synced model, and after regenerating the file has that field as an encrypted type. The scratch change is discarded.
+- [x] `HealthStore` itself doesn't link `CloudKitSchema`, so the app's code is unchanged apart from access levels.
+- [x] An attribute type or relationship the generator can't derive (many-to-many, an inherited entity, a type not in `CloudKitModel`) throws an error that names it.
+- [x] `swift run CloudKitSchemaTool check ../HealthStore/CloudKitSchema.ckdb` in `Packages/HealthCore` exits 0.
+- [x] `scripts/mac-vm/run.sh packages HealthStore` passes (warnings are errors there).
 
 Use your internal Todo tool to track these and keep on track.
 
