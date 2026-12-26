@@ -263,9 +263,9 @@ graph TD
     003 --> 004
 ```
 
-### Phase 1: Rules
+### ✅ Phase 1: Rules
 **Parallel Tasks:**
-- Task 001: Schema rules and command-line tool
+- ✔️ Task 001: Schema rules and command-line tool
 
 ### Phase 2: Generator and workflows
 **Parallel Tasks:**

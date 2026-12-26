@@ -2,7 +2,7 @@
 id: 1
 group: "schema-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-26
 skills:
   - swift
@@ -18,11 +18,11 @@ Add the tested, Foundation-only code that reads and writes a CloudKit schema fil
 Swift (Foundation only) with Swift Testing.
 
 ## Acceptance Criteria
-- [ ] A new target and library product `CloudKitSchema` in `Packages/HealthCore` (no dependencies, no resources) and an executable target `CloudKitSchemaTool`. Neither is a dependency of the `HealthCore` target, so the app and the watch don't carry them.
-- [ ] Parsing, rendering, the encryption check, the comparison and rendering from a model description behave as the Implementation Notes say, each covered by tests in `Tests/CloudKitSchemaTests`.
-- [ ] `parse(render(file)) == file`, and an unrecognised line throws an error that gives the line number and quotes the line.
-- [ ] `swift run CloudKitSchemaTool check FILE` and `compare FILE EXPORT [--report PATH]` exit with the statuses in the notes. Verified by hand on small files in a temporary directory.
-- [ ] `cd Packages/HealthCore && swift test --filter CloudKitSchema -Xswiftc -warnings-as-errors` passes with no warnings.
+- [x] A new target and library product `CloudKitSchema` in `Packages/HealthCore` (no dependencies, no resources) and an executable target `CloudKitSchemaTool`. Neither is a dependency of the `HealthCore` target, so the app and the watch don't carry them.
+- [x] Parsing, rendering, the encryption check, the comparison and rendering from a model description behave as the Implementation Notes say, each covered by tests in `Tests/CloudKitSchemaTests`.
+- [x] `parse(render(file)) == file`, and an unrecognised line throws an error that gives the line number and quotes the line.
+- [x] `swift run CloudKitSchemaTool check FILE` and `compare FILE EXPORT [--report PATH]` exit with the statuses in the notes. Verified by hand on small files in a temporary directory.
+- [x] `cd Packages/HealthCore && swift test --filter CloudKitSchema -Xswiftc -warnings-as-errors` passes with no warnings.
 
 Use your internal Todo tool to track these and keep on track.
 
