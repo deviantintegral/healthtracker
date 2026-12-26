@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.5.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.4.0...healthtracker-v0.5.0) (2026-12-26)
+
+
+### Features
+
+* **foods:** make typing a food into the form faster ([#422](https://github.com/deviantintegral/healthtracker/issues/422)) ([cdbd804](https://github.com/deviantintegral/healthtracker/commit/cdbd804dcf32a149b46ef1e0781fa71dc1ac01dd))
+* **foods:** tap a food to see its details and log it ([#442](https://github.com/deviantintegral/healthtracker/issues/442)) ([abb7f3d](https://github.com/deviantintegral/healthtracker/commit/abb7f3d54d73fd777b4de6cfb13ae61c6cacd2c2))
+* **log:** favourite, edit or delete from a logged food ([#405](https://github.com/deviantintegral/healthtracker/issues/405)) ([f6da6f1](https://github.com/deviantintegral/healthtracker/commit/f6da6f19a6bc485556034713e9bfbb9f417cf3dd))
+* **mac:** add shortcuts for New Food and Log Weight ([#434](https://github.com/deviantintegral/healthtracker/issues/434)) ([41d9314](https://github.com/deviantintegral/healthtracker/commit/41d9314817abd58b60a6f7ee9dec3bfc48842c8d))
+* **recipes:** build and import recipes in fewer steps ([#437](https://github.com/deviantintegral/healthtracker/issues/437)) ([705d6bf](https://github.com/deviantintegral/healthtracker/commit/705d6bf7ccbe12a7eaae24eef0c040c2c1313086))
+* **restaurants:** import a restaurant's menu from a PDF or link ([#423](https://github.com/deviantintegral/healthtracker/issues/423)) ([e43f9cb](https://github.com/deviantintegral/healthtracker/commit/e43f9cbd86ddd5a5c521a66180d172040ad9735b))
+* **scanning:** cross-check label scans against OCR text ([#395](https://github.com/deviantintegral/healthtracker/issues/395)) ([070f5e6](https://github.com/deviantintegral/healthtracker/commit/070f5e6369bea8c45e15081920385365733b3073))
+* **welcome:** say at once that syncing can take a minute ([#421](https://github.com/deviantintegral/healthtracker/issues/421)) ([d24176c](https://github.com/deviantintegral/healthtracker/commit/d24176c86f8120590ac848e9e18b5f6e6d259872))
+
+
+### Bug Fixes
+
+* **foods:** don’t credit typed values to the product data ([#413](https://github.com/deviantintegral/healthtracker/issues/413)) ([f4474e8](https://github.com/deviantintegral/healthtracker/commit/f4474e8606dac359377fa89d34d9ca9e7d23053f))
+* **foods:** keep an open form when dropped photos load ([#446](https://github.com/deviantintegral/healthtracker/issues/446)) ([5d0dadd](https://github.com/deviantintegral/healthtracker/commit/5d0daddab4c06ff572d43855e7d3033be00f29a3))
+* **foods:** say when a food you’re editing was deleted ([#433](https://github.com/deviantintegral/healthtracker/issues/433)) ([2fdce6d](https://github.com/deviantintegral/healthtracker/commit/2fdce6da8b726acde052debc6e8353c4df8d12d5))
+* **foods:** show the full barcode note after adding a barcode ([#431](https://github.com/deviantintegral/healthtracker/issues/431)) ([e387994](https://github.com/deviantintegral/healthtracker/commit/e387994863ae2aa4c6b97679e9c0ae5a5ac0210b))
+* **log:** right-click acts only on the foods you see selected ([#432](https://github.com/deviantintegral/healthtracker/issues/432)) ([06cfc6d](https://github.com/deviantintegral/healthtracker/commit/06cfc6dabee0c8d2bb74f7117b968a874eefd78f))
+* **mac:** keep an open form when you use the File menu ([#440](https://github.com/deviantintegral/healthtracker/issues/440)) ([c658bdb](https://github.com/deviantintegral/healthtracker/commit/c658bdb6671a62ad95000ac680e6290307b3345c))
+* **mac:** keep menu commands working after a form closes ([#443](https://github.com/deviantintegral/healthtracker/issues/443)) ([9a1bdff](https://github.com/deviantintegral/healthtracker/commit/9a1bdff039071be25d96a8e919944b2156afad7b))
+* **scanning:** open the camera only when you tap Take Photo ([#419](https://github.com/deviantintegral/healthtracker/issues/419)) ([f0d2763](https://github.com/deviantintegral/healthtracker/commit/f0d2763659174aeda25d0dca3bf89101067cc9a9))
+* **siri:** keep an open form when Siri adds a new food ([#441](https://github.com/deviantintegral/healthtracker/issues/441)) ([58235fc](https://github.com/deviantintegral/healthtracker/commit/58235fce638af701f83b92528f019d4aae252bfc))
+* **ui:** stop cutting text on most screens at the largest sizes ([#447](https://github.com/deviantintegral/healthtracker/issues/447)) ([365e7db](https://github.com/deviantintegral/healthtracker/commit/365e7db3ce025718f724e081fede1831fd485793))
+* **watch:** keep other changes if a watch log can’t be saved ([#428](https://github.com/deviantintegral/healthtracker/issues/428)) ([e66129e](https://github.com/deviantintegral/healthtracker/commit/e66129ee701d387474d84b157f732cf235ddcc33))
+
 ## [0.4.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.3.0...healthtracker-v0.4.0) (2026-12-23)
 
 
