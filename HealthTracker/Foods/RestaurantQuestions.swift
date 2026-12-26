@@ -33,10 +33,24 @@ struct RestaurantDeletion: Identifiable {
 }
 
 /// Food > Rename Restaurant…, Import Newer Menu… and Delete Restaurant….
-struct RestaurantActions {
+///
+/// It compares equal by `id`, not by its closures, as `LogFoodAction` does.
+struct RestaurantActions: Equatable {
+    /// The restaurant, and which screen acts on it: its open menu, or the
+    /// list where it's selected. The two present their own questions.
+    struct ID: Hashable {
+        let restaurant: PersistentIdentifier
+        let isOpen: Bool
+    }
+
+    let id: ID
     let rename: () -> Void
     let importNewer: () -> Void
     let delete: () -> Void
+
+    static func == (lhs: RestaurantActions, rhs: RestaurantActions) -> Bool {
+        lhs.id == rhs.id
+    }
 }
 
 extension FocusedValues {
@@ -47,30 +61,35 @@ extension FocusedValues {
 /// Offers View > Show Restaurants in a window while a menu is saved. Its own
 /// modifier: the query doesn't belong in the root view's long body.
 struct RestaurantsCommand: ViewModifier {
+    /// The window's.
+    let id: RestaurantNavigation.ID
     let show: () -> Void
     @Query private var menus: [RestaurantMenu]
 
     func body(content: Content) -> some View {
         content.focusedSceneValue(
-            \.showRestaurants, menus.isEmpty ? nil : ShowRestaurantsAction(perform: show))
+            \.showRestaurants, menus.isEmpty ? nil : ShowRestaurantsAction(id: id, perform: show))
     }
 }
 
 extension View {
     /// The Rename and Delete questions of the Restaurants screens, each one
-    /// undoable change.
+    /// undoable change. `onGone` runs when Rename finds that the restaurant
+    /// was deleted meanwhile, in another window or by sync, to say so.
     func restaurantQuestions(
         renaming: Binding<RestaurantRename?>,
         deleting: Binding<RestaurantDeletion?>,
+        onGone: @escaping () -> Void,
         onDeleted: @escaping (UndoOffer?) -> Void
     ) -> some View {
-        modifier(RestaurantQuestions(renaming: renaming, deleting: deleting, onDeleted: onDeleted))
+        modifier(RestaurantQuestions(renaming: renaming, deleting: deleting, onGone: onGone, onDeleted: onDeleted))
     }
 }
 
 private struct RestaurantQuestions: ViewModifier {
     @Binding var renaming: RestaurantRename?
     @Binding var deleting: RestaurantDeletion?
+    let onGone: () -> Void
     let onDeleted: (UndoOffer?) -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -104,7 +123,11 @@ private struct RestaurantQuestions: ViewModifier {
     }
 
     private func save(_ menu: RestaurantMenu, as name: String) {
-        guard !menu.isDeleted, !name.trimmed.isEmpty, name.trimmed != menu.name else { return }
+        guard let menu = modelContext.liveModel(of: menu) else {
+            onGone()
+            return
+        }
+        guard !name.trimmed.isEmpty, name.trimmed != menu.name else { return }
         // Only an empty name is refused, and that was checked.
         modelContext.edit(undoManager: undoManager) {
             try? RestaurantMenuStore.rename(menu, to: name)
@@ -113,9 +136,10 @@ private struct RestaurantQuestions: ViewModifier {
     }
 
     private func delete(_ deletion: RestaurantDeletion) {
-        guard !deletion.menu.isDeleted else { return }
+        // Deleted meanwhile: there's nothing left to do.
+        guard let menu = modelContext.liveModel(of: deletion.menu) else { return }
         modelContext.edit(undoManager: undoManager) {
-            RestaurantMenuStore.delete(deletion.menu, in: modelContext)
+            RestaurantMenuStore.delete(menu, in: modelContext)
         }
         onDeleted(UndoOffer.after(
             actionName: String(localized: "Delete Restaurant"),

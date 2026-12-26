@@ -424,10 +424,10 @@ struct FoodsView: View {
             requestDelete(selection.compactMap(food(for:)), scans: selection.compactMap(scan(for:)))
         }
         // Photos dropped, pasted or imported from an iPhone open Scan Food
-        // with them, and a dropped PDF the restaurant menu import. They load
+        // with them, and dropped PDFs the restaurant menu import. They load
         // in the background, so a form may have opened meanwhile: `RootView`
         // holds them until it closes.
-        .importsImages(onDroppedPDF: { waitingMenus.append($0) }) { images in
+        .importsImages(onDroppedPDFs: { waitingMenus += $0 }) { images in
             if !images.isEmpty { waitingPhotos.append(images) }
         }
         #endif
@@ -612,8 +612,8 @@ struct FoodsView: View {
                         self.sheet = nil
                         _ = addToMyFoods([reference])
                     }
-                case .importMenu(let request, let restaurant):
-                    RestaurantImportSheet(reading: request, into: restaurant, undoManager: undoManager) { _, offer in
+                case .importMenu(let request):
+                    RestaurantImportSheet(reading: request, undoManager: undoManager) { offer in
                         self.sheet = nil
                         undoOffer = offer
                     }
@@ -634,8 +634,10 @@ struct FoodsView: View {
             .countsAsOpenForm()
             .uiTestColorScheme()
         }
-        // A recipe file's panel and message too: `RootView` waits for them.
-        .countsAsOpenForm(while: sheet != nil || recipeFileFailure != nil || recipeFileImporterShown || choosingAnotherRecipeFile)
+        // The delete question, and a recipe file's panel and message, too:
+        // `RootView` waits for them.
+        .countsAsOpenForm(while: sheet != nil || pendingDeletion != nil || recipeFileFailure != nil
+            || recipeFileImporterShown || choosingAnotherRecipeFile)
         // A selection made where the inspector was available would otherwise
         // stay behind the compact list. The other way, the inspector takes
         // over from pushed details.
@@ -1302,9 +1304,8 @@ private enum FoodSheet: Identifiable {
     case reference(ReferenceFood)
     /// A restaurant food to confirm before it's added.
     case restaurantFood(RestaurantFoodToConfirm)
-    /// The restaurant menu import: with a PDF or link to read at once, or
-    /// into a saved restaurant.
-    case importMenu(reading: RestaurantImportRequest? = nil, into: RestaurantMenu? = nil)
+    /// The restaurant menu import, with any PDF or link to read at once.
+    case importMenu(reading: RestaurantImportRequest? = nil)
 
     /// The editor for `food`: the recipe editor for a recipe, otherwise the
     /// food form.
@@ -1326,8 +1327,7 @@ private enum FoodSheet: Identifiable {
         case .reference(let food): AnyHashable("reference-\(food.id)")
         case .restaurantFood(let food): AnyHashable("restaurant-\(food.id)")
         // By request, so another file gets a new sheet, which reads it.
-        case .importMenu(let request, let restaurant):
-            AnyHashable([AnyHashable("importMenu"), AnyHashable(request), AnyHashable(restaurant?.persistentModelID)])
+        case .importMenu(let request): AnyHashable([AnyHashable("importMenu"), AnyHashable(request)])
         }
     }
 

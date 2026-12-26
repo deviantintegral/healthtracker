@@ -16,6 +16,8 @@ struct RestaurantsView: View {
     @State private var foodCounts: [PersistentIdentifier: (modifiedAt: Date, count: Int)] = [:]
     @State private var renaming: RestaurantRename?
     @State private var deleting: RestaurantDeletion?
+    /// Rename found that the restaurant had been deleted meanwhile.
+    @State private var restaurantDeleted = false
     @State private var sheet: ListSheet?
     @State private var undoOffer: UndoOffer?
 
@@ -45,7 +47,7 @@ struct RestaurantsView: View {
         saved.first { $0.persistentModelID == id }
     }
 
-    private var isPresenting: Bool { sheet != nil || renaming != nil || deleting != nil }
+    private var isPresenting: Bool { sheet != nil || renaming != nil || deleting != nil || restaurantDeleted }
 
     var body: some View {
         List(selection: $selection) {
@@ -85,11 +87,12 @@ struct RestaurantsView: View {
         }
         .navigationTitle("Restaurants")
         .undoBanner($undoOffer, undoManager: undoManager)
-        .restaurantQuestions(renaming: $renaming, deleting: $deleting) { undoOffer = $0 }
+        .restaurantQuestions(renaming: $renaming, deleting: $deleting, onGone: { restaurantDeleted = true }) { undoOffer = $0 }
+        .deletedItemAlert(.restaurant, isPresented: $restaurantDeleted)
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .importMenu(let menu):
-                RestaurantImportSheet(into: menu, undoManager: undoManager) { _, offer in
+                RestaurantImportSheet(into: menu, undoManager: undoManager) { offer in
                     self.sheet = nil
                     undoOffer = offer
                 }
@@ -104,7 +107,10 @@ struct RestaurantsView: View {
             if let selection, !ids.contains(selection) { self.selection = nil }
         }
         .navigationDestination(item: $navigation.openRestaurant) { id in
-            RestaurantMenuView(id: id) { offer in
+            RestaurantMenuView(id: id) {
+                navigation.openRestaurant = nil
+                restaurantDeleted = true
+            } onClose: { offer in
                 navigation.openRestaurant = nil
                 // A second report, with none, keeps the first one's Undo.
                 if let offer { undoOffer = offer }
@@ -157,6 +163,7 @@ struct RestaurantsView: View {
 
     private func actions(for menu: RestaurantMenu) -> RestaurantActions {
         RestaurantActions(
+            id: .init(restaurant: menu.persistentModelID, isOpen: false),
             rename: { rename(menu) },
             importNewer: { sheet = .importMenu(into: menu) },
             delete: { askToDelete(menu) })

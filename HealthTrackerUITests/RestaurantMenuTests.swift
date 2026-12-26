@@ -8,8 +8,10 @@ import UIKit
 /// column to guess and one food to check), a `.pdf` link reads it as a PDF, a
 /// `specials` link has the burger and one food the menu lacks, a `no-menu`
 /// link has no nutrition, and `-open-menu sample` opens the sample
-/// PDF at launch the way Finder or Files would. `-seed-restaurant-menu YES`
-/// saves the menu, so the evidence tests don't import first.
+/// PDF at launch the way Finder or Files would. The `…uitest.open-menu`
+/// notification then opens a file that isn't really a PDF.
+/// `-seed-restaurant-menu YES` saves the menu, so the evidence tests don't
+/// import first.
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow is
 /// shown with the gate test's numbered screenshots.
@@ -32,8 +34,10 @@ final class RestaurantMenuTests: XCTestCase {
 
     /// One launch: the opened PDF's preview (and a column's role changed
     /// there), a link with no menu, a PDF link saved, a page of specials
-    /// added to the same restaurant, a restaurant food logged, logged again
-    /// from My Foods and undone, the Restaurants list, and the menu replaced.
+    /// added to the same restaurant, a restaurant food logged, undone and
+    /// logged again, logged once more from My Foods and undone, a PDF opened
+    /// while a question is open, the Restaurants list, the menu replaced, and
+    /// on the Mac a restaurant deleted in another window.
     @MainActor
     func testImportLogAndManageARestaurantMenu() {
         let app = launchApp(arguments: Self.stubArguments + ["-ui-test-backups", "YES", "-open-menu", "sample"])
@@ -47,11 +51,14 @@ final class RestaurantMenuTests: XCTestCase {
         XCTContext.runActivity(named: "A page of specials matches the saved restaurant and is added to its menu") { _ in
             addFromPageLink(in: app)
         }
-        XCTContext.runActivity(named: "A restaurant food is confirmed and logged") { _ in
+        XCTContext.runActivity(named: "A restaurant food is confirmed and logged, and one Undo takes back both") { _ in
             logRestaurantFood(in: app)
         }
         XCTContext.runActivity(named: "The same food goes straight to the amount, and its log is undone") { _ in
             logAgainAndUndo(in: app)
+        }
+        XCTContext.runActivity(named: "A PDF opened while a question is open waits for it to close") { _ in
+            openPDFOverQuestion(in: app)
         }
         XCTContext.runActivity(named: "The restaurant has its saved foods and the added one") { _ in
             browseRestaurant(in: app)
@@ -62,6 +69,11 @@ final class RestaurantMenuTests: XCTestCase {
         XCTContext.runActivity(named: "The restaurant is renamed, deleted and brought back") { _ in
             renameAndDelete(in: app)
         }
+        #if os(macOS)
+        XCTContext.runActivity(named: "A restaurant deleted in another window leaves what's open here") { _ in
+            deleteInAnotherWindow(in: app)
+        }
+        #endif
     }
 
     // MARK: Stages
@@ -128,11 +140,24 @@ final class RestaurantMenuTests: XCTestCase {
         _ = element("entry-amount", in: app)
         capture("Restaurant 07 Amount", in: app)
         press("entry-save", in: app)
+
+        // One Undo takes back the log and the copy in My Foods.
+        undoLog(in: app)
+        search("smash", in: app)
+        let undone = restaurantRow("lane smash burger", in: app)
+        XCTAssertFalse(exists("entry-food-\(burger)", in: app), "Undo left the burger in My Foods")
+        capture("Restaurant 08 First use undone", in: app)
+
+        waitUntilSettled(undone)
+        press(undone)
+        press("restaurant-confirm-use", in: app)
+        press("entry-save", in: app)
         _ = element("add-food-logged", in: app)
         press("entry-done", in: app)
         closed("entry-done", in: app)
-        XCTAssertTrue(waitForCount(1, of: "entry-row-\(burger)", in: app), "The burger isn't in the meal")
-        capture("Restaurant 08 Logged", in: app)
+        // Two would mean that Undo left the first one in the Log.
+        XCTAssertTrue(waitForCount(1, of: "entry-row-\(burger)", in: app), "The burger isn't in the meal once")
+        capture("Restaurant 09 Logged", in: app)
     }
 
     @MainActor
@@ -146,15 +171,65 @@ final class RestaurantMenuTests: XCTestCase {
         XCTAssertFalse(exists("restaurant-confirm-use", in: app), "A copied food was confirmed again")
         XCTAssertFalse(exists("restaurant-foods-header", in: app), "A copied food is still a restaurant food")
         press("entry-save", in: app)
-        // A tap while the banner slides in misses its Undo.
-        _ = element("add-food-logged", in: app)
-        waitForBannerAnimation()
-        capture("Restaurant 09 Undo", in: app)
-        press("add-food-undo", in: app)
-        closed("add-food-logged", in: app)
+        undoLog(in: app, capturing: "Restaurant 10 Undo")
         press("entry-done", in: app)
         closed("entry-done", in: app)
         XCTAssertTrue(waitForCount(1, of: "entry-row-\(burger)", in: app), "Undo didn't remove the second burger")
+    }
+
+    /// The banner's Undo in Add Food.
+    @MainActor
+    private func undoLog(in app: XCUIApplication, capturing name: String? = nil) {
+        // A tap while the banner slides in misses its Undo.
+        _ = element("add-food-logged", in: app)
+        waitForBannerAnimation()
+        if let name { capture(name, in: app) }
+        press("add-food-undo", in: app)
+        closed("add-food-logged", in: app)
+    }
+
+    /// Opens a PDF from outside over Foods' question before it
+    /// deletes a logged food. The file isn't really a PDF, which the import
+    /// says once it opens.
+    @MainActor
+    private func openPDFOverQuestion(in app: XCUIApplication) {
+        select(section: "foods", title: "Foods", in: app)
+        let row = element("food-row-\(burger)", in: app)
+        #if os(macOS)
+        row.rightClick()
+        // The visible item: a plain query finds Edit > Delete first.
+        hittable(app.menuItems.matching(NSPredicate(format: "title == %@", "Delete"))).click()
+        #else
+        row.swipeLeft()
+        let delete = app.buttons["Delete"].firstMatch
+        if delete.waitToExist(timeout: 3) { press(delete) }
+        #endif
+        let confirm = element("confirm-delete-food", in: app)
+        waitUntilSettled(confirm)
+
+        // The app opens it through the same handler as `onOpenURL`
+        // (`OpenedFiles.uiTestMenuNotification`): `app.open(_:)` relaunches.
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            CFNotificationName("ca.furrypaws.healthtracker.uitest.open-menu" as CFString), nil, nil, true)
+        let link = app.descendants(matching: .any).matching(identifier: "restaurant-import-link").firstMatch
+        XCTAssertFalse(link.waitToExist(timeout: 4), "The import opened over the question")
+        XCTAssertTrue(confirm.exists, "The opened PDF closed the question")
+
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        // The question has no Cancel where it's a popover: tap beside it.
+        let inTopHalf = confirm.frame.midY < app.windows.firstMatch.frame.midY
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: inTopHalf ? 0.7 : 0.15)).tap()
+        #endif
+        XCTAssertTrue(confirm.waitToDisappear(timeout: 10), "The question didn't close")
+        XCTAssertTrue(
+            displayedText("restaurant-import-error", in: app).contains("isn’t a PDF"), "The import didn't say what's wrong with the file")
+        XCTAssertTrue(displayedText("restaurant-import-file-name", in: app).contains("Juniper Lane Drinks.pdf"))
+        capture("Restaurant 11 PDF opened after a question", in: app)
+        cancelImport(in: app)
+        _ = element("food-row-\(burger)", in: app)
     }
 
     @MainActor
@@ -171,13 +246,13 @@ final class RestaurantMenuTests: XCTestCase {
         XCTAssertTrue(
             saved.wait(for: \.[showing: "15 foods"], toEqual: true, timeout: 10),
             "Add to Menu didn't keep the 14 foods and add one")
-        capture("Restaurant 10 Restaurants", in: app)
+        capture("Restaurant 12 Restaurants", in: app)
         open(saved)
 
         // Add a food from its menu to My Foods.
         let food = prefixed("saved-menu-food-charred corn chowder|", in: app)
         XCTAssertTrue(food.waitToExist(timeout: 10), "The chowder isn't on the menu")
-        capture("Restaurant 11 Menu", in: app)
+        capture("Restaurant 13 Menu", in: app)
         open(food)
         press("restaurant-confirm-use", in: app)
         XCTAssertEqual(element("food-name", in: app).value as? String, chowder)
@@ -202,7 +277,7 @@ final class RestaurantMenuTests: XCTestCase {
         #else
         waitUntilSettled(added)
         #endif
-        capture("Restaurant 12 Added food", in: app)
+        capture("Restaurant 14 Added food", in: app)
     }
 
     /// Import Newer Menu… from the open menu, answered with Replace Menu.
@@ -218,7 +293,7 @@ final class RestaurantMenuTests: XCTestCase {
         press("restaurant-preview-replace", in: app)
         XCTAssertTrue(
             shows("Its 15 foods are replaced with the 14 in this import.", in: app), "Replace didn't ask with both counts")
-        capture("Restaurant 13 Replace", in: app)
+        capture("Restaurant 15 Replace", in: app)
         press(app.buttons.matching(NSPredicate(
             format: "identifier == %@ OR label == %@", "restaurant-preview-replace-confirm", "Replace Menu")).firstMatch)
         closed("restaurant-preview", in: app)
@@ -233,7 +308,7 @@ final class RestaurantMenuTests: XCTestCase {
         _ = element("undo-banner", in: app)
         waitForBannerAnimation()
         #endif
-        capture("Restaurant 14 Replaced", in: app)
+        capture("Restaurant 16 Replaced", in: app)
         #if os(macOS)
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(added.waitToExist(timeout: 10), "Undo didn't bring the replaced food back")
@@ -262,7 +337,7 @@ final class RestaurantMenuTests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         #else
         _ = element("undo-banner", in: app)
-        capture("Restaurant 15 Deleted", in: app)
+        capture("Restaurant 17 Deleted", in: app)
         press("undo-banner-undo", in: app)
         #endif
         XCTAssertTrue(
@@ -279,6 +354,78 @@ final class RestaurantMenuTests: XCTestCase {
         closed("restaurant-import-cancel", in: app)
         #endif
     }
+
+    #if os(macOS)
+    /// The restaurant is deleted in a second window, first under this
+    /// window's import preview, then under its rename question. Neither
+    /// closes, and each says that the restaurant was deleted. This window
+    /// goes back to the list once they do.
+    @MainActor
+    private func deleteInAnotherWindow(in app: XCUIApplication) {
+        app.typeKey("r", modifierFlags: [.command, .control])
+        open(element("saved-restaurant-\(restaurant)", in: app))
+        _ = element("restaurant-actions", in: app)
+        app.typeKey("o", modifierFlags: [.command, .control])
+        importLink("example.com/single", in: app)
+        _ = element("restaurant-preview-add", in: app)
+
+        app.typeKey("n", modifierFlags: [.command, .option])
+        // It opens on Today, in front.
+        _ = element("today-food", in: app)
+        deleteFromList(in: app)
+        app.typeKey("`", modifierFlags: .command)
+        XCTAssertTrue(
+            displayedText("restaurant-preview-blocker", in: app).contains("This restaurant was deleted"),
+            "The preview doesn't say the restaurant was deleted")
+        capture("Restaurant 18 Deleted in another window", in: app)
+        cancelImport(in: app)
+        XCTAssertTrue(waitForCount(0, of: "restaurant-actions", in: app), "The deleted restaurant is still open")
+
+        // Undone there, it's back in both lists.
+        app.typeKey("`", modifierFlags: .command)
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(waitForCount(2, of: "saved-restaurant-\(restaurant)", in: app), "Undo didn't bring the restaurant back")
+        app.typeKey("`", modifierFlags: .command)
+        open(hittable("saved-restaurant-\(restaurant)", in: app))
+        _ = element("restaurant-actions", in: app)
+        typeNewName(renamed, in: app)
+        app.typeKey("`", modifierFlags: .command)
+        deleteFromList(in: app)
+        app.typeKey("w", modifierFlags: .command)
+        confirmRename(in: app)
+        XCTAssertTrue(shows("This Restaurant Was Deleted", in: app), "Rename didn't say the restaurant was deleted")
+        capture("Restaurant 19 Rename of a deleted restaurant", in: app)
+        press(app.buttons["OK"].firstMatch)
+        XCTAssertTrue(waitForCount(0, of: "restaurant-actions", in: app), "The deleted restaurant is still open")
+    }
+
+    /// Deletes the restaurant from the front window's Restaurants list.
+    @MainActor
+    private func deleteFromList(in app: XCUIApplication) {
+        app.typeKey("r", modifierFlags: [.command, .control])
+        hittable("saved-restaurant-\(restaurant)", in: app).click()
+        delete(in: app)
+        XCTAssertTrue(waitForCount(0, of: "saved-restaurant-\(restaurant)", in: app), "The restaurant wasn't deleted")
+    }
+
+    /// The element with `identifier` in the front window: the window behind
+    /// has one too, covered by it.
+    @MainActor
+    private func hittable(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        hittable(app.descendants(matching: .any).matching(identifier: identifier))
+    }
+
+    @MainActor
+    private func hittable(_ query: XCUIElementQuery) -> XCUIElement {
+        let deadline = Date.now.addingTimeInterval(20)
+        repeat {
+            if let found = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return found }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        XCTFail("Not in the front window: \(query)")
+        return query.firstMatch
+    }
+    #endif
 
     // MARK: Evidence
 
@@ -646,6 +793,13 @@ final class RestaurantMenuTests: XCTestCase {
 
     @MainActor
     private func rename(to name: String, in app: XCUIApplication) {
+        typeNewName(name, in: app)
+        confirmRename(in: app)
+    }
+
+    /// Asks to rename the open restaurant, and types its new name.
+    @MainActor
+    private func typeNewName(_ name: String, in app: XCUIApplication) {
         #if os(macOS)
         app.typeKey("e", modifierFlags: [.command, .control])
         #else
@@ -668,6 +822,10 @@ final class RestaurantMenuTests: XCTestCase {
         let current = field.value as? String ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + name)
         #endif
+    }
+
+    @MainActor
+    private func confirmRename(in app: XCUIApplication) {
         press(app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "restaurant-rename-confirm", "Rename")).firstMatch)
     }
 

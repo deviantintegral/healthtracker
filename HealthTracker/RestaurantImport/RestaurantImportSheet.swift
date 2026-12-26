@@ -14,10 +14,10 @@ struct RestaurantImportSheet: View {
     private let restaurant: RestaurantMenu?
     /// The presenting window's undo manager, so ⌘Z there undoes the save.
     private let undoManager: UndoManager?
-    /// Called after a save, just before the sheet closes, with the saved menu
-    /// and, on iOS, the Undo to offer. The presenter shows it with
-    /// `.undoBanner` on the same undo manager.
-    private let onImport: (RestaurantMenu, UndoOffer?) -> Void
+    /// Called after a save, just before the sheet closes, on iOS with the Undo
+    /// to offer. The presenter shows it with `.undoBanner` on the same undo
+    /// manager.
+    private let onImport: (UndoOffer?) -> Void
 
     @State private var link = ""
     @State private var phase: Phase
@@ -42,7 +42,7 @@ struct RestaurantImportSheet: View {
         reading request: RestaurantImportRequest? = nil,
         into restaurant: RestaurantMenu? = nil,
         undoManager: UndoManager?,
-        onImport: @escaping (RestaurantMenu, UndoOffer?) -> Void
+        onImport: @escaping (UndoOffer?) -> Void
     ) {
         self.restaurant = restaurant
         self.undoManager = undoManager
@@ -63,8 +63,8 @@ struct RestaurantImportSheet: View {
                 case .preview(let imported):
                     RestaurantImportSheetPreview(
                         imported: imported, restaurant: restaurant, undoManager: undoManager
-                    ) { menu, offer in
-                        onImport(menu, offer)
+                    ) { offer in
+                        onImport(offer)
                         dismiss()
                     }
                 }
@@ -328,12 +328,12 @@ private struct RestaurantImportSheetPreview: View {
     let suggestionsUnavailable: Bool
     let restaurant: RestaurantMenu?
     let undoManager: UndoManager?
-    let onSave: (RestaurantMenu, UndoOffer?) -> Void
+    let onSave: (UndoOffer?) -> Void
     @State private var draft: MenuDraft
 
     init(
         imported: RestaurantImport, restaurant: RestaurantMenu?, undoManager: UndoManager?,
-        onSave: @escaping (RestaurantMenu, UndoOffer?) -> Void
+        onSave: @escaping (UndoOffer?) -> Void
     ) {
         source = imported.source
         suggestionsUnavailable = imported.suggestionsUnavailable
@@ -353,12 +353,12 @@ private struct RestaurantImportSheetPreview: View {
 
 #if DEBUG
 #Preview("Link or file") {
-    RestaurantImportSheet(undoManager: nil) { _, _ in }
+    RestaurantImportSheet(undoManager: nil) { _ in }
         .modelContainer(AppStore.makeContainer(.inMemory))
 }
 
 #Preview("File that can’t be opened") {
-    RestaurantImportSheet(reading: .file(URL(filePath: "/nowhere/menu.pdf")), undoManager: nil) { _, _ in }
+    RestaurantImportSheet(reading: .file(URL(filePath: "/nowhere/menu.pdf")), undoManager: nil) { _ in }
         .modelContainer(AppStore.makeContainer(.inMemory))
 }
 #endif

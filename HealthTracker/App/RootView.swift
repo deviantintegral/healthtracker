@@ -178,7 +178,7 @@ struct RootView: View {
             .focusedSceneValue(\.newItem, $newItem)
             .focusedSceneValue(\.dataAction, $dataAction)
             .focusedSceneValue(\.openForms, openForms)
-            .modifier(RestaurantsCommand {
+            .modifier(RestaurantsCommand(id: restaurants.id) {
                 selection = .foods
                 restaurants.showList()
             })
@@ -287,11 +287,11 @@ struct RootView: View {
     }
 
     /// `-open-backup` under UI testing: opens a file at launch through the
-    /// same handler as `onOpenURL`.
+    /// same handler as `onOpenURL`, then those the test opens later.
     private func openUITestFile() async {
-        if let url = await OpenedFiles.claimUITestFile(container: modelContext.container) {
-            route(url)
-        }
+        guard let url = await OpenedFiles.claimUITestFile(container: modelContext.container) else { return }
+        route(url)
+        for await url in OpenedFiles.uiTestFilesOpenedLater() { route(url) }
     }
 
     /// How many scans in To Review need the user (`PendingScanStatus`),

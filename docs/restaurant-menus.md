@@ -49,7 +49,7 @@ Never commit a real restaurant's file, dishes or figures.
 
 ### UI tests
 
-`RestaurantMenuTests` covers importing and the restaurants screens. With `-stub-label-scanner YES`, a link renders a sample page instead of using the network. `-seed-restaurant-menu YES` starts with a saved menu, and `-open-menu sample` (with `-ui-test-backups YES`) opens a sample PDF at launch. See [UI tests](ui-tests.md#launch-arguments).
+`RestaurantMenuTests` covers importing and the restaurants screens. With `-stub-label-scanner YES`, a link renders a sample page instead of using the network. `-seed-restaurant-menu YES` starts with a saved menu, and `-open-menu sample` (with `-ui-test-backups YES`) opens a sample PDF at launch. After that, posting the Darwin notification `ca.furrypaws.healthtracker.uitest.open-menu` opens a file that is only named as a PDF. See [UI tests](ui-tests.md#launch-arguments).
 
 ## Measure the reader on real files
 

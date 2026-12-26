@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import SwiftData
 
@@ -8,7 +9,8 @@ import SwiftData
 /// list under it, don't see the window's state change through a binding.
 @Observable
 @MainActor
-final class RestaurantNavigation {
+final class RestaurantNavigation: Identifiable {
+    let id = UUID()
     /// The Restaurants list is pushed over the foods.
     var showsList = false
     /// The restaurant whose menu is shown over that list.

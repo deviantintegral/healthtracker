@@ -138,15 +138,19 @@ struct MenuPageLoaderTests {
         #expect(zip(runs, runs.dropFirst()).allSatisfy { $0.y + $0.height <= $1.y + 1 && $0.width <= 121 })
     }
 
+    /// The limit, which ends the load here, includes starting WebKit's web
+    /// content process: long on a busy simulator. The quiet time is longer,
+    /// so a slowed clock can't look settled.
     @Test func readsWhatIsThereWhenAPageNeverSettles() async throws {
         let ticker = "<p id='clock'>0</p><script>let n = 0; setInterval(() => { document.getElementById('clock').textContent += ++n }, 100)</script>"
-        let document = try await document(Self.table("Busy Burger") + ticker, timing: .init(limit: .seconds(2)))
+        let document = try await document(Self.table("Busy Burger") + ticker, timing: .init(limit: .seconds(8), quiet: .seconds(20)))
         #expect(try MenuImportReader.read(document).items.first?.name == "Busy Burger")
     }
 
+    /// The page would take 20 seconds to count as settled.
     @Test func stopsWhenCancelled() async throws {
         let ticker = "<p id='clock'>0</p><script>setInterval(() => { document.getElementById('clock').textContent += 1 }, 100)</script>"
-        let load = Task { try await document(ticker) }
+        let load = Task { try await document(ticker, timing: .init(quiet: .seconds(20))) }
         try await Task.sleep(for: .milliseconds(500))
         let clock = ContinuousClock()
         let cancelled = clock.now

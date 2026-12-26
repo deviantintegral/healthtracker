@@ -18,7 +18,7 @@ We recommend the PDF when the restaurant offers both. A PDF is read as it is, wh
 3. [Check what was found](#check-what-was-found).
 4. Choose *Save Restaurant*.
 
-You can also start from the PDF itself. Open it in HealthTracker from Files, a share sheet or the Finder. On the Mac, you can drag it onto *Foods*, or drop or paste (⌘V) a link or a PDF on the import sheet.
+You can also start from the PDF itself. Open it in HealthTracker from Files, a share sheet or the Finder. On the Mac, you can drag it onto *Foods*, or drop or paste (⌘V) a link or a PDF on the import sheet. If you open several PDFs, or drop them on *Foods*, each one is imported in turn. Photos dropped with them open in Scan Food afterwards.
 
 ### Check what was found
 

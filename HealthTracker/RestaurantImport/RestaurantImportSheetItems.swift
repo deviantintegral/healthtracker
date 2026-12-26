@@ -29,17 +29,39 @@ enum RestaurantImportSheetItems {
         return nil
     }
 
-    /// The first PDF among files dropped on the Foods list, or `nil` when
-    /// there's none, so the drop is taken as photos.
-    static func pdfRequest(from providers: [NSItemProvider]) async -> RestaurantImportRequest? {
+    /// Sorts what was dropped on the Foods list: a menu to import for every
+    /// PDF, and the rest, to take as photos.
+    static func sorted(
+        _ providers: [NSItemProvider]
+    ) async -> (menus: [RestaurantImportRequest], photos: [NSItemProvider]) {
+        var menus: [RestaurantImportRequest] = []
+        var photos: [NSItemProvider] = []
         for provider in providers {
             if let url = await url(from: provider), url.isFileURL {
-                if case .nutritionPDF? = OpenedFile(url: url) { return .file(url) }
+                if isPDF(url) { menus.append(.file(url)) } else { photos.append(provider) }
             } else if let data = await data(from: provider, type: .pdf) {
-                return .pdf(data, fileName: provider.suggestedName)
+                menus.append(.pdf(data, fileName: provider.suggestedName))
+            } else {
+                photos.append(provider)
             }
         }
-        return nil
+        return (menus, photos)
+    }
+
+    /// Whether a dropped file is named as a PDF and starts as one. A file
+    /// that can't be read goes by its name, so the import can say why. Only
+    /// the first bytes are read: the file may be large.
+    private static func isPDF(_ url: URL) -> Bool {
+        guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true else { return false }
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return true }
+        defer { try? handle.close() }
+        do {
+            return try handle.read(upToCount: 5) == Data("%PDF-".utf8)
+        } catch {
+            return true
+        }
     }
 
     /// Loaded as an object, because a URL's data is encoded differently on iOS

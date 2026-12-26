@@ -9,8 +9,16 @@ extension FocusedValues {
 }
 
 /// View > Show Restaurants.
-struct ShowRestaurantsAction {
+///
+/// It compares equal by `id` (the window's), not by its closure, as
+/// `LogFoodAction` does.
+struct ShowRestaurantsAction: Equatable {
+    let id: RestaurantNavigation.ID
     let perform: () -> Void
+
+    static func == (lhs: ShowRestaurantsAction, rhs: ShowRestaurantsAction) -> Bool {
+        lhs.id == rhs.id
+    }
 }
 
 /// View menu items that switch sections in the focused window (⌘1–⌘5), and

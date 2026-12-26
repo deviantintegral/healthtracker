@@ -19,9 +19,9 @@ struct RestaurantImportPreview: View {
     let suggestionsUnavailable: Bool
     /// The presenting window's undo manager, so ⌘Z there undoes the save.
     let windowUndoManager: UndoManager?
-    /// The saved menu, and on iOS the Undo to offer in a banner after Add to
-    /// Menu or Replace Menu.
-    let onSave: (RestaurantMenu, UndoOffer?) -> Void
+    /// Called after a save, on iOS with the Undo to offer in a banner after
+    /// Add to Menu or Replace Menu.
+    let onSave: (UndoOffer?) -> Void
 
     @State private var name: String
     @State private var replacement: Replacement?
@@ -38,7 +38,7 @@ struct RestaurantImportPreview: View {
         restaurant: RestaurantMenu? = nil,
         suggestionsUnavailable: Bool = false,
         undoManager: UndoManager? = nil,
-        onSave: @escaping (RestaurantMenu, UndoOffer?) -> Void
+        onSave: @escaping (UndoOffer?) -> Void
     ) {
         _draft = draft
         self.source = source
@@ -307,31 +307,33 @@ struct RestaurantImportPreview: View {
 
     private func save() {
         let undoManager = self.undoManager
-        guard let menu = try? modelContext.edit(undoManager: undoManager, {
+        guard (try? modelContext.edit(undoManager: undoManager, {
             try RestaurantMenuStore.save(name: name, items: draft.items, source: source, in: modelContext)
-        }) else { return }
+        })) != nil else { return }
         undoManager?.setActionName(String(localized: "Save Restaurant"))
-        finish(menu, offer: nil)
+        finish(offer: nil)
     }
 
     private func add(to menu: RestaurantMenu) {
+        // Deleted elsewhere since this was drawn: the preview says so next.
+        guard let menu = modelContext.liveModel(of: menu) else { return }
         let undoManager = self.undoManager
         modelContext.edit(undoManager: undoManager) {
             RestaurantMenuStore.add(draft.items, to: menu, source: source)
         }
-        finish(menu, offer: offer(String(localized: "Add to Menu"), menu: menu, undoManager: undoManager))
+        finish(offer: offer(String(localized: "Add to Menu"), menu: menu, undoManager: undoManager))
     }
 
     private func replace(_ replacement: Replacement) {
         // The menu can be deleted elsewhere while the question is open.
-        guard let menu = modelContext.liveModel(replacement.menu.persistentModelID, as: RestaurantMenu.self) else {
+        guard let menu = modelContext.liveModel(of: replacement.menu) else {
             return
         }
         let undoManager = self.undoManager
         modelContext.edit(undoManager: undoManager) {
             RestaurantMenuStore.replace(draft.items, in: menu, source: source)
         }
-        finish(menu, offer: offer(String(localized: "Replace Menu"), menu: menu, undoManager: undoManager))
+        finish(offer: offer(String(localized: "Replace Menu"), menu: menu, undoManager: undoManager))
     }
 
     private func offer(_ actionName: String, menu: RestaurantMenu, undoManager: UndoManager?) -> UndoOffer? {
@@ -343,9 +345,9 @@ struct RestaurantImportPreview: View {
         )
     }
 
-    private func finish(_ menu: RestaurantMenu, offer: UndoOffer?) {
+    private func finish(offer: UndoOffer?) {
         isSaved = true
-        onSave(menu, offer)
+        onSave(offer)
     }
 }
 
@@ -359,7 +361,7 @@ private struct RestaurantImportPreviewHost: View {
             RestaurantImportPreview(
                 draft: $draft, source: .file(name: "juniper-lane.pdf"),
                 suggestionsUnavailable: suggestionsUnavailable
-            ) { _, _ in }
+            ) { _ in }
         }
     }
 }

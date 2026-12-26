@@ -89,20 +89,23 @@ enum ImageImport {
 #if os(macOS)
 extension View {
     /// Accepts images by drag and drop, paste (⌘V) and Continuity Camera
-    /// (File > Import from iPhone or iPad). With `onDroppedPDF`, a dropped
-    /// PDF goes there instead: a restaurant's menu, not a photo.
+    /// (File > Import from iPhone or iPad). With `onDroppedPDFs`, dropped PDFs
+    /// go there instead: restaurants' menus, not photos. Photos dropped with
+    /// them still go to `add`.
     func importsImages(
-        onDroppedPDF: (@MainActor (RestaurantImportRequest) -> Void)? = nil,
+        onDroppedPDFs: (@MainActor ([RestaurantImportRequest]) -> Void)? = nil,
         _ add: @escaping @MainActor ([CGImage]) -> Void
     ) -> some View {
-        let types = ImageImport.contentTypes + (onDroppedPDF == nil ? [] : [.pdf])
+        let types = ImageImport.contentTypes + (onDroppedPDFs == nil ? [] : [.pdf])
         return onDrop(of: types, isTargeted: nil) { providers in
             Task {
-                if let onDroppedPDF, let request = await RestaurantImportSheetItems.pdfRequest(from: providers) {
-                    onDroppedPDF(request)
-                } else {
-                    add(await ImageImport.images(from: providers))
+                var photos = providers
+                if let onDroppedPDFs {
+                    let sorted = await RestaurantImportSheetItems.sorted(providers)
+                    if !sorted.menus.isEmpty { onDroppedPDFs(sorted.menus) }
+                    photos = sorted.photos
                 }
+                if !photos.isEmpty { add(await ImageImport.images(from: photos)) }
             }
             return true
         }

@@ -16,14 +16,12 @@ enum OpenedFile: Equatable {
     case nutritionPDF(URL)
 
     /// Chooses by what the file holds, not its name: a zip with
-    /// `recipe.json` is a recipe, anything else a backup, and a `.pdf` is a
-    /// PDF only when it starts as one. A file that can't be read (yet) goes
-    /// by its extension, so the flow it reaches can say why. Other file
-    /// types are ignored.
+    /// `recipe.json` is a recipe, anything else a backup. A file that can't
+    /// be read (yet) goes by its extension, as every `.pdf` does, so the flow
+    /// it reaches can say why. Other file types are ignored.
     init?(url: URL) {
         guard url.isFileURL, let type = UTType(filenameExtension: url.pathExtension) else { return nil }
         if type.conforms(to: .pdf) {
-            guard Self.startsAsPDF(url) != false else { return nil }
             self = .nutritionPDF(url)
             return
         }
@@ -39,20 +37,6 @@ enum OpenedFile: Equatable {
             self = SharedRecipeCodec.isRecipeFile(data) ? .recipe(url) : byName
         } else {
             self = byName
-        }
-    }
-
-    /// Whether the file's first bytes are a PDF's, or `nil` when it can't be
-    /// read. Only they are read: the file may be large.
-    private static func startsAsPDF(_ url: URL) -> Bool? {
-        let accessing = url.startAccessingSecurityScopedResource()
-        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
-        do {
-            return try handle.read(upToCount: 5) == Data("%PDF-".utf8)
-        } catch {
-            return nil
         }
     }
 }
@@ -160,6 +144,33 @@ enum OpenedFiles {
                 return nil
             }
         } catch {
+            return nil
+        }
+    }
+
+    /// The Darwin notification a running UI test posts, after `-open-menu`,
+    /// to open another PDF: XCUITest's own `open(_:)` relaunches the app.
+    /// The file holds a web page's text, not a PDF.
+    static let uiTestMenuNotification = "ca.furrypaws.healthtracker.uitest.open-menu"
+
+    private static var laterUITestFiles: AsyncStream<Void>.Continuation?
+
+    /// The files a UI test opens while the app runs, for the window that
+    /// claimed the launch's file.
+    static func uiTestFilesOpenedLater() -> AsyncStream<URL> {
+        guard let folder = BackupFiles.uiTestFolder else { return AsyncStream { $0.finish() } }
+        let (requests, continuation) = AsyncStream.makeStream(of: Void.self)
+        laterUITestFiles = continuation
+        // The callback is a C function: it captures nothing.
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), nil,
+            { _, _, _, _, _ in Task { @MainActor in OpenedFiles.laterUITestFiles?.yield() } },
+            uiTestMenuNotification as CFString, nil, .deliverImmediately)
+        return AsyncStream {
+            for await _ in requests {
+                let url = folder.appending(path: "Juniper Lane Drinks.pdf")
+                if (try? Data("<html>Not found</html>".utf8).write(to: url)) != nil { return url }
+            }
             return nil
         }
     }

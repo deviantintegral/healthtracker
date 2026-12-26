@@ -8,6 +8,9 @@ import SwiftUI
 /// check as search does, or opens the copy that's there.
 struct RestaurantMenuView: View {
     let id: PersistentIdentifier
+    /// Leaves the screen, and says that the restaurant was deleted before its
+    /// new name could be saved.
+    let onGone: () -> Void
     /// Leaves the screen once the restaurant is gone, with the Undo to offer
     /// after a delete here.
     let onClose: (UndoOffer?) -> Void
@@ -109,8 +112,8 @@ struct RestaurantMenuView: View {
             }
         }
         .undoBanner($undoOffer, undoManager: undoManager)
-        .restaurantQuestions(renaming: $renaming, deleting: $deleting, onDeleted: onClose)
-        .sheet(item: $sheet) { sheet in
+        .restaurantQuestions(renaming: $renaming, deleting: $deleting, onGone: onGone, onDeleted: onClose)
+        .sheet(item: $sheet, onDismiss: leaveIfGone) { sheet in
             Group {
                 switch sheet {
                 case .confirm(let food):
@@ -122,7 +125,7 @@ struct RestaurantMenuView: View {
                 case .editFood(let food):
                     EditFoodSheet(food: food, undoManager: undoManager)
                 case .importNewer(let menu):
-                    RestaurantImportSheet(into: menu, undoManager: undoManager) { _, offer in
+                    RestaurantImportSheet(into: menu, undoManager: undoManager) { offer in
                         self.sheet = nil
                         undoOffer = offer
                     }
@@ -130,8 +133,11 @@ struct RestaurantMenuView: View {
             }
             .countsAsOpenForm()
         }
-        .focusedSceneValue(\.restaurantActions, menu == nil ? nil
-            : RestaurantActions(rename: rename, importNewer: importNewer, delete: askToDelete))
+        .focusedSceneValue(\.restaurantActions, menu.map { menu in
+            RestaurantActions(
+                id: .init(restaurant: menu.persistentModelID, isOpen: true),
+                rename: rename, importNewer: importNewer, delete: askToDelete)
+        })
         // Food > Add to My Foods…, for the selected food.
         .focusedSceneValue(\.referenceTarget, selection.map { key in
             ReferenceTarget(asksFirst: true) { choose(key) }
@@ -140,9 +146,8 @@ struct RestaurantMenuView: View {
         // The questions too, and Check Nutrition handing over to the editor.
         .countsAsOpenForm(while: isPresenting)
         // Deleted in another window or by sync, or its import undone.
-        .onChange(of: menu == nil) { _, gone in
-            if gone { onClose(nil) }
-        }
+        .onChange(of: menu == nil) { leaveIfGone() }
+        .onChange(of: renaming == nil && deleting == nil) { leaveIfGone() }
         // The toolbar's menu sets these; see `observes(_:)`.
         .observes(sheet == nil)
         .observes(renaming?.id)
@@ -186,6 +191,13 @@ struct RestaurantMenuView: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("saved-menu-food-\(item.key)")
+    }
+
+    /// Leaves once the restaurant is gone, but never from under a form or
+    /// question, which would close with what was typed: it waits for that to
+    /// close.
+    private func leaveIfGone() {
+        if menu == nil, !isPresenting { onClose(nil) }
     }
 
     private func choose(_ key: String) {
