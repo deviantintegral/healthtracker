@@ -18,9 +18,12 @@ final class RecipeSharingTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Shares the nested recipe, deletes it and its inner recipe, imports
-    /// the file, and checks both come back with the same energy per
-    /// serving. On macOS, Undo then removes them again.
+    /// Shares the nested recipe and opens the file while the user still has
+    /// it: Open Your Recipe shows theirs and imports nothing. Then deletes
+    /// it and its inner recipe, imports the file, and checks both come back
+    /// with the same energy per serving. Importing once more adds a second
+    /// recipe under the next free name. On macOS, Undo then removes them
+    /// again, one import at a time.
     @MainActor
     func testShareDeleteImportAndUndo() {
         let app = launchApp(arguments: Self.folderArguments + ["-seed-nested-recipe", "YES", "-ui-appearance", "light"])
@@ -35,6 +38,20 @@ final class RecipeSharingTests: XCTestCase {
         // Share writes the recipe, and the recipe it contains, to one file.
         chooseFromContextMenu("Share…", onRow: outer, app: app)
 
+        // The user already has it: show theirs instead of importing.
+        importRecipeFile(app)
+        XCTAssertTrue(displayedText("import-recipe-name-in-use", in: app).contains("You already have a recipe named \(outer)"))
+        XCTAssertEqual(element("import-recipe-name", in: app).value as? String, "\(outer) 2", "the name isn't the next free one")
+        attachScreenshot(named: "Share 00 Review of a recipe you have", app: app)
+        press("import-recipe-open-existing", in: app)
+        waitForReviewToClose(app)
+        // Its details: pushed on iPhone, else in the inspector.
+        _ = element("inspector-ingredient-\(inner)", in: app)
+        attachScreenshot(named: "Share 00b Your recipe shown", app: app)
+        closeFoodDetail(in: app)
+        XCTAssertFalse(rowExists("\(outer) 2", app: app), "Open Your Recipe imported the file")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "food-row-\(inner)").count, 1, "Open Your Recipe imported the file")
+
         // Delete both, the outer recipe first so the inner one can go.
         delete(outer, app: app)
         waitForRowToGo(outer, app: app)
@@ -42,26 +59,43 @@ final class RecipeSharingTests: XCTestCase {
         waitForRowToGo(inner, app: app)
 
         importRecipeFile(app)
-        _ = element("recipe-import-review", in: app)
-        _ = element("import-recipe-row-\(outer)", in: app)
+        let review = element("recipe-import-review", in: app)
+        #if os(iOS)
+        // The shared recipe is listed last, below the fold on the iPad's
+        // shorter sheet.
+        scroll(to: app.descendants(matching: .any).matching(identifier: "import-recipe-row-\(outer)").firstMatch, in: review)
+        #endif
         _ = element("import-recipe-row-\(inner)", in: app)
-        XCTAssertTrue(displayedText("import-recipe-summary", in: app).contains(outer), "The review's summary doesn't name the recipe")
+        _ = element("import-recipe-row-\(outer)", in: app)
+        #if os(iOS)
+        scroll(to: app.descendants(matching: .any).matching(identifier: "import-recipe-name").firstMatch, in: review, direction: .up)
+        #endif
+        XCTAssertEqual(element("import-recipe-name", in: app).value as? String, outer, "The review doesn't name the recipe")
+        XCTAssertFalse(app.buttons.matching(identifier: "import-recipe-open-existing").firstMatch.exists, "The review offers a recipe the user doesn't have")
         let reviewed = shownValue(displayedText("import-recipe-energy", in: app))
         XCTAssertEqual(reviewed, energy, "The review shows a different energy per serving than the recipe had")
         attachScreenshot(named: "Share 01 Review of a nested recipe", app: app)
 
         press("import-recipe-confirm", in: app)
-        XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: "recipe-import-review").firstMatch.waitToDisappear(timeout: 30),
-            "The review stayed open after Import"
-        )
+        waitForReviewToClose(app)
         let after = displayedText("food-row-\(outer)", in: app)
         XCTAssertEqual(energyPerServing(in: after), energy, "The imported recipe's energy per serving changed: \(after)")
         _ = element("food-row-\(inner)", in: app)
         attachScreenshot(named: "Share 02 Imported recipes", app: app)
 
+        // Imported again, it takes the name the review suggests.
+        importRecipeFile(app)
+        XCTAssertEqual(element("import-recipe-name", in: app).value as? String, "\(outer) 2")
+        press("import-recipe-confirm", in: app)
+        waitForReviewToClose(app)
+        _ = element("food-row-\(outer) 2", in: app)
+        XCTAssertTrue(rowExists(outer, app: app), "Importing replaced the user's recipe")
+
         #if os(macOS)
-        // One undo removes both recipes.
+        app.typeKey("z", modifierFlags: .command)
+        waitForRowToGo("\(outer) 2", app: app)
+        XCTAssertTrue(rowExists(outer, app: app), "Undo removed the earlier import too")
+        // One more removes both recipes of the first import.
         app.typeKey("z", modifierFlags: .command)
         waitForRowToGo(outer, app: app)
         waitForRowToGo(inner, app: app)
@@ -107,8 +141,7 @@ final class RecipeSharingTests: XCTestCase {
         let app = launchApp(arguments: Self.folderArguments + ["-seed-recipes", "YES", "-open-recipe", "sample", "-ui-appearance", "light"])
         let soup = "Tomato lentil soup"
         _ = element("recipe-import-review", in: app)
-        // The row combines its texts into one element.
-        XCTAssertTrue(displayedText("import-recipe-row-\(soup)", in: app).contains("You already have a recipe named"), "No same-name note")
+        _ = element("import-recipe-open-existing", in: app)
         attachScreenshot(named: "Share 04 Review, light", app: app)
         press("import-recipe-cancel", in: app)
         waitForReviewToClose(app)
@@ -145,12 +178,16 @@ final class RecipeSharingTests: XCTestCase {
         closeEditor(app)
 
         // The file just written is the newest, so this imports a second
-        // soup of the same name, which ends up selected.
+        // soup, "Tomato lentil soup 2", which ends up selected.
         importRecipeFile(app)
         _ = element("recipe-import-review", in: app)
         press("import-recipe-confirm", in: app)
         waitForReviewToClose(app)
-        _ = element("food-row-\(soup)", in: app)
+        let imported = app.descendants(matching: .any).matching(identifier: "food-row-\(soup) 2").firstMatch
+        #if os(iOS)
+        scroll(to: imported, in: app)
+        #endif
+        XCTAssertTrue(imported.waitToExist(timeout: 10), "the recipe wasn't imported as \(soup) 2")
         attachScreenshot(named: "Share 08 Imported recipe selected in Foods", app: app)
     }
 
@@ -212,28 +249,20 @@ final class RecipeSharingTests: XCTestCase {
         #endif
     }
 
-    /// File > Import Recipe File… (⌘O) on macOS; the Foods toolbar's import
-    /// menu on iOS.
+    /// File > Import Recipe File… (⌘O) on macOS; the Foods toolbar's
+    /// + menu on iOS.
     @MainActor
     private func importRecipeFile(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey("o", modifierFlags: .command)
         #else
-        let fileItem = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "import-recipe-file", "Import Recipe File…")).firstMatch
-        let menu = app.descendants(matching: .any).matching(identifier: "import-recipe").firstMatch
-        if menu.waitToExist(timeout: 5) {
-            press(menu)
-        } else {
-            // The toolbar folds its last buttons into the More menu, where
-            // the import menu is a submenu.
-            press(app.buttons.matching(identifier: "TopOverflowBarButtonItem").firstMatch)
-            let submenu = app.buttons.matching(NSPredicate(format: "label == %@", "Import")).firstMatch
-            XCTAssertTrue(submenu.waitForExistence(timeout: 10), "Import missing from the toolbar and its More menu")
-            press(submenu)
-        }
-        XCTAssertTrue(fileItem.waitForExistence(timeout: 10), "Import Recipe File… missing from the import menu")
-        press(fileItem)
+        pressFoodsAddItem("import-recipe-file", in: app)
         #endif
+    }
+
+    @MainActor
+    private func rowExists(_ name: String, app: XCUIApplication) -> Bool {
+        app.descendants(matching: .any).matching(identifier: "food-row-\(name)").firstMatch.exists
     }
 
     @MainActor

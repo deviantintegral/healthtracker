@@ -8,7 +8,6 @@ import SwiftUI
 /// check as search does, or opens the copy that's there.
 struct RestaurantMenuView: View {
     let id: PersistentIdentifier
-    let requests: RestaurantRequests
     /// Leaves the screen once the restaurant is gone, with the Undo to offer
     /// after a delete here.
     let onClose: (UndoOffer?) -> Void
@@ -17,7 +16,6 @@ struct RestaurantMenuView: View {
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query private var menus: [RestaurantMenu]
-    @Query private var foods: [Food]
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -132,26 +130,19 @@ struct RestaurantMenuView: View {
             }
             .countsAsOpenForm()
         }
-        .focusedSceneValue(\.restaurantActions, isPresenting || menu == nil ? nil
+        .focusedSceneValue(\.restaurantActions, menu == nil ? nil
             : RestaurantActions(rename: rename, importNewer: importNewer, delete: askToDelete))
         // Food > Add to My Foods…, for the selected food.
-        .focusedSceneValue(\.referenceTarget, isPresenting ? nil : selection.map { key in
+        .focusedSceneValue(\.referenceTarget, selection.map { key in
             ReferenceTarget(asksFirst: true) { choose(key) }
         })
         .task(id: menu?.modifiedAt) { items = menu?.items ?? [] }
-        // A food deleted in another window closes its editor.
-        .onChange(of: foods.map(\.persistentModelID)) { _, ids in
-            if case .editFood(let food) = sheet, food.isDeleted || !ids.contains(food.persistentModelID) {
-                sheet = nil
-            }
-        }
-        .onChange(of: isPresenting) { _, presenting in requests.isBusy = presenting }
-        .onDisappear { requests.isBusy = false }
+        // The questions too, and Check Nutrition handing over to the editor.
+        .countsAsOpenForm(while: isPresenting)
         // Deleted in another window or by sync, or its import undone.
         .onChange(of: menu == nil) { _, gone in
             if gone { onClose(nil) }
         }
-        .answers(requests) { onClose(nil) }
         // The toolbar's menu sets these; see `observes(_:)`.
         .observes(sheet == nil)
         .observes(renaming?.id)
@@ -207,8 +198,8 @@ struct RestaurantMenuView: View {
         }
     }
 
-    /// Does what the confirmation's user chose, as Foods does: a new food
-    /// opens in its editor.
+    /// Does what the confirmation's user chose. A new food opens in its
+    /// editor, since this screen has nowhere to show it.
     private func finish(_ confirmed: RestaurantFoodToConfirm, _ use: RestaurantFoodUse) {
         guard let done = confirmed.apply(use, in: modelContext, undoManager: undoManager) else {
             sheet = nil

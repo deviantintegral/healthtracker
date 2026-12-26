@@ -419,7 +419,7 @@ struct EntryForm: View {
     /// favourite it in place. Recent and favourite rows also log `amount`
     /// in one tap.
     private func row(_ food: Food, amount: EntryAmount?, quickLogs: Bool = false, identifier: String) -> some View {
-        HStack {
+        AdaptiveRow {
             Button {
                 chosenFood = food
             } label: {
@@ -438,10 +438,12 @@ struct EntryForm: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(identifier)
-            if quickLogs, let amount {
-                quickLogButton(food, amount: amount)
+            HStack {
+                if quickLogs, let amount {
+                    quickLogButton(food, amount: amount)
+                }
+                FavoriteButton(food: food)
             }
-            FavoriteButton(food: food)
         }
     }
 
@@ -463,7 +465,7 @@ struct EntryForm: View {
     /// A reference food to choose, with a star that copies and favourites
     /// it in place.
     private func referenceRow(_ reference: ReferenceFood) -> some View {
-        HStack {
+        AdaptiveRow {
             Button {
                 chosenReference = reference
             } label: {
@@ -705,28 +707,13 @@ struct AmountFields: View {
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// The macronutrients previewed under Energy.
     private static let macros: [Nutrient] = [.protein, .totalCarbohydrate, .totalFat]
 
     var body: some View {
-        // A pick the user makes converts the number (one of a named size,
-        // or the current amount in g or ml). Restoring a stored amount sets
-        // `choice` directly, so it keeps its number.
-        Picker("Unit", selection: Binding(
-            get: { choice },
-            set: { newChoice in
-                if let newChoice, newChoice != choice,
-                   let converted = options.rules.quantity(switching: amount, to: newChoice) {
-                    quantity = converted
-                }
-                choice = newChoice
-            }
-        )) {
-            ForEach(pickerChoices, id: \.self) { choice in
-                Text(options.label(for: choice, quantity: quantity)).tag(Optional(choice))
-            }
-        }
-        .accessibilityIdentifier("amount-unit")
+        unitRow
         LabeledContent {
             HStack {
                 amountField
@@ -772,6 +759,61 @@ struct AmountFields: View {
     }
 
     private var amount: EntryAmount? { options.amount(choice, quantity) }
+
+    /// The Unit picker. The system's shows its choice on one line and cuts
+    /// it, so at accessibility sizes a menu whose label wraps holds it.
+    @ViewBuilder
+    private var unitRow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            let chosen = choice.map { options.label(for: $0, quantity: quantity) } ?? ""
+            Menu {
+                unitPicker
+                    .pickerStyle(.inline)
+            } label: {
+                VStack(alignment: .leading) {
+                    Text("Unit")
+                        .foregroundStyle(Color.primary)
+                    HStack {
+                        Text(chosen)
+                            .multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.up.chevron.down")
+                            .imageScale(.small)
+                    }
+                    // `Color.secondary`: the hierarchical style would be a
+                    // pale tint in a menu's label.
+                    .foregroundStyle(Color.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Unit")
+            .accessibilityValue(chosen)
+            .accessibilityIdentifier("amount-unit")
+        } else {
+            unitPicker
+                .accessibilityIdentifier("amount-unit")
+        }
+    }
+
+    /// A pick the user makes converts the number (one of a named size, or
+    /// the current amount in g or ml). Restoring a stored amount sets
+    /// `choice` directly, so it keeps its number.
+    private var unitPicker: some View {
+        Picker("Unit", selection: Binding(
+            get: { choice },
+            set: { newChoice in
+                if let newChoice, newChoice != choice,
+                   let converted = options.rules.quantity(switching: amount, to: newChoice) {
+                    quantity = converted
+                }
+                choice = newChoice
+            }
+        )) {
+            ForEach(pickerChoices, id: \.self) { choice in
+                Text(options.label(for: choice, quantity: quantity)).tag(Optional(choice))
+            }
+        }
+    }
 
     /// The offered units, plus the shown one if the label doesn't offer it
     /// (an old entry), so the picker never selects a missing tag.
@@ -907,6 +949,10 @@ struct EntryAmountEditor: View {
     /// The logged food, while Edit Food… or Edit Recipe… shows its editor
     /// over this one.
     @State private var editedFood: Food?
+    @State private var entryDeleted = false
+    /// Whether the entry had a meal when the editor opened. The Meal and
+    /// Date fields stay if the entry is deleted meanwhile.
+    @State private var showsMealFields: Bool
 
     init(
         entry: FoodEntry,
@@ -920,12 +966,13 @@ struct EntryAmountEditor: View {
         self.onDelete = onDelete
         _mealType = State(initialValue: entry.meal?.mealType ?? .snack)
         _date = State(initialValue: (entry.meal?.loggedDay ?? .today).start(in: .current))
+        _showsMealFields = State(initialValue: entry.meal != nil)
     }
 
     private var day: LoggedDay { LoggedDay(date: date, timeZone: .current) }
 
     /// Whether the Meal or Date field differs from the entry's meal.
-    private var moves: Bool {
+    private func moves(_ entry: FoodEntry) -> Bool {
         guard let meal = entry.meal else { return false }
         return mealType != meal.mealType || day != meal.loggedDay
     }
@@ -939,7 +986,7 @@ struct EntryAmountEditor: View {
                 servings: entry.snapshotServingSizes,
                 labelNutrients: entry.labelNutrients,
                 initial: entry.amount,
-                leading: entry.meal == nil ? nil : AnyView(mealFields),
+                leading: showsMealFields ? AnyView(mealFields) : nil,
                 trailing: AnyView(actionSections)
             ) { amount in
                 save(amount)
@@ -954,6 +1001,7 @@ struct EntryAmountEditor: View {
             EditFoodSheet(food: food, undoManager: undoManager)
         }
         .observes(editedFood == nil)
+        .deletedItemAlert(.loggedFood, isPresented: $entryDeleted)
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 320)
         #endif
@@ -990,7 +1038,11 @@ struct EntryAmountEditor: View {
     /// Saves the amount and the move as one undoable change, named "Move"
     /// when the food moved. Nothing changed: nothing is recorded.
     private func save(_ amount: EntryAmount) {
-        let moving = moves
+        guard let entry = modelContext.liveModel(of: entry) else {
+            entryDeleted = true
+            return
+        }
+        let moving = moves(entry)
         // The form shows the amount as stored, so only a different amount
         // is a change.
         let amountChanged = amount != entry.amount

@@ -268,6 +268,16 @@ final class RestaurantMenuTests: XCTestCase {
         XCTAssertTrue(
             element("saved-restaurant-\(name)", in: app).wait(for: \.[showing: "14 foods"], toEqual: true, timeout: 10),
             "Undo didn't bring the menu back with its foods")
+
+        #if os(macOS)
+        // File > Import Restaurant Menu… works from a restaurant's menu, which
+        // covers the list that opens the import.
+        open(element("saved-restaurant-\(name)", in: app))
+        _ = element("restaurant-actions", in: app)
+        openImport(in: app)
+        press("restaurant-import-cancel", in: app)
+        closed("restaurant-import-cancel", in: app)
+        #endif
     }
 
     // MARK: Evidence
@@ -393,7 +403,8 @@ final class RestaurantMenuTests: XCTestCase {
         back(to: "foods-restaurants", in: app)
 
         openAddFood(in: app)
-        search("chicken", in: app)
+        // No food in My Foods matches, so the restaurant's row comes first.
+        search("buttermilk", in: app)
         _ = element("restaurant-foods-header", in: app)
         capture("Larger text Restaurant Add Food search", in: app)
     }
@@ -425,21 +436,18 @@ final class RestaurantMenuTests: XCTestCase {
     }
     #endif
 
-    /// ⌥⌘O on the Mac; Foods' Import menu on iOS.
+    /// ⌥⌘O on the Mac; Foods' + menu on iOS.
     @MainActor
     private func openImport(in app: XCUIApplication) {
         #if os(macOS)
         app.typeKey("o", modifierFlags: [.command, .option])
         #else
-        openAddMenu(in: app)
-        let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "import-restaurant-menu", "Import Restaurant Menu…")).firstMatch
-        XCTAssertTrue(item.waitToExist(timeout: 10), "Import > Import Restaurant Menu… missing")
-        press(item)
+        pressFoodsAddItem("import-restaurant-menu", in: app)
         #endif
         _ = element("restaurant-import-link", in: app)
     }
 
-    /// Foods' Import menu on iOS; the File menu, which has the same command,
+    /// Foods' + menu on iOS; the File menu, which has the same command,
     /// on the Mac.
     @MainActor
     private func openAddMenu(in app: XCUIApplication) {
@@ -447,8 +455,8 @@ final class RestaurantMenuTests: XCTestCase {
         app.menuBars.menuBarItems["File"].click()
         XCTAssertTrue(app.menuBars.menuItems["Import Restaurant Menu…"].waitToExist(timeout: 10), "File > Import Restaurant Menu… missing")
         #else
-        pressToolbarButton("import-recipe", label: "Import", in: app)
-        XCTAssertTrue(app.buttons["Import Restaurant Menu…"].firstMatch.waitToExist(timeout: 10), "The Import menu didn't open")
+        press("foods-add-menu", in: app)
+        XCTAssertTrue(app.buttons["Import Restaurant Menu…"].firstMatch.waitToExist(timeout: 10), "The + menu didn't open")
         #endif
     }
 

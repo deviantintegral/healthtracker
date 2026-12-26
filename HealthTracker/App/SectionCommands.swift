@@ -18,18 +18,20 @@ struct ShowRestaurantsAction {
 struct SectionCommands: Commands {
     @FocusedValue(\.selectedSection) private var selection
     @FocusedValue(\.showRestaurants) private var showRestaurants
+    /// Switching, or showing Restaurants, would close an open form.
+    @FocusedValue(\.openForms) private var openForms
 
     var body: some Commands {
         CommandGroup(before: .sidebar) {
             ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
                 Button(section.title) {
-                    selection?.wrappedValue = section
+                    openForms.ifNoFormIsOpen { selection?.wrappedValue = section }
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
                 .disabled(selection == nil)
             }
             Divider()
-            Button("Show Restaurants") { showRestaurants?.perform() }
+            Button("Show Restaurants") { openForms.ifNoFormIsOpen { showRestaurants?.perform() } }
                 .keyboardShortcut("r", modifiers: [.command, .control])
                 .disabled(showRestaurants == nil)
             Divider()

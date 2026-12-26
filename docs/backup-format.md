@@ -89,7 +89,7 @@ A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one servin
 
 **Restaurant menu**: `identifier` (UUID; the `menuItemID` of a food copied from the menu starts with it), `name` (the restaurant's), `createdAt`, `modifiedAt`, `importedAt` (when items were last imported), `sourceURL` (the last import's link; absent when it was a file), `sourceFileName` (the last import's file name; absent when it was a link) and `items`, in the menu's order. A restore replaces all the device's menus with the file's. Menus aren't in the CSV export.
 
-**Menu item** (inside a menu's `items`): `key` (the name and serving text in lower case, joined by `|`; it identifies the item within its menu), `name`, `section` (the heading it's listed under), `servingText` (the serving as printed, such as `219 g`), `servingGrams`, `servingMilliliters` and `nutrients` (for one serving, as the restaurant states them). `key`, `name` and `nutrients` are required: an item without them, or with an unreadable value, is left out and the rest of the menu is kept. Items left out this way aren't in the confirmation's count of skipped records.
+**Menu item** (inside a menu's `items`): `key` (the name and serving text in lower case, joined by `|`; it identifies the item within its menu, so when a menu repeats a name and serving the key also ends with the heading, a number or both), `name`, `section` (the heading it's listed under), `servingText` (the serving as printed, such as `219 g`), `servingGrams`, `servingMilliliters` and `nutrients` (for one serving, as the restaurant states them). `key`, `name` and `nutrients` are required: an item without them, or with an unreadable value, is left out and the rest of the menu is kept. Items left out this way aren't in the confirmation's count of skipped records.
 
 Not included: display unit preferences (per device), Health sync state such as query anchors and written versions (per device), and pending Health deletions (sync bookkeeping).
 
@@ -135,3 +135,8 @@ Export as CSV writes two files into the chosen folder. Both are RFC 4180 CSV in 
 **`HealthTracker Weights <date>.csv`**: `Date`, `Time`, `Time Zone`, `Weight (kg)`, `Note`, `Source` (`HealthTracker` or the Health source's name). Weights store no time zone, so dates and times use the exporting device's, named in the `Time Zone` column.
 
 CSV is export-only. Goals and Active Energy are in the JSON backup only.
+
+## Related
+
+- [Back up and restore](guide/backup.md): what a backup holds and what a restore replaces.
+- [Share a recipe](guide/recipes.md#share-a-recipe): how a `.htrecipe` file is made and opened.

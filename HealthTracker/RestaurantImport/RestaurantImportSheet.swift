@@ -72,6 +72,9 @@ struct RestaurantImportSheet: View {
             // Short, and not inline: beside Save Restaurant, or longer than
             // this as a large title, an iPhone cuts it off.
             .navigationTitle("Restaurant Menu")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(usesInlineTitle ? .inline : .automatic)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     CancelButton(identifier: "restaurant-import-cancel")
@@ -104,6 +107,15 @@ struct RestaurantImportSheet: View {
         // presenter re-render on macOS (issue #34).
         .observes(fileImporterShown)
     }
+
+    #if os(iOS)
+    /// The large title is cut at accessibility text sizes. The inline one
+    /// reads whole beside Cancel, but not with the preview's Save button too.
+    private var usesInlineTitle: Bool {
+        if case .preview = phase { return false }
+        return dynamicTypeSize.isAccessibilitySize
+    }
+    #endif
 
     /// Whether Cancel would lose anything: a link or file entered, a read
     /// under way, or a menu that isn't saved.
@@ -207,6 +219,7 @@ struct RestaurantImportSheet: View {
                     .accessibilityIdentifier("restaurant-import-file-name")
             }
             Button("Choose PDF…", systemImage: "folder") { fileImporterShown = true }
+                .stacksIconAtAccessibilitySizes()
                 .accessibilityIdentifier("restaurant-import-choose-pdf")
         } header: {
             Text("From a File")
@@ -227,6 +240,7 @@ struct RestaurantImportSheet: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
             }
+            .stacksIconAtAccessibilitySizes()
             .accessibilityIdentifier("restaurant-import-error")
             if let lastRequest, canTryAgain(lastRequest, after: error) {
                 Button("Try Again", systemImage: "arrow.clockwise") { run(lastRequest) }

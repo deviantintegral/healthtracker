@@ -143,9 +143,21 @@ struct BarcodeSourceSection: View {
     /// Removes the barcode from a scan's draft, when given.
     var onRemove: (() -> Void)?
 
-    @State private var source: BarcodeSourceInfo?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The last lookup, kept so typing in the form doesn't repeat it.
+    @State private var lookup: Lookup?
+
+    private struct Lookup {
+        let barcode: GTIN
+        let source: BarcodeSourceInfo?
+    }
 
     var body: some View {
+        // Looked up before the section first shows, not after: on iPhone, a
+        // Listed In row added while the section is still appearing leaves
+        // the footer at its old one-line height, cut off (issue #417).
+        let source = lookup?.barcode == barcode ? lookup?.source : findSource()
         Section {
             LabeledContent("Barcode") {
                 Text(verbatim: barcode.displayCode)
@@ -160,7 +172,8 @@ struct BarcodeSourceSection: View {
             if let source, !valuesAreFromLabel {
                 LabeledContent("Listed In") {
                     Text(verbatim: "\(source.name) (\(source.licenceName))")
-                        .multilineTextAlignment(.trailing)
+                        // Under its label, not beside it, at accessibility sizes.
+                        .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
                 }
                 .accessibilityIdentifier("food-barcode-source")
             }
@@ -169,10 +182,12 @@ struct BarcodeSourceSection: View {
             }
             if let onEdit {
                 Button("Edit Barcode…", systemImage: "pencil", action: onEdit)
+                    .stacksIconAtAccessibilitySizes()
                     .accessibilityIdentifier("food-barcode-edit")
             }
             if let onRemove {
                 Button("Remove Barcode", systemImage: "minus.circle", role: .destructive, action: onRemove)
+                    .stacksIconAtAccessibilitySizes()
                     .accessibilityIdentifier("food-barcode-remove")
             }
         } footer: {
@@ -185,8 +200,12 @@ struct BarcodeSourceSection: View {
             }
         }
         .task(id: barcode) {
-            source = BarcodeFoodStore.bundledProduct(for: barcode, named: name, region: BarcodeRegion.current)?.source
+            lookup = Lookup(barcode: barcode, source: findSource())
         }
+    }
+
+    private func findSource() -> BarcodeSourceInfo? {
+        BarcodeFoodStore.bundledProduct(for: barcode, named: name, region: BarcodeRegion.current)?.source
     }
 }
 
@@ -200,6 +219,7 @@ struct BarcodeTakenLabel: View {
         } icon: {
             Image(systemName: "exclamationmark.triangle")
         }
+        .stacksIconAtAccessibilitySizes()
         .foregroundStyle(.secondary)
         .accessibilityIdentifier("food-barcode-taken")
     }

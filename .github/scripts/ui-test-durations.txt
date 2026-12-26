@@ -1,6 +1,6 @@
 # Seconds the iPhone simulator took per UI test class: gate tests, then
 # evidence tests (testEvidence...). ui-test-selection.sh balances the iPhone
-# shards and caps a run with it (README "UI test shards"); a class missing here
+# shards and caps a run with it (docs/ui-tests.md); a class missing here
 # is dealt out round-robin by name. Made by ui-test-durations.sh from the iPhone
 # Test step logs (both shards) of PR run 48793691958 (d7264c4, 2026-12-11, a
 # full run), taking each test's longest time. A second full run (48808049084)
@@ -23,6 +23,9 @@ BarcodeTests 421 103
 DeveloperSettingsUITests 87 19
 DuplicateFoodTests 123 32
 EmptyMealsTests 49 20
+# FoodDetailTests: one run on a Mac VM iPhone (plan 75), until a full run
+# refreshes it.
+FoodDetailTests 57 54
 # FoodFormTests: one run on a Mac VM iPhone (plan 73), until a full run
 # refreshes it.
 FoodFormTests 84 119

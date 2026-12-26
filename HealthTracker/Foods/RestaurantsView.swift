@@ -5,9 +5,7 @@ import SwiftUI
 
 /// The saved restaurants, pushed from Foods. Choosing one shows its menu.
 struct RestaurantsView: View {
-    /// The restaurant whose menu is shown.
-    @Binding var restaurant: PersistentIdentifier?
-    let requests: RestaurantRequests
+    @Bindable var navigation: RestaurantNavigation
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -66,7 +64,7 @@ struct RestaurantsView: View {
                     .accessibilityIdentifier("restaurant-delete")
             }
         } primaryAction: { ids in
-            restaurant = ids.first
+            navigation.openRestaurant = ids.first
         }
         #if os(macOS)
         .onDeleteCommand {
@@ -100,23 +98,20 @@ struct RestaurantsView: View {
         }
         // The Food menu acts on the open restaurant, which its own screen
         // publishes, else on the selected one.
-        .focusedSceneValue(\.restaurantActions, restaurant == nil && !isPresenting ? menu(selection).map(actions) : nil)
+        .focusedSceneValue(\.restaurantActions, navigation.openRestaurant == nil ? menu(selection).map(actions) : nil)
         .task(id: saved.map { Stamp(id: $0.persistentModelID, modifiedAt: $0.modifiedAt) }) { countFoods() }
         .onChange(of: saved.map(\.persistentModelID)) { _, ids in
             if let selection, !ids.contains(selection) { self.selection = nil }
         }
-        .navigationDestination(item: $restaurant) { id in
-            RestaurantMenuView(id: id, requests: requests) { offer in
-                // The screen goes before its question's end is reported.
-                requests.isBusy = false
-                restaurant = nil
+        .navigationDestination(item: $navigation.openRestaurant) { id in
+            RestaurantMenuView(id: id) { offer in
+                navigation.openRestaurant = nil
                 // A second report, with none, keeps the first one's Undo.
                 if let offer { undoOffer = offer }
             }
         }
-        .onChange(of: isPresenting) { _, presenting in requests.isBusy = presenting }
-        // The list is already what Show Restaurants asks for.
-        .answers(requests, showList: restaurant == nil ? {} : nil)
+        // The questions too, and a sheet as it opens.
+        .countsAsOpenForm(while: isPresenting)
         // The empty state's button and the context menu set these; see
         // `observes(_:)`.
         .observes(sheet == nil)

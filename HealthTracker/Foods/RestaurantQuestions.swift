@@ -47,12 +47,12 @@ extension FocusedValues {
 /// Offers View > Show Restaurants in a window while a menu is saved. Its own
 /// modifier: the query doesn't belong in the root view's long body.
 struct RestaurantsCommand: ViewModifier {
-    @Binding var newItem: NewItem?
+    let show: () -> Void
     @Query private var menus: [RestaurantMenu]
 
     func body(content: Content) -> some View {
         content.focusedSceneValue(
-            \.showRestaurants, menus.isEmpty ? nil : ShowRestaurantsAction { newItem = .restaurants })
+            \.showRestaurants, menus.isEmpty ? nil : ShowRestaurantsAction(perform: show))
     }
 }
 

@@ -197,9 +197,11 @@ final class SettingsTests: XCTestCase {
         closeSettings(in: app)
 
         openSettings("myGoals", in: app)
-        attachSettingsScreenshot(named: "My Goals at the largest text size", app: app)
         let form = element("settings-form", in: app)
-        for identifier in ["weightGoal.result", "profile.heightCentimetres"] {
+        // Let the push finish, or the screenshot shows it halfway.
+        waitUntilSettled(form)
+        attachSettingsScreenshot(named: "My Goals at the largest text size", app: app)
+        for identifier in ["weightGoal.result", "profile.birthDate", "profile.heightCentimetres"] {
             scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: form, maxDrags: 16)
             attachSettingsScreenshot(named: "My Goals \(identifier) at the largest text size", app: app)
         }
@@ -214,6 +216,10 @@ final class SettingsTests: XCTestCase {
             in: element("settings-form", in: app)
         )
         attachSettingsScreenshot(named: "iCloud Sync Copy Details at the largest text size", app: app)
+        for identifier in ["data-export-backup", "data-fresh-start"] {
+            scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: element("settings-form", in: app))
+            attachSettingsScreenshot(named: "Backup rows \(identifier) at the largest text size", app: app)
+        }
     }
     #endif
 

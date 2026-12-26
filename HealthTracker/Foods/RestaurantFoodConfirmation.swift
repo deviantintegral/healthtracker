@@ -152,6 +152,9 @@ struct RestaurantFoodConfirmation: View {
     let onGone: () -> Void
 
     @Environment(\.modelContext) private var modelContext
+    #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #endif
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query private var menus: [RestaurantMenu]
     @Query private var foods: [Food]
@@ -241,6 +244,11 @@ struct RestaurantFoodConfirmation: View {
         #endif
         // Not inline: between Cancel and Add to My Foods the title is cut off.
         .navigationTitle("Check Nutrition")
+        #if os(iOS)
+        // At accessibility text sizes the large title is cut too. The inline
+        // one fits when Cancel is alone, as for a copy that differs.
+        .navigationBarTitleDisplayMode(food.copy != nil && dynamicTypeSize.isAccessibilitySize ? .inline : .automatic)
+        #endif
         .toolbar {
             if food.copy == nil {
                 ToolbarItem(placement: .confirmationAction) {

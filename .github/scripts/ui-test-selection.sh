@@ -22,7 +22,7 @@
 #              only matters to --quarantined (below); other runs ignore it.
 #
 # A UI test whose name starts with `testEvidence` is an evidence test: it
-# only takes screenshots of an appearance or a state (README "CI").
+# only takes screenshots of an appearance or a state (docs/ui-tests.md).
 # HealthTrackerUITests/<File>.swift selects the class the file declares for
 # evidence (nothing if the file is gone), as it always has.
 #
@@ -31,7 +31,7 @@
 #               test, plus the evidence tests of the selected classes (a
 #               -skip-testing: for each evidence test in a class that isn't
 #               selected; nothing for all).
-#               Otherwise a narrow run (README "CI"): -only-testing: for the
+#               Otherwise a narrow run (docs/ui-tests.md): -only-testing: for the
 #               unit tests (HealthTrackerTests) and these classes, then a
 #               -skip-testing: for each evidence test of those classes that
 #               isn't selected for evidence:
@@ -52,7 +52,7 @@
 #               is selected, which means the job has nothing to run.
 #               Paths never change it beyond the class files they name.
 #
-# Quarantine (README "CI"): ui-test-quarantine.txt next to this script lists
+# Quarantine (docs/ui-tests.md): ui-test-quarantine.txt next to this script lists
 # tests known to fail on unchanged main, one `Class/test #ISSUE` per line (a
 # line with # in column 0 is a comment and blank lines are ignored; the
 # header there gives the entry and exit rules). UI_TEST_QUARANTINE names
@@ -81,7 +81,7 @@
 # (always run), UITestSupport.swift to all, and any other path, mapped by no
 # line, to core.
 #
-# Shards (README "UI test shards"): the iPhone job's classes are split
+# Shards (docs/ui-tests.md): the iPhone job's classes are split
 # between runners.
 #
 #   --shard K/N ios   The same tests as `ios`, as -only-testing: arguments for
@@ -202,6 +202,7 @@ BackupUITests/testExportRestoreAndRestorePreviousData
 TrendsTests
 DuplicateFoodTests
 FoodFormTests
+FoodDetailTests
 RecipeTests
 RecipeImportTests
 MealRecipeTests
@@ -237,8 +238,8 @@ WelcomeTests/testEvidenceWhatsNew
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
 log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests QuickCaloriesTests RestaurantMenuTests"
-foods="FoodFormTests FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests RestaurantMenuTests"
-recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
+foods="FoodFormTests FoodDetailTests FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests RestaurantMenuTests"
+recipes="RecipeTests MealRecipeTests RecipeImportTests FoodDetailTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
 gate_map() {
@@ -291,6 +292,7 @@ HealthTracker/App/ICloudEvents.swift SettingsTests
 HealthTracker/App/ICloudSyncMonitor.swift SettingsTests
 HealthTracker/App/ core
 HealthTracker/Shared/ActionBanner.swift UndoTests AddFoodTests QuickLoggingTests WeightGoalTests
+HealthTracker/Shared/DeletedItemAlert.swift UndoTests
 HealthTracker/Shared/UndoBanner.swift UndoTests AddFoodTests WeightGoalTests
 HealthTracker/Shared/UnsavedChanges.swift UndoTests ScanFlowTests RecipeImportTests RecipeTests MealRecipeTests RecipeSharingTests DuplicateFoodTests ScrollingTests FoodsWeightInspectorTests ReferenceFoodsTests BarcodeTests
 HealthTracker/Shared/ core

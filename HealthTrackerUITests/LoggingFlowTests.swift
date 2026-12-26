@@ -12,13 +12,18 @@ final class LoggingFlowTests: XCTestCase {
     /// before it.
     @MainActor
     func testLogFoodAndSeeRemainingCaloriesInBothUnits() {
-        let app = launchApp()
+        // The stub camera: the real one asks for access when Scan Food
+        // opens, and that alert covers its Cancel button.
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
         XCTContext.runActivity(named: "testLogFoodAndSeeRemainingCaloriesInBothUnits") { _ in
             logFoodAndSeeRemainingCaloriesInBothUnits(in: app)
         }
         #if os(macOS)
         XCTContext.runActivity(named: "testFileMenuOpensNewItemForms") { _ in
             fileMenuOpensNewItemForms(in: app)
+        }
+        XCTContext.runActivity(named: "testOpenFormStaysWhenMenuCommandsAreUsed") { _ in
+            openFormStaysWhenMenuCommandsAreUsed(in: app)
         }
         #endif
     }
@@ -36,9 +41,18 @@ final class LoggingFlowTests: XCTestCase {
         attachScreenshot(named: "Settings", app: app)
         closeSettings(in: app)
 
-        // Food: 150 kcal per serving.
+        // Food: 150 kcal per serving. With no foods yet, the list offers
+        // Scan Food and New Food.
         select(section: "foods", title: "Foods", in: app)
-        press("add-food", in: app)
+        waitUntilSettled(element("foods-empty-scan-food", in: app))
+        attachScreenshot(named: "Logging flow 00 No Foods", app: app)
+        press("foods-empty-scan-food", in: app)
+        press("capture-cancel", in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "capture-cancel").firstMatch.waitToDisappear(timeout: 30),
+            "Cancel didn't close Scan Food"
+        )
+        press("foods-empty-new-food", in: app)
         #if os(macOS)
         type("Test Oats", into: "food-name", in: app)
         #else
@@ -111,19 +125,58 @@ final class LoggingFlowTests: XCTestCase {
     }
 
     #if os(macOS)
-    /// Each section's File > New command opens its form. The flow above
-    /// uses the toolbar + buttons.
+    /// Each section's File > New command opens its form, New Food and Log
+    /// Weight… by their ⌃⌘ shortcuts. Each starts in another section (the
+    /// flow above ends in Weight). The flow above uses the toolbar + buttons.
     @MainActor
     private func fileMenuOpensNewItemForms(in app: XCUIApplication) {
-        for (menuItem, field) in [("New Food", "food-name"), ("New Meal", "meal-save"), ("Log Weight…", "weight-value")] {
-            app.menuBars.menuBarItems["File"].click()
-            let item = app.menuBars.menuItems[menuItem]
-            XCTAssertTrue(item.waitToExist(timeout: 10), "File > \(menuItem) missing")
-            item.click()
+        for (menuItem, key, field) in [("New Food", "n", "food-name"), ("New Meal", nil, "meal-save"), ("Log Weight…", "w", "weight-value")] {
+            if let key {
+                app.typeKey(key, modifierFlags: [.command, .control])
+            } else {
+                app.menuBars.menuBarItems["File"].click()
+                let item = app.menuBars.menuItems[menuItem]
+                XCTAssertTrue(item.waitToExist(timeout: 10), "File > \(menuItem) missing")
+                item.click()
+            }
             _ = element(field, in: app)
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "\(menuItem) form didn't close")
         }
+    }
+
+    /// With New Food open and a name typed, the commands that would replace
+    /// the form do nothing, by shortcut or from the menu (issue #436). They
+    /// stay enabled: disabling them sometimes left them off after the form
+    /// closed. Once it closes, they work again.
+    @MainActor
+    private func openFormStaysWhenMenuCommandsAreUsed(in app: XCUIApplication) {
+        app.typeKey("n", modifierFlags: [.command, .control])
+        type("Kept Name", into: "food-name", in: app)
+
+        app.typeKey("n", modifierFlags: .command)
+        app.typeKey("1", modifierFlags: .command)
+        app.typeKey("e", modifierFlags: [.command, .option])
+        let fileMenu = app.menuBars.menuBarItems["File"]
+        fileMenu.click()
+        let newMeal = app.menuBars.menuItems["New Meal"]
+        XCTAssertTrue(newMeal.waitToExist(timeout: 10), "File > New Meal missing")
+        newMeal.click()
+        // Opening the menu again gives a form that wrongly opened time to
+        // take this one's place.
+        fileMenu.click()
+        XCTAssertTrue(app.menuBars.menuItems["New Window"].waitToExist(timeout: 10), "File > New Window missing")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertEqual(element("food-name", in: app).stringValue, "Kept Name", "The open form lost its text")
+
+        // Not Escape: AppKit's text field takes it for completions.
+        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
+        press("discard-changes", in: app)
+        XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "New Food didn't close")
+        app.typeKey("n", modifierFlags: .command)
+        _ = element("meal-save", in: app)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "New Meal didn't close")
     }
     #endif
 

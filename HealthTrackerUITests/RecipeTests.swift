@@ -53,18 +53,38 @@ final class RecipeTests: XCTestCase {
         attachScreenshot(named: "Recipes 02 Recipe with a deleted ingredient", app: app)
         cancelSheet(app)
 
-        // 1. Lentil sauce: 1 cup of lentils and ½ cup of tomatoes, 2
-        // servings, so (230 + 50) ÷ 2 = 140 kcal per serving.
+        // 1. Lentil sauce: 1 cup of lentils and ½ cup of tomatoes, added in
+        // one visit to the picker. It starts at 1 serving, so it can be
+        // saved as soon as it has a name and an ingredient. Clearing the
+        // servings says what's missing; at 2 servings it's (230 + 50) ÷ 2 =
+        // 140 kcal per serving.
         openNewRecipe(app, viaShortcut: true)
-        _ = scrolled(to: "recipe-empty", in: app)
         attachScreenshot(named: "Recipes 03 New recipe", app: app)
-        // The photo section comes first, so on a short iPad sheet the
-        // details may be above the empty ingredients.
-        type("2", into: scrolled(to: "recipe-servings", in: app, above: true).identifier, in: app)
+        let nameField = element("recipe-name", in: app)
+        XCTAssertTrue(nameField.isHittable, "New Recipe doesn't open on its name")
+        XCTAssertLessThan(nameField.frame.minY, element("recipe-servings", in: app).frame.minY, "the name isn't first")
+        XCTAssertEqual(element("recipe-servings", in: app).stringValue, "1")
+        XCTAssertFalse(exists("recipe-needs-name", in: app), "New Recipe opens on a warning")
+        XCTAssertFalse(element("recipe-save", in: app).isEnabled)
+        addIngredients(["Lentils, cooked", "Crushed tomatoes"], app: app, screenshot: "Recipes 04 Ingredient picker")
+        _ = scrolled(to: "recipe-needs-name", in: app, above: true)
+        XCTAssertFalse(element("recipe-save", in: app).isEnabled, "Save is enabled without a name")
         typeName(sauce, app: app)
-        addIngredient("Lentils, cooked", app: app, screenshot: "Recipes 04 Ingredient picker")
-        addIngredient("Crushed tomatoes", app: app)
+        XCTAssertTrue(element("recipe-save", in: app).wait(for: \.isEnabled, toEqual: true, timeout: 10), "Save is disabled with a name, 1 serving and ingredients")
+        XCTAssertFalse(exists("recipe-needs-name", in: app), "the name is still asked for")
+        clearText(in: "recipe-servings", app: app, save: "recipe-save")
+        XCTAssertTrue(displayedText("recipe-needs-servings", in: app).contains("how many servings"))
+        XCTAssertFalse(element("recipe-save", in: app).isEnabled, "Save is enabled without servings")
+        attachScreenshot(named: "Recipes 04b Servings missing", app: app)
+        #if os(macOS)
+        // The footer that came in didn't take the field's focus.
+        app.typeText("2")
+        #else
+        type("2", into: "recipe-servings", in: app)
+        #endif
         XCTAssertEqual(energyPerServing(app), "140 kcal")
+        assertOrder(["recipe-servings", "recipe-ingredient-Crushed tomatoes", "recipe-energy-per-serving", emptyPhotoID, "recipe-method", "recipe-source"], app: app)
+        _ = scrolled(to: "recipe-energy-per-serving", in: app, above: true)
         attachScreenshot(named: "Recipes 05 Lentil sauce", app: app)
         press("recipe-save", in: app)
         XCTAssertTrue(displayedText("food-row-\(sauce)", in: app).contains("140 kcal per serving"))
@@ -72,10 +92,8 @@ final class RecipeTests: XCTestCase {
         // 2. Lentil spaghetti: a cup of spaghetti and a serving of the sauce,
         // 1 serving: 220 + 140 = 360 kcal.
         openNewRecipe(app, viaShortcut: false)
-        type("1", into: scrolled(to: "recipe-servings", in: app, above: true).identifier, in: app)
         typeName(pasta, app: app)
-        addIngredient("Spaghetti, cooked", app: app)
-        addIngredient(sauce, app: app)
+        addIngredients(["Spaghetti, cooked", sauce], app: app)
         XCTAssertEqual(energyPerServing(app), "360 kcal")
         attachScreenshot(named: "Recipes 06 Nested recipe", app: app)
         press("recipe-save", in: app)
@@ -92,6 +110,7 @@ final class RecipeTests: XCTestCase {
         attachScreenshot(named: "Recipes 07 Picker without loops", app: app)
         press("ingredient-food-Olive oil", in: app)
         press("entry-save", in: app)
+        press("ingredient-picker-done", in: app)
         XCTAssertEqual(energyPerServing(app), "200 kcal")
         press("recipe-save", in: app)
         XCTAssertTrue(waitForText("420 kcal per serving", in: "food-row-\(pasta)", app: app), "the nested recipe wasn't recalculated")
@@ -148,7 +167,7 @@ final class RecipeTests: XCTestCase {
 
         let seasoning = "Taco seasoning"
         openForEditing(seasoning, app: app)
-        _ = element(emptyPhotoID, in: app)
+        _ = shown(emptyPhotoID, in: app)
         assertRating(app, "Not rated")
         attachScreenshot(named: "Recipes 15 Recipe without a photo", app: app)
 
@@ -212,7 +231,7 @@ final class RecipeTests: XCTestCase {
         XCTAssertTrue(displayedText("food-row-Tomato lentil soup", in: app).contains("Rated 4 of 5"))
         attachScreenshot(named: "Recipes 18 Foods with a rated recipe, larger text", app: app)
         openForEditing("Tomato lentil soup", app: app)
-        _ = element(photoID, in: app)
+        _ = shown("recipe-rating", in: app)
         assertRating(app, "4 of 5 stars")
         attachScreenshot(named: "Recipes 19 Recipe with photo and rating, larger text", app: app)
     }
@@ -282,44 +301,135 @@ final class RecipeTests: XCTestCase {
         attachScreenshot(named: "Dark Foods with recipes", app: app)
 
         openForEditing("Tomato lentil soup", app: app)
-        _ = element(photoID, in: app)
-        attachScreenshot(named: "Dark recipe with photo and rating", app: app)
         _ = scrolled(to: "recipe-energy-per-serving", in: app)
         attachScreenshot(named: "Dark recipe editor", app: app)
+        _ = shown(photoID, in: app)
+        attachScreenshot(named: "Dark recipe with photo and rating", app: app)
         cancelSheet(app)
 
         openForEditing("Taco seasoning", app: app)
-        _ = element(emptyPhotoID, in: app)
-        attachScreenshot(named: "Dark recipe without a photo", app: app)
         _ = scrolled(to: "recipe-ingredient-Ground cumin", in: app)
         attachScreenshot(named: "Dark recipe with a deleted ingredient", app: app)
+        _ = shown(emptyPhotoID, in: app)
+        attachScreenshot(named: "Dark recipe without a photo", app: app)
         cancelSheet(app)
 
-        openNewRecipe(app, viaShortcut: false)
-        _ = scrolled(to: "recipe-empty", in: app)
-        attachScreenshot(named: "Dark new recipe", app: app)
-        press(scrolled(to: "recipe-add-ingredient", in: app))
-        _ = element("ingredient-food-Olive oil", in: app)
-        attachScreenshot(named: "Dark ingredient picker", app: app)
-        press("ingredient-food-Olive oil", in: app)
-        press("entry-save", in: app)
-        _ = element("recipe-ingredient-Olive oil", in: app)
-        cancelSheet(app, discarding: true)
-
-        select(section: "log", title: "Log", in: app)
+                select(section: "log", title: "Log", in: app)
         previousDay(app)
         _ = element("entry-row-Tomato lentil soup", in: app)
         attachScreenshot(named: "Dark Log with a recipe portion", app: app)
     }
 
+    /// Building a recipe, light and dark, for the PR's evidence: New Recipe,
+    /// what's still missing, and the picker with brands (the duplicate
+    /// foods' seed) and the foods added so far.
+    @MainActor
+    func testEvidenceBuildARecipe() {
+        let app = launchApp(arguments: ["-seed-recipes", "YES", "-seed-duplicate-foods", "YES", "-ui-appearance", "light"])
+        select(section: "foods", title: "Foods", in: app)
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            captureBuildingARecipe(app, name: "Build a recipe, \(appearance)")
+        }
+    }
+
+    #if os(iOS)
+    /// The same at an accessibility text size.
+    @MainActor
+    func testEvidenceBuildARecipeWithAccessibilityText() {
+        let app = launchApp(arguments: [
+            "-seed-recipes", "YES", "-seed-duplicate-foods", "YES", "-ui-appearance", "light",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+        ])
+        select(section: "foods", title: "Foods", in: app)
+        captureBuildingARecipe(app, name: "Build a recipe, accessibility text")
+    }
+    #endif
+
     // MARK: Helpers
+
+    /// Screenshots of a new recipe, the picker as foods are added, a search
+    /// that finds nothing, the reasons Save is disabled, and the finished
+    /// recipe, which is then discarded.
+    @MainActor
+    private func captureBuildingARecipe(_ app: XCUIApplication, name: String) {
+        openNewRecipe(app, viaShortcut: false)
+        attachScreenshot(named: "\(name) 1 New recipe", app: app)
+        press(scrolled(to: "recipe-add-ingredient", in: app))
+        for food in ["Cheerios", "Crushed tomatoes"] {
+            let row = element("ingredient-food-\(food)", in: app)
+            #if os(iOS)
+            scroll(to: row, in: app)
+            #endif
+            press(row)
+            press("entry-save", in: app)
+            XCTAssertTrue(waitForText("Added", in: "ingredient-food-\(food)", app: app), "\(food) isn't marked as added")
+        }
+        attachScreenshot(named: "\(name) 2 Picker after two foods", app: app)
+        // The Foods list behind the sheet has a search field too.
+        let search = app.searchFields.matching(NSPredicate(format: "placeholderValue == %@", "Search Foods")).firstMatch
+        XCTAssertTrue(search.waitToExist(timeout: 10), "the picker has no search field")
+        press(search)
+        search.typeText("zzz")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "No Results", "No Results")).firstMatch.waitToExist(timeout: 10))
+        attachScreenshot(named: "\(name) 3 Picker with no results", app: app)
+        endSearch(in: app)
+        press("ingredient-picker-done", in: app)
+        clearText(in: "recipe-servings", app: app, save: "recipe-save")
+        _ = element("recipe-needs-servings", in: app)
+        attachScreenshot(named: "\(name) 4 Name and servings missing", app: app)
+        type("4", into: "recipe-servings", in: app)
+        typeName("Crunchy tomato bowl", app: app)
+        _ = scrolled(to: "recipe-energy-per-serving", in: app)
+        attachScreenshot(named: "\(name) 5 Ready to save", app: app)
+        cancelSheet(app, discarding: true)
+    }
+
+    /// Checks that each element of the editor's form is below the one
+    /// before it.
+    @MainActor
+    private func assertOrder(_ identifiers: [String], app: XCUIApplication) {
+        var above = scrolled(to: identifiers[0], in: app, above: true)
+        for identifier in identifiers.dropFirst() {
+            let next = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            if next.exists {
+                XCTAssertLessThan(above.frame.minY, next.frame.minY, "\(identifier) is too high in the form")
+            }
+            // iOS loads rows as they come into view, so one not loaded yet
+            // is below only if scrolling down finds it, as this does.
+            above = scrolled(to: identifier, in: app)
+        }
+    }
+
+    @MainActor
+    private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch.exists
+    }
+
+    /// The element, scrolled into view on every platform: for a screenshot,
+    /// or a press at a position in it. `scrolled` leaves the scrolling to
+    /// `press` on macOS.
+    @MainActor
+    private func shown(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let target = scrolled(to: identifier, in: app)
+        #if os(macOS)
+        // `reveal` leaves alone a row that is wholly outside the sheet.
+        let sheet = app.sheets.firstMatch
+        for _ in 0..<10 {
+            if sheet.frame.intersects(target.frame) { break }
+            sheet.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: target.frame.minY > sheet.frame.maxY ? -200 : 200)
+        }
+        reveal(target)
+        #endif
+        return target
+    }
 
     /// Taps the editor's star for `stars`. The rating is one accessibility
     /// element (adjustable for VoiceOver), so its stars are tapped by
     /// position: five equal stars across its frame.
     @MainActor
     private func tapStar(_ stars: Int, app: XCUIApplication) {
-        let rating = element("recipe-rating", in: app)
+        let rating = shown("recipe-rating", in: app)
         waitUntilSettled(rating)
         let star = rating.coordinate(withNormalizedOffset: CGVector(dx: (Double(stars) - 0.5) / 5, dy: 0.5))
         #if os(macOS)
@@ -336,6 +446,7 @@ final class RecipeTests: XCTestCase {
     @MainActor
     private func assertRating(_ app: XCUIApplication, _ expected: String, file: StaticString = #filePath, line: UInt = #line) {
         #if os(iOS)
+        _ = scrolled(to: "recipe-rating", in: app)
         XCTAssertEqual(displayedText("recipe-rating", in: app), expected, file: file, line: line)
         #endif
     }
@@ -375,23 +486,29 @@ final class RecipeTests: XCTestCase {
             item.click()
         }
         #else
-        pressToolbarButton("add-recipe", label: "New Recipe", in: app)
+        pressFoodsAddItem("add-recipe", in: app)
         #endif
         _ = element("recipe-name", in: app)
     }
 
-    /// Adds one of the food's first serving size from the editor.
+    /// Adds one of each food's first serving size, in one visit to the
+    /// picker, which comes back marked after each amount.
     @MainActor
-    private func addIngredient(_ name: String, app: XCUIApplication, screenshot: String? = nil) {
+    private func addIngredients(_ names: [String], app: XCUIApplication, screenshot: String? = nil) {
         press(scrolled(to: "recipe-add-ingredient", in: app))
-        let row = element("ingredient-food-\(name)", in: app)
+        for name in names {
+            press("ingredient-food-\(name)", in: app)
+            _ = element("entry-amount", in: app)
+            press("entry-save", in: app)
+            XCTAssertTrue(waitForText("Added", in: "ingredient-food-\(name)", app: app), "the picker doesn't show \(name) as added")
+        }
         if let screenshot {
             attachScreenshot(named: screenshot, app: app)
         }
-        press(row)
-        _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
-        _ = element("recipe-ingredient-\(name)", in: app)
+        press("ingredient-picker-done", in: app)
+        for name in names {
+            _ = scrolled(to: "recipe-ingredient-\(name)", in: app)
+        }
     }
 
     /// Edit… from a Foods row's context menu.
@@ -414,10 +531,11 @@ final class RecipeTests: XCTestCase {
     /// meant for the form can land outside the sheet and dismiss it.
     @MainActor
     private func typeName(_ name: String, app: XCUIApplication) {
+        let field = scrolled(to: "recipe-name", in: app, above: true).identifier
         #if os(macOS)
-        type(name, into: "recipe-name", in: app)
+        type(name, into: field, in: app)
         #else
-        type(name + "\n", into: "recipe-name", in: app)
+        type(name + "\n", into: field, in: app)
         #endif
     }
 
@@ -540,11 +658,18 @@ final class RecipeTests: XCTestCase {
         #endif
     }
 
-    /// Clears a number field in the food form.
+    /// Clears a number field in the food form, or the form whose Save is
+    /// `save`.
     @MainActor
-    private func clearText(in identifier: String, app: XCUIApplication) {
-        let field = scrolled(to: identifier, in: app, save: "food-save")
+    private func clearText(in identifier: String, app: XCUIApplication, save: String = "food-save") {
+        let field = scrolled(to: identifier, in: app, save: save, above: save == "recipe-save")
+        #if os(iOS)
+        // At an accessibility text size the element is the label above the
+        // number, and only the number takes the focus.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.8)).tap()
+        #else
         press(field)
+        #endif
         let original = field.value as? String
         #if os(macOS)
         app.typeKey("a", modifierFlags: .command)
@@ -554,7 +679,7 @@ final class RecipeTests: XCTestCase {
         // Wait for the delete to show before trying again, as above.
         for _ in 0..<3 {
             if field.stringValue != original { break }
-            field.doubleTap()
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.8)).doubleTap()
             field.typeText(XCUIKeyboardKey.delete.rawValue)
             let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", original ?? ""), object: field)
             _ = XCTWaiter().wait(for: [changed], timeout: 5)

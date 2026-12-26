@@ -11,15 +11,16 @@ extension View {
     ///
     /// A backup opened from Finder or Files arrives through `openedFile`
     /// and gets the same confirmation as Restore from Backup…. It waits
-    /// while `canPresentOpenedFile` is false (a sheet this flow can't see is
-    /// open) or while another of this flow's presentations is up, except
+    /// while `canPresentOpenedFile` is false (a form is open in the
+    /// window, or something else has its turn) or while another of this flow's presentations is up, except
     /// that it replaces a restore confirmation that hasn't started.
     func backupFlow(
         request: Binding<DataAction?>,
         openedFile: Binding<URL?> = .constant(nil),
+        waitingFile: Binding<URL?> = .constant(nil),
         canPresentOpenedFile: Bool = true
     ) -> some View {
-        modifier(BackupFlow(request: request, openedFile: openedFile, canPresentOpenedFile: canPresentOpenedFile))
+        modifier(BackupFlow(request: request, openedFile: openedFile, waitingFile: waitingFile, canPresentOpenedFile: canPresentOpenedFile))
     }
 }
 
@@ -67,6 +68,10 @@ struct BackupMessage: Identifiable {
 private struct BackupFlow: ViewModifier {
     @Binding var request: DataAction?
     @Binding var openedFile: URL?
+    /// An opened file waiting for this flow's other presentations, or
+    /// anything else in the window (`canPresentOpenedFile`), to close. The
+    /// window holds it, so it can give the file its turn.
+    @Binding var waitingFile: URL?
     let canPresentOpenedFile: Bool
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -85,9 +90,6 @@ private struct BackupFlow: ViewModifier {
     /// Choose Another File… was pressed in a message: the file panel opens
     /// once the message has closed.
     @State private var choosingAnotherFile = false
-    /// An opened file waiting for this flow's other presentations, or a
-    /// sheet it can't see, to close.
-    @State private var waitingFile: URL?
     /// The opened file whose confirmation or message is on screen. Released
     /// (and its iOS Inbox copy deleted) when that closes.
     @State private var shownFile: URL?
@@ -130,6 +132,8 @@ private struct BackupFlow: ViewModifier {
             .observes(pendingRestore?.id)
             .observes(freshStartShown)
             .observes(message?.id)
+            // Menu commands wait for these to close, as for any form.
+            .countsAsOpenForm(while: isPresenting || choosingAnotherFile)
             // A restore or Fresh Start replaces every record, so earlier undo steps would
             // act on data that no longer exists. Every window clears its own.
             .onReceive(NotificationCenter.default.publisher(for: .healthTrackerDataRestored)) { _ in

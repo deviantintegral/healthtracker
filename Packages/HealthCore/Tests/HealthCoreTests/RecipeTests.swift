@@ -183,3 +183,46 @@ struct RecipeGraphTests {
         #expect(!graph.containsLoop(through: "pizza"))
     }
 }
+
+struct RecipeSaveCheckTests {
+    private func check(
+        nameIsBlank: Bool = false, ingredients: [RecipeIngredientValues], servings: Double? = 1, cookedWeight: Double? = nil,
+        unmatchedLines: Int = 0, linkIsInvalid: Bool = false, photoIsLoading: Bool = false
+    ) -> RecipeSaveCheck {
+        let calculation = RecipeCalculator.calculate(ingredients: ingredients, servings: servings, cookedWeightGrams: cookedWeight)
+        return RecipeSaveCheck(
+            nameIsBlank: nameIsBlank, problems: calculation.problems, unmatchedLines: unmatchedLines,
+            linkIsInvalid: linkIsInvalid, photoIsLoading: photoIsLoading
+        )
+    }
+
+    private let lentils = RecipeIngredientValues(basis: .per100Grams, nutrients: NutrientValues([.energy: 116]), amount: .grams(200))
+    /// Cups of a food with no cup size.
+    private let stale = RecipeIngredientValues(basis: .per100Grams, nutrients: NutrientValues([.energy: 116]), amount: .servings(1, servingName: "1 cup"))
+
+    @Test func aNamedRecipeWithAServingAndAnIngredientCanSave() {
+        #expect(check(ingredients: [lentils]).canSave)
+        #expect(check(ingredients: [lentils]).first == nil)
+    }
+
+    @Test func reasonsComeInAFixedOrder() {
+        #expect(check(nameIsBlank: true, ingredients: [], servings: nil).reasons == [.name, .servings, .noIngredients])
+        let all = check(
+            nameIsBlank: true, ingredients: [stale, lentils, stale], servings: 0, cookedWeight: -1,
+            unmatchedLines: 3, linkIsInvalid: true, photoIsLoading: true
+        )
+        #expect(all.reasons == [.name, .servings, .cookedWeight, .unmatchedLines(3), .unconvertibleAmount, .invalidLink, .photoLoading])
+        #expect(!all.canSave)
+        // Lines waiting for a food are the ingredients still to come.
+        #expect(check(ingredients: [], unmatchedLines: 1).reasons == [.unmatchedLines(1)])
+    }
+}
+
+struct RecipeNamesTests {
+    @Test func theNextFreeNameSkipsNumbersInUse() {
+        #expect(RecipeNames.nextFree(" Lentil soup ", existing: ["Chili"]) == "Lentil soup")
+        #expect(RecipeNames.nextFree("Lentil soup", existing: ["Chili", " lentil SOUP "]) == "Lentil soup 2")
+        #expect(RecipeNames.nextFree("Lentil soup", existing: ["Lentil soup", "lentil soup 2", "Lentil soup 4"]) == "Lentil soup 3")
+        #expect(RecipeNames.nextFree("", existing: [""]) == "")
+    }
+}

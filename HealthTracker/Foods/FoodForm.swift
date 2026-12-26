@@ -28,9 +28,10 @@ struct FoodForm: View {
     let discardTitle: String
     let discardMessage: String?
     /// The food being edited, in Edit Food only: the form then offers Add
-    /// Barcode… while the draft has no barcode. nil in New Food, the scan
-    /// review and recipes. The save writes the barcode
-    /// (`BarcodeFoodStore.keep`): the draft's `apply(to:)` doesn't.
+    /// Barcode… while the draft has no barcode, and Save says so if the
+    /// food was deleted meanwhile. nil in New Food, the scan review and
+    /// recipes. The save writes the barcode (`BarcodeFoodStore.keep`): the
+    /// draft's `apply(to:)` doesn't.
     let addsBarcodeTo: PersistentIdentifier?
 
     @State private var draft: FoodDraft
@@ -51,6 +52,7 @@ struct FoodForm: View {
     @State private var barcodeEntryShown = false
     /// The name of the other food that has the barcode just read, if any.
     @State private var barcodeTakenBy: String?
+    @State private var foodDeleted = false
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -155,6 +157,7 @@ struct FoodForm: View {
                         // A scan whose photos showed no barcode.
                         Section {
                             Button("Enter Barcode…", systemImage: "barcode") { barcodeEntryShown = true }
+                                .stacksIconAtAccessibilitySizes()
                                 .accessibilityIdentifier("food-enter-barcode")
                         }
                     }
@@ -226,6 +229,10 @@ struct FoodForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        if let addsBarcodeTo, modelContext.liveModel(addsBarcodeTo, as: Food.self) == nil {
+                            foodDeleted = true
+                            return
+                        }
                         onSave(draft)
                         dismiss()
                     }
@@ -255,6 +262,7 @@ struct FoodForm: View {
         .barcodeEntry(
             isPresented: $barcodeEntryShown, editing: draft.barcode.flatMap { GTIN($0) }, afterClosing: false, onUse: useBarcode)
         .observes(barcodeEntryShown)
+        .deletedItemAlert(.food, isPresented: $foodDeleted)
         #if os(macOS)
         // The sheet adds its title bar to this height. The minimum leaves
         // room for it in the default 960×640 window; the form scrolls.
@@ -282,6 +290,7 @@ struct FoodForm: View {
     private var addBarcodeSection: some View {
         Section {
             Button("Add Barcode…", systemImage: "barcode.viewfinder") { barcodeSheetShown = true }
+                .stacksIconAtAccessibilitySizes()
                 .accessibilityIdentifier("food-add-barcode")
             if let barcodeTakenBy {
                 BarcodeTakenLabel(name: barcodeTakenBy)
@@ -779,26 +788,44 @@ private struct ScanPhotosRow: View {
 
     private var images: [CGImage] { [photos.panel, photos.front].compactMap { $0 } }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Button(action: show) {
-            HStack {
-                ForEach(images.indices, id: \.self) { index in
-                    Image(decorative: images[index], scale: 1)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 56, height: 56)
-                        .clipShape(.rect(cornerRadius: 6))
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading) {
+                    HStack { thumbnails }
+                    HStack { title }
                 }
-                Text("Compare with Photos")
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+            } else {
+                HStack {
+                    thumbnails
+                    title
+                }
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Show the scan photos"))
         .accessibilityIdentifier("scan-photos-row")
+    }
+
+    private var thumbnails: some View {
+        ForEach(images.indices, id: \.self) { index in
+            Image(decorative: images[index], scale: 1)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 56, height: 56)
+                .clipShape(.rect(cornerRadius: 6))
+        }
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        Text("Compare with Photos")
+        Spacer()
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
     }
 }
 
@@ -822,6 +849,7 @@ private struct FlagNotes: View {
                     }
                 }
             }
+            .stacksIconAtAccessibilitySizes()
             .font(.callout)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)

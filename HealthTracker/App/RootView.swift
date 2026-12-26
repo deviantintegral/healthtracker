@@ -26,14 +26,18 @@ struct RootView: View {
     @State private var settingsShown = false
     /// Tapped reminders, shared by every window.
     @Environment(ReminderRouter.self) private var reminderRouter
-    /// The forms open as sheets in this window. A tapped reminder waits
-    /// for them to close.
-    @State private var openForms = OpenForms()
     /// The window's size classes, which decide whether sections have room
     /// for the inspector (`inspectorAvailable`).
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
+
+    /// The forms open as sheets in this window. Until they close, menu
+    /// commands that would replace one are disabled (issue #436), and a
+    /// tapped reminder, an opened file and the welcome wait.
+    @State private var openForms = OpenForms()
+    /// The Restaurants screens pushed in this window's Foods.
+    @State private var restaurants = RestaurantNavigation()
 
     /// Set by File menu commands. The section that owns the item shows its
     /// form and clears the request.
@@ -46,9 +50,25 @@ struct RootView: View {
     /// A recipe file opened from Finder or Files; Foods shows its import
     /// review and clears it.
     @State private var openedRecipe: URL?
-    /// A PDF opened from Finder or Files; Foods shows its menu import and
-    /// clears it.
-    @State private var openedMenu: URL?
+    /// An opened backup `backupFlow` holds until its turn.
+    @State private var waitingBackup: URL?
+    /// What `presentNext` last let present, until its form is on screen.
+    /// Nothing else may present in between, or one would replace the other.
+    @State private var turn: Turn?
+    /// Counts the turns, so `dropStaleTurn` drops only the one it checked.
+    @State private var turnNumber = 0
+    private enum Turn { case backup, other }
+    /// An opened recipe file waiting for this window's form to close:
+    /// showing Foods would close the form with its section.
+    @State private var waitingRecipe: URL?
+    /// Restaurant menus to import: PDFs opened from Finder or Files, or
+    /// dropped on the Mac's Foods, one element for each. They wait here
+    /// until no form is open.
+    @State private var waitingMenus: [RestaurantImportRequest] = []
+    /// Photos dropped on, pasted into or imported to the Mac's Foods, for
+    /// Scan Food: one element for each drop. They load in the background, so
+    /// a form can open before they arrive. They wait here until it closes.
+    @State private var waitingPhotos: [[CGImage]] = []
     @Environment(\.modelContext) private var modelContext
     /// Pending scans, for the Foods badge. They change only when a scan is
     /// queued, read, dismissed or synced.
@@ -74,12 +94,7 @@ struct RootView: View {
     #endif
 
     var body: some View {
-        content
-            .focusedSceneValue(\.selectedSection, $selection)
-            .focusedSceneValue(\.newItem, $newItem)
-            .focusedSceneValue(\.dataAction, $dataAction)
-            .modifier(RestaurantsCommand(newItem: $newItem))
-            .backupFlow(request: $dataAction, openedFile: $openedBackup, canPresentOpenedFile: canPresentOpenedFile)
+        contentWithCommands
             // Files opened from Finder or Files. With `handlesExternalEvents`,
             // one window gets each file: an open one if there is one.
             .onOpenURL(perform: route)
@@ -92,27 +107,39 @@ struct RootView: View {
                 savedInspectorShown = shown
             }
             .onChange(of: newItem) { _, item in
-                if let item { selection = item.section }
+                guard let item else { return }
+                // The Restaurants screens cover the list that opens it.
+                if item.section == .foods { restaurants.leave() }
+                selection = item.section
             }
             #if os(iOS)
             // A tapped reminder opens its form in the active window: iOS
             // brings that window forward for the tap. `take()` clears the
             // request, so other windows don't open it too.
-            .onAppear(perform: openTappedReminder)
             .onChange(of: scenePhase) {
                 if scenePhase == .background { reminderRouter.didEnterBackground() }
-                openTappedReminder()
+                presentNext()
             }
-            .onChange(of: reminderRouter.pending) { openTappedReminder() }
-            .onChange(of: reminderRouter.openSettingsSheets) { openTappedReminder() }
-            .onChange(of: openForms.count) { openTappedReminder() }
-            .environment(openForms)
+            .onChange(of: reminderRouter.pending) { presentNext() }
+            .onChange(of: reminderRouter.openSettingsSheets) { presentNext() }
+            .onChange(of: settingsShown) { presentNext() }
             #endif
             // Siri's "add it" after a food wasn't found: the frontmost
             // window shows New Food with the name filled in.
-            .onAppear(perform: claimSiriRequest)
-            .onChange(of: SiriRequests.shared.pendingNewFoodName) { claimSiriRequest() }
-            .onChange(of: isFrontmost) { claimSiriRequest() }
+            .onChange(of: SiriRequests.shared.pendingNewFoodName) { presentNext() }
+            .onChange(of: waitingBackup) { presentNext() }
+            .onChange(of: waitingPhotos.count) { previous, count in
+                if count > previous { presentNext() }
+            }
+            .onChange(of: waitingMenus.count) { previous, count in
+                if count > previous { presentNext() }
+            }
+            .onAppear(perform: presentNext)
+            .onChange(of: isFrontmost) { presentNext() }
+            .onChange(of: showsForm) {
+                turn = nil
+                presentNext()
+            }
             // The welcome opens in one window, once nothing else is waiting
             // to present. Any way of closing it records that it was seen,
             // except while it still checks iCloud.
@@ -121,27 +148,91 @@ struct RootView: View {
             }, content: {
                 WelcomeSheet(showTips: $welcomeShowTips)
                     .uiTestColorScheme()
+                    .countsAsOpenForm()
             })
             // What's New after an update opens the same way. The welcome may
             // have been asked for meanwhile (Help).
             .sheet(isPresented: $whatsNewShown, onDismiss: {
                 onboarding?.finishWhatsNew()
-                claimWelcome()
+                presentNext()
             }, content: {
                 WhatsNewSheet(releases: onboarding?.whatsNew ?? [])
                     .uiTestColorScheme()
+                    .countsAsOpenForm()
             })
-            // Not on an opened file or Siri request being taken: that is
-            // when its own sheet presents.
-            .onAppear(perform: claimWelcome)
-            .onChange(of: onboarding?.welcomeRequested) { claimWelcome() }
+            .onChange(of: onboarding?.welcomeRequested) { presentNext() }
             .onChange(of: onboarding?.launch) { welcomeDidMoveOn() }
-            .onChange(of: isFrontmost) { claimWelcome() }
-            #if os(iOS)
-            .onChange(of: settingsShown) { claimWelcome() }
-            .onChange(of: reminderRouter.pending) { claimWelcome() }
-            .onChange(of: reminderRouter.openSettingsSheets) { claimWelcome() }
+            // Last, so the sheets above count too.
+            .environment(openForms)
+            .environment(restaurants)
+    }
+
+    private var showsForm: Bool { openForms.count > 0 }
+
+    /// The sections, with what menu commands reach in this window. Apart
+    /// from `body`, which is too long to type-check with these.
+    private var contentWithCommands: some View {
+        content
+            // The same whether or not a form is open: see `ifNoFormIsOpen`.
+            .focusedSceneValue(\.selectedSection, $selection)
+            .focusedSceneValue(\.newItem, $newItem)
+            .focusedSceneValue(\.dataAction, $dataAction)
+            .focusedSceneValue(\.openForms, openForms)
+            .modifier(RestaurantsCommand {
+                selection = .foods
+                restaurants.showList()
+            })
+            #if os(macOS)
+            // As a section's other pushed screens do on the Mac.
+            .onChange(of: selection) { _, section in
+                if section != .foods { restaurants.leave() }
+            }
             #endif
+            // An opened backup waits for its turn (`presentNext`).
+            .backupFlow(
+                request: $dataAction,
+                openedFile: $openedBackup,
+                waitingFile: $waitingBackup,
+                canPresentOpenedFile: !showsForm && turn == .backup
+            )
+    }
+
+    /// Lets one thing from outside this window's own buttons and menus
+    /// present, once no form is open: an opened backup, an opened recipe,
+    /// a restaurant's menu, photos for Scan Food, a tapped reminder, Siri's
+    /// New Food, then the welcome or What's New. The rest keep waiting, and the next goes when
+    /// that form closes. Each has to open something `OpenForms` counts,
+    /// which ends its turn.
+    private func presentNext() {
+        guard !showsForm, newItem == nil else { return }
+        guard turn == nil else {
+            dropStaleTurn()
+            return
+        }
+        if waitingBackup != nil {
+            turnNumber += 1
+            turn = .backup
+        } else if showWaitingRecipe() || importWaitingMenu() || scanWaitingPhotos() || openTappedReminder() || claimSiriRequest() || claimWelcome() {
+            turnNumber += 1
+            turn = .other
+        }
+    }
+
+    /// Something asked to present while an earlier turn had opened nothing.
+    /// Usually its form is about to appear, a few updates later. If there is
+    /// still none after a second, none is coming: the turn ends, so nothing
+    /// waits for ever. In the background no form appears, so the check waits
+    /// for the window to be frontmost again, which calls `presentNext`.
+    private func dropStaleTurn() {
+        let checked = turnNumber
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard turnNumber == checked, turn != nil, isFrontmost, !showsForm, newItem == nil,
+                  openedRecipe == nil, newFoodName == nil, !welcomeShown, !whatsNewShown
+            else { return }
+            turn = nil
+            presentNext()
+        }
     }
 
     /// Routes a file opened from outside the app to what handles it here.
@@ -150,20 +241,49 @@ struct RootView: View {
         switch OpenedFile(url: url) {
         case .backup(let url): openedBackup = url
         case .recipe(let url):
-            selection = .foods
             // Held from now, so the iOS Inbox sweep can't delete it while it
-            // waits for Foods; a file it replaces before Foods took it is let go.
-            if let waiting = openedRecipe, waiting != url { OpenedFiles.release(waiting) }
+            // waits; a file it replaces before Foods took it is let go.
+            if let waiting = waitingRecipe ?? openedRecipe, waiting != url { OpenedFiles.release(waiting) }
             OpenedFiles.retain(url)
-            openedRecipe = url
+            if openedRecipe != nil {
+                // Foods is about to open the earlier file: it gets this one.
+                openedRecipe = url
+            } else {
+                waitingRecipe = url
+                presentNext()
+            }
         case .nutritionPDF(let url):
-            selection = .foods
             // Held as a recipe file is.
-            if let waiting = openedMenu, waiting != url { OpenedFiles.release(waiting) }
             OpenedFiles.retain(url)
-            openedMenu = url
+            waitingMenus.append(.file(url))
         case nil: break
         }
+    }
+
+    /// Hands an opened recipe file to Foods. Like the others `presentNext`
+    /// calls, returns whether there was one.
+    private func showWaitingRecipe() -> Bool {
+        guard let url = waitingRecipe else { return false }
+        waitingRecipe = nil
+        restaurants.leave()
+        selection = .foods
+        openedRecipe = url
+        return true
+    }
+
+    /// Opens the restaurant menu import in Foods, which takes the first
+    /// waiting menu.
+    private func importWaitingMenu() -> Bool {
+        guard !waitingMenus.isEmpty else { return false }
+        newItem = .importMenu
+        return true
+    }
+
+    /// Opens Scan Food in Foods, which takes the first waiting photos.
+    private func scanWaitingPhotos() -> Bool {
+        guard !waitingPhotos.isEmpty else { return false }
+        newItem = .scanFood
+        return true
     }
 
     /// `-open-backup` under UI testing: opens a file at launch through the
@@ -174,53 +294,45 @@ struct RootView: View {
         }
     }
 
-    /// Whether this window can show an opened backup now. On iPhone and
-    /// iPad, the restore confirmation can't present over the Settings sheet,
-    /// so the file waits until Settings closes; Settings > Backup & Restore's own
-    /// actions are unaffected.
-    private var canPresentOpenedFile: Bool {
-        #if os(iOS)
-        !settingsShown
-        #else
-        true
-        #endif
-    }
-
     /// How many scans in To Review need the user (`PendingScanStatus`),
     /// shown as the badge on Foods. Read once per body, not per tab.
     private var foodsBadge: Int {
         pendingScans.count { PendingScanStatus($0).isAttention }
     }
 
-    private func claimSiriRequest() {
+    private func claimSiriRequest() -> Bool {
         guard isFrontmost, SiriRequests.shared.pendingNewFoodName != nil,
               let name = SiriRequests.shared.claimNewFood()
-        else { return }
+        else { return false }
+        restaurants.leave()
         selection = .foods
         newFoodName = name
+        return true
     }
 
     /// Shows the welcome, or else What's New after an update, in this window
     /// if it was requested and nothing else
-    /// is waiting to present here: it is frontmost, and no opened backup,
-    /// recipe or menu, Siri New Food or (on iOS) tapped reminder or Settings sheet
-    /// is. `Onboarding` hands each request to one window only.
-    private func claimWelcome() {
+    /// is waiting to present here (`presentNext` asks it last): it is
+    /// frontmost, and no opened backup, Siri New Food or (on iOS) tapped
+    /// reminder or Settings sheet is. `Onboarding` hands each request to one window only.
+    private func claimWelcome() -> Bool {
         guard let onboarding, onboarding.welcomeRequested || !onboarding.whatsNew.isEmpty,
               !welcomeShown, !whatsNewShown, isFrontmost,
-              openedBackup == nil, openedRecipe == nil, openedMenu == nil,
-              SiriRequests.shared.pendingNewFoodName == nil
-        else { return }
+              openedBackup == nil, SiriRequests.shared.pendingNewFoodName == nil
+        else { return false }
         #if os(iOS)
         guard !settingsShown, reminderRouter.pending == nil, reminderRouter.openSettingsSheets == 0
-        else { return }
+        else { return false }
         #endif
         if onboarding.claimWelcome() {
             welcomeShowTips = onboarding.tipsOn
             welcomeShown = true
         } else if onboarding.claimWhatsNew() {
             whatsNewShown = true
+        } else {
+            return false
         }
+        return true
     }
 
     /// The open welcome's iCloud check ended: with nothing to show, the
@@ -230,23 +342,29 @@ struct RootView: View {
         guard welcomeShown, let onboarding else { return }
         if onboarding.launch == .none {
             welcomeShown = false
+            // It may close before it was ever on screen.
+            turn = nil
+            presentNext()
         } else {
             welcomeShowTips = onboarding.tipsOn
         }
     }
 
-    #if os(iOS)
-    private func openTappedReminder() {
+    private func openTappedReminder() -> Bool {
+        #if os(iOS)
         // An open Settings sheet closes itself for the tap first: the
         // section can't present its form over it. Any other form open in
         // this window stays, and the tap waits until the user closes it
         // (issue #310).
         guard scenePhase == .active, reminderRouter.pending != nil, reminderRouter.openSettingsSheets == 0,
-              openForms.count == 0, let reminder = reminderRouter.take()
-        else { return }
+              let reminder = reminderRouter.take()
+        else { return false }
         newItem = reminder.newItem
+        return true
+        #else
+        return false
+        #endif
     }
-    #endif
 
     #if os(macOS)
     private var content: some View {
@@ -262,7 +380,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, openedMenu: $openedMenu, inspectorShown: $inspectorShown)
+                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingMenus: $waitingMenus, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
             }
         }
         // Show Inspector, once per window, here rather than in each section
@@ -308,7 +426,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, openedMenu: $openedMenu, inspectorShown: $inspectorShown)
+                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingMenus: $waitingMenus, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
                             // Today only, to keep the other tabs' toolbars
                             // clear. Leading, as Today's + is trailing.
                             .toolbar {
@@ -332,6 +450,7 @@ struct RootView: View {
         .sheet(isPresented: $settingsShown) {
             SettingsView()
                 .uiTestColorScheme()
+                .countsAsOpenForm()
         }
         // From the window, not each tab: a tab's own size class changes
         // with its inspector column (see `inspectorAvailable`).

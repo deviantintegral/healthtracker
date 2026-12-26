@@ -211,7 +211,7 @@ struct LogView: View {
                     #endif
                     }
                 }
-                // A tapped reminder waits for this sheet to close.
+                // Menu commands and a tapped reminder wait for it to close.
                 .countsAsOpenForm()
             }
             // And while one sheet hands over to the next (New Meal's Save
@@ -313,11 +313,9 @@ struct LogView: View {
         }
     }
 
-    /// File > Add Food to ‹Meal›… for this window, withheld while a sheet
-    /// is open.
-    private var addFoodAction: LogAddFoodAction? {
-        guard sheet == nil else { return nil }
-        return LogAddFoodAction(mealName: addFoodTarget.mealType.name) { addFoodNow() }
+    /// File > Add Food to ‹Meal›… for this window.
+    private var addFoodAction: LogAddFoodAction {
+        LogAddFoodAction(mealName: addFoodTarget.mealType.name) { addFoodNow() }
     }
 
     // MARK: Today
@@ -944,14 +942,14 @@ private struct LogActions {
     let present: (LogSheet) -> Void
     /// Opens a selectable row for editing in the inspector.
     let inspect: (LogSelection) -> Void
-    let logAgain: ([FoodEntry]) -> Void
+    var logAgain: ([FoodEntry]) -> Void
     let logMealAgain: (Meal) -> Void
     /// Adds the entries' foods to Favourites, or removes them.
-    let favorite: ([FoodEntry]) -> Void
+    var favorite: ([FoodEntry]) -> Void
     let copyMeal: (Meal) -> Void
-    let copy: ([FoodEntry]) -> Void
+    var copy: ([FoodEntry]) -> Void
     /// Marks foods as cut; Paste moves them.
-    let cut: ([FoodEntry]) -> Void
+    var cut: ([FoodEntry]) -> Void
     /// Pastes the clipboard into a meal.
     let paste: (LogMeal) -> Void
     /// Dragged foods (their entry IDs) dropped on a meal; `true` asks for
@@ -969,10 +967,39 @@ private struct LogActions {
     /// Recipe…).
     let saveAsRecipe: (Meal, [FoodEntry]) -> Void
     /// Move To: moves foods into one of the day's meals.
-    let move: ([FoodEntry], LogMeal.ID) -> Void
-    let delete: ([FoodEntry]) -> Void
+    var move: ([FoodEntry], LogMeal.ID) -> Void
+    var delete: ([FoodEntry]) -> Void
     /// Delete Meal…: asks, then deletes the meal and its foods.
     let confirmDeleteMeal: (Meal) -> Void
+
+    /// These actions for a context menu's items: an action on foods takes
+    /// those of them `current` returns when it's chosen (the ones still
+    /// selected, `SelectionMenuTarget`), and does nothing when none are.
+    @MainActor
+    func acting(on current: @escaping ([FoodEntry]) -> [FoodEntry]) -> LogActions {
+        func limited(_ action: @escaping ([FoodEntry]) -> Void) -> ([FoodEntry]) -> Void {
+            { entries in
+                let now = current(entries)
+                if !now.isEmpty { action(now) }
+            }
+        }
+        var actions = self
+        actions.logAgain = limited(logAgain)
+        actions.favorite = { [favorite] entries in
+            let now = current(entries)
+            // Only what the item's title says, which was written for
+            // `entries`.
+            if Favorites.keepsTitle(LogView.foods(of: now), titledFor: LogView.foods(of: entries)) { favorite(now) }
+        }
+        actions.copy = limited(copy)
+        actions.cut = limited(cut)
+        actions.delete = limited(delete)
+        actions.move = { [move] entries, meal in
+            let now = current(entries)
+            if !now.isEmpty { move(now, meal) }
+        }
+        return actions
+    }
 }
 
 /// The foods Save as Recipe… uses for a Log selection: a whole meal when
@@ -1262,18 +1289,28 @@ private struct DayMealsList: View {
         }
     }
 
-    /// The context menu for the clicked or selected rows.
+    /// The context menu for the clicked or selected rows. Its items act on
+    /// those of them still selected when chosen (`SelectionMenuTarget`).
     @ViewBuilder
     private func menu(_ items: Set<LogSelection>) -> some View {
+        let target = SelectionMenuTarget(items, selection: $selection)
         let chosen = entries(for: items)
         let recipe = MealRecipeSelection(meals: savedMeals(for: items), entries: chosen)
+        let actions = self.actions.acting { entries in
+            let rows = target.current
+            return entries.filter { rows.contains(.entry($0.persistentModelID)) }
+        }
+        let currentRecipe = {
+            let rows = target.current
+            return MealRecipeSelection(meals: savedMeals(for: rows), entries: entries(for: rows))
+        }
         if !chosen.isEmpty {
             EditEntryButton(entry: chosen[0], actions: actions)
                 .disabled(items.count != 1)
             Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain(chosen) }
                 .accessibilityIdentifier("entry-log-again")
             FavoriteEntriesButton(entries: chosen, actions: actions)
-            saveAsRecipeButton(recipe)
+            saveAsRecipeButton(recipe, current: currentRecipe)
             Divider()
             MoveToMenu(entries: chosen, meals: meals, actions: actions)
             EntryClipboardItems(entries: chosen, target: pasteTarget(for: chosen), actions: actions)
@@ -1289,15 +1326,17 @@ private struct DayMealsList: View {
             // Disabled for headers of several meals; absent for an empty
             // meal, which has no foods.
             if !recipe.isNothing {
-                saveAsRecipeButton(recipe)
+                saveAsRecipeButton(recipe, current: currentRecipe)
             }
         }
     }
 
     /// Save as Recipe… for the chosen rows; disabled when they span meals.
-    private func saveAsRecipeButton(_ recipe: MealRecipeSelection) -> some View {
+    /// `current` gives the foods of the rows still selected when it's
+    /// chosen.
+    private func saveAsRecipeButton(_ recipe: MealRecipeSelection, current: @escaping () -> MealRecipeSelection) -> some View {
         Button("Save as Recipe…", systemImage: "fork.knife") {
-            if case .foods(let meal, let foods) = recipe { actions.saveAsRecipe(meal, foods) }
+            if case .foods(let meal, let foods) = current() { actions.saveAsRecipe(meal, foods) }
         }
         .disabled(!recipe.isAvailable)
         .accessibilityIdentifier("log-save-as-recipe")
@@ -1386,10 +1425,10 @@ private struct MealSection: View {
         HStack {
             // At accessibility sizes the energy goes under the name and
             // time, so neither is squeezed beside the Meal Actions menu.
-            MealHeaderTitle {
+            TitleAndValue {
                 Text("\(meal.mealType.name) · \(meal.timestamp.formatted(date: .omitted, time: .shortened))")
                     .accessibilityIdentifier("meal-header")
-            } energy: {
+            } value: {
                 Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
                     .accessibilityIdentifier("meal-energy-\(meal.mealType.name)")
             }
@@ -1596,9 +1635,9 @@ private struct EmptyMealSection: View {
                     .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
                 Spacer()
             } else {
-                MealHeaderTitle {
+                TitleAndValue {
                     title(at: .now)
-                } energy: {
+                } value: {
                     Text(energyUnit.format(kilocalories: 0))
                         // The title already says nothing is logged.
                         .accessibilityHidden(true)
@@ -1621,30 +1660,6 @@ private struct EmptyMealSection: View {
         return Text("\(meal.mealType.name) · \(time)")
             .accessibilityLabel("\(meal.mealType.name), nothing logged, \(time)")
             .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
-    }
-}
-
-/// A meal header's title and energy: side by side with the energy at the
-/// trailing edge, or, at accessibility text sizes, the energy under the
-/// title. Either way it fills the row up to the Meal Actions menu.
-private struct MealHeaderTitle<Title: View, Energy: View>: View {
-    @ViewBuilder let title: Title
-    @ViewBuilder let energy: Energy
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 2) {
-                title
-                energy
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            title
-            Spacer()
-            energy
-        }
     }
 }
 
@@ -1813,17 +1828,19 @@ private struct EntryRow: View {
 
     private var content: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.name)
-                if !hidesAmount {
-                    Text(amountText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            TitleAndValue {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.name)
+                    if !hidesAmount {
+                        Text(amountText)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+            } value: {
+                Text(entry.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? "—")
+                    .foregroundStyle(.secondary)
             }
-            Spacer()
-            Text(entry.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? "—")
-                .foregroundStyle(.secondary)
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

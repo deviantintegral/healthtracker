@@ -152,7 +152,7 @@ final class AmountTests: XCTestCase {
     func testPackageToggleIsExclusive() {
         let app = launch(appearance: "light")
         select(section: "foods", title: "Foods", in: app)
-        press("add-food", in: app)
+        pressFoodsAddItem("add-food", in: app)
         addServingSize(app)
         addServingSize(app)
 

@@ -79,6 +79,8 @@ private struct LegendAndSelection<Legend: View>: View {
     @Binding var selection: TrendBucket?
     @ViewBuilder let legend: Legend
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             legend
@@ -129,7 +131,8 @@ private struct LegendAndSelection<Legend: View>: View {
             #if os(macOS)
             .lineLimit(2, reservesSpace: true)
             #else
-            .lineLimit(2)
+            // Whole at accessibility sizes: the axes label little there.
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             #endif
             .accessibilityIdentifier("trends-\(card)-selection")
     }
@@ -284,6 +287,63 @@ extension View {
 
 private let chartHeight: CGFloat = 200
 
+/// A chart's axis labels. At accessibility sizes the system's would touch or
+/// be cut, so the y-axis labels only its first and last lines, with the unit
+/// at the other side, and the x-axis only its first date. The other values
+/// are in the card's text, a chosen day's line and VoiceOver.
+private struct TrendAxes: ViewModifier {
+    let unit: String
+    let granularity: TrendGranularity
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// With the year where the axis can span several: the only label can't
+    /// leave it to the others.
+    private var firstDateFormat: Date.FormatStyle {
+        switch granularity {
+        case .day: .dateTime.month(.abbreviated).day()
+        case .week: .dateTime.month(.abbreviated)
+        case .month: .dateTime.month(.abbreviated).year()
+        }
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            content
+                .chartXAxis {
+                    AxisMarks { value in
+                        AxisGridLine()
+                        AxisTick()
+                        if value.index == 0, let date = value.as(Date.self) {
+                            AxisValueLabel(collisionResolution: .disabled) {
+                                Text(date, format: firstDateFormat)
+                                    .fixedSize()
+                            }
+                        }
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks { value in
+                        AxisGridLine()
+                        if value.index == 0 || value.index == value.count - 1 {
+                            AxisValueLabel()
+                        }
+                    }
+                }
+                .chartYAxisLabel(unit, position: .top, alignment: .leading)
+        } else {
+            content.chartYAxisLabel(unit)
+        }
+    }
+}
+
+extension View {
+    fileprivate func trendAxes(unit: String, granularity: TrendGranularity) -> some View {
+        modifier(TrendAxes(unit: unit, granularity: granularity))
+    }
+}
+
 // MARK: - Weight
 
 struct WeightCard: View {
@@ -294,6 +354,7 @@ struct WeightCard: View {
     @Binding var newItem: NewItem?
     var inspection: TrendInspection?
     @State private var selection: TrendBucket?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let trendColor = Color.indigo
     private let readingColor = Color.secondary
@@ -327,16 +388,24 @@ struct WeightCard: View {
                     identifier: "trends-weight-headline"
                 )
                 LegendAndSelection(card: "weight", text: selectionText, selection: $selection) {
-                    HStack(spacing: 12) {
+                    AdaptiveRow(spacing: 12) {
                         LegendItem(
                             title: readingsTitle,
                             systemImage: "circle.fill",
                             color: readingColor
                         )
                         LegendItem(title: String(localized: "Trend"), systemImage: "line.diagonal", color: trendColor)
+                        // Named on the line itself at other sizes.
+                        if dynamicTypeSize.isAccessibilitySize, weight.goalKilograms != nil, weight.goalEdge == nil {
+                            LegendItem(title: String(localized: "Goal Weight"), systemImage: "line.horizontal.3", color: goalColor)
+                        }
                     }
                 }
                 chart
+                // Over the plot at other sizes, where it fits.
+                if dynamicTypeSize.isAccessibilitySize {
+                    goalEdgeLabel
+                }
                 if let goalSummary {
                     WeightGoalHeader(summary: goalSummary, unit: unit, identifier: "trends.weightGoalSummary")
                 }
@@ -382,9 +451,13 @@ struct WeightCard: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                     .foregroundStyle(goalColor)
                     .annotation(position: .top, alignment: .trailing, spacing: 2) {
-                        Text("Goal Weight")
-                            .font(.caption2)
-                            .foregroundStyle(goalColor)
+                        // Too wide for the plot at accessibility sizes: the
+                        // legend names the line there.
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Text("Goal Weight")
+                                .font(.caption2)
+                                .foregroundStyle(goalColor)
+                        }
                     }
                     .accessibilityLabel(String(localized: "Goal Weight"))
                     .accessibilityValue(unit.format(kilograms: goal))
@@ -404,7 +477,7 @@ struct WeightCard: View {
         .modifier(WeightYScale(range: weight.chartRangeKilograms.map {
             unit.value(fromKilograms: $0.lowerBound)...unit.value(fromKilograms: $0.upperBound)
         }))
-        .chartYAxisLabel(unit.rawValue)
+        .trendAxes(unit: unit.rawValue, granularity: report.granularity)
         .bucketSelection($selection, in: report, inspection: inspection)
         // Where the plot is, for the edge label drawn over it below.
         .chartOverlay { proxy in
@@ -420,10 +493,10 @@ struct WeightCard: View {
         // Outside the chart's own accessibility element, whose label and
         // identifier would replace the edge label's.
         .overlayPreferenceValue(PlotFrameKey.self) { plotFrame in
-            if let plotFrame, let goal = weight.goalKilograms, let edge = weight.goalEdge {
+            if let plotFrame, let edge = weight.goalEdge, !dynamicTypeSize.isAccessibilitySize {
                 GeometryReader { geometry in
                     let plot = geometry[plotFrame]
-                    GoalEdgeLabel(edge: edge, weight: unit.format(kilograms: goal), color: goalColor)
+                    goalEdgeLabel
                         .padding(4)
                         // Leading: a weight moving towards the goal ends
                         // in the trailing corner on that side.
@@ -433,6 +506,14 @@ struct WeightCard: View {
                 // Taps and the pointer go to the chart beneath.
                 .allowsHitTesting(false)
             }
+        }
+    }
+
+    /// The goal's name and value, when it's off the y-axis.
+    @ViewBuilder
+    private var goalEdgeLabel: some View {
+        if let goal = report.weight.goalKilograms, let edge = report.weight.goalEdge {
+            GoalEdgeLabel(edge: edge, weight: unit.format(kilograms: goal), color: goalColor)
         }
     }
 
@@ -488,6 +569,8 @@ private struct GoalEdgeLabel: View {
     let weight: String
     let color: Color
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: edge == .below ? "arrow.down" : "arrow.up")
@@ -495,9 +578,11 @@ private struct GoalEdgeLabel: View {
         }
         .font(.caption2)
         .foregroundStyle(color)
-        .padding(.horizontal, 5)
-        .padding(.vertical, 2)
-        .background(.background.secondary, in: Capsule())
+        // The capsule sets it off from the plot. At accessibility sizes it's
+        // under the chart, on the card.
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : 5)
+        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 0 : 2)
+        .background(.background.secondary.opacity(dynamicTypeSize.isAccessibilitySize ? 0 : 1), in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             edge == .below
@@ -546,7 +631,7 @@ struct CaloriesCard: View {
         TrendCard(title: String(localized: "Calories"), systemImage: "flame", onBackgroundTap: { selection = nil }) {
             Headline(value: headlineValue, caption: headlineCaption, identifier: "trends-calories-headline")
             LegendAndSelection(card: "calories", text: selectionText, selection: $selection) {
-                HStack(spacing: 12) {
+                AdaptiveRow(spacing: 12) {
                     LegendItem(title: String(localized: "Eaten"), systemImage: "square.fill", color: eatenColor)
                     if calories.hasGoal {
                         LegendItem(title: String(localized: "Budget"), systemImage: "circle.fill", color: budgetColor)
@@ -583,7 +668,7 @@ struct CaloriesCard: View {
         #else
         Button("Set Goal…") { settingsShown = true }
             .accessibilityIdentifier("trends-set-goal")
-            .sheet(isPresented: $settingsShown) { SettingsView(initialPane: .myGoals) }
+            .sheet(isPresented: $settingsShown) { SettingsView(initialPane: .myGoals).countsAsOpenForm() }
         #endif
     }
 
@@ -634,7 +719,7 @@ struct CaloriesCard: View {
             }
         }
         .chartXScale(domain: report.chartDomain)
-        .chartYAxisLabel(unit.rawValue)
+        .trendAxes(unit: unit.rawValue, granularity: report.granularity)
         .bucketSelection($selection, in: report, inspection: inspection)
         .frame(height: chartHeight)
         .accessibilityLabel(String(localized: "Calories eaten against budget"))
@@ -723,11 +808,14 @@ struct MacrosCard: View {
     let report: TrendReport
     var inspection: TrendInspection?
     @State private var selection: TrendBucket?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// About the width and height of a "≥" at accessibility sizes.
+    @ScaledMetric(relativeTo: .caption2) private var lowerBoundMarkSize: CGFloat = 8
 
     var body: some View {
         TrendCard(title: String(localized: "Macros"), systemImage: "chart.pie", onBackgroundTap: { selection = nil }) {
             LegendAndSelection(card: "macros", text: selectionText, selection: $selection) {
-                HStack(spacing: 12) {
+                AdaptiveRow(spacing: 12) {
                     ForEach(Macro.allCases) { macro in
                         LegendItem(title: macro.title, systemImage: macro.legendImage, color: macro.color)
                     }
@@ -769,18 +857,20 @@ struct MacrosCard: View {
                 // point's symbol. Only those points get a view, which keeps
                 // the view tree small; the line's own mark already carries
                 // the value for VoiceOver.
-                ForEach(logged.filter { $0.incomplete.contains(macro) }) { point in
-                    PointMark(
-                        x: .value("Date", point.bucket.start.chartDate, unit: xUnit),
-                        y: .value("Grams", point.grams[macro] ?? 0)
-                    )
-                    .symbol {
-                        Text("≥")
-                            .font(.caption2.bold())
-                            .foregroundStyle(macro.color)
-                            .offset(y: -11)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    ForEach(logged.filter { $0.incomplete.contains(macro) }) { point in
+                        PointMark(
+                            x: .value("Date", point.bucket.start.chartDate, unit: xUnit),
+                            y: .value("Grams", point.grams[macro] ?? 0)
+                        )
+                        .symbol {
+                            Text("≥")
+                                .font(.caption2.bold())
+                                .foregroundStyle(macro.color)
+                                .offset(y: -11)
+                        }
+                        .accessibilityHidden(true)
                     }
-                    .accessibilityHidden(true)
                 }
             }
             if let inspected = inspection?.bucket {
@@ -792,12 +882,80 @@ struct MacrosCard: View {
             }
         }
         .chartXScale(domain: report.chartDomain)
-        .chartYAxisLabel("g")
+        .trendAxes(unit: "g", granularity: report.granularity)
         .bucketSelection($selection, in: report, inspection: inspection)
+        .chartOverlay { proxy in
+            if dynamicTypeSize.isAccessibilitySize {
+                largerTextLowerBoundMarks(of: logged, proxy: proxy)
+            }
+        }
         .frame(height: chartHeight)
         .accessibilityLabel(String(localized: "Protein, carbohydrate and fat in grams"))
         .accessibilityValue(sharesSummary)
         .accessibilityIdentifier("trends-macros-chart")
+    }
+
+    /// The "≥" marks at accessibility sizes. A day has one, above the highest
+    /// of its lower bounds, in that macro's colour, or in no macro's when it
+    /// stands for several. A day too close to the last mark for its own shares
+    /// it. Choosing a day says which of its macros are lower bounds.
+    /// Drawn over the chart, because a mark's symbol is cut to a size too
+    /// small for this text.
+    private func largerTextLowerBoundMarks(of logged: [MacroPoint], proxy: ChartProxy) -> some View {
+        GeometryReader { geometry in
+            if let plotFrame = proxy.plotFrame {
+                let plot = geometry[plotFrame]
+                ForEach(lowerBoundMarks(of: logged, proxy: proxy)) { mark in
+                    Text("≥")
+                        .font(.caption2.bold())
+                        .foregroundStyle(mark.color)
+                        .fixedSize()
+                        .position(x: plot.minX + mark.x, y: plot.minY + mark.y)
+                }
+            }
+        }
+        // Taps go to the chart, and the line's marks carry the values for
+        // VoiceOver.
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private struct LowerBoundMark: Identifiable {
+        let x: CGFloat
+        let y: CGFloat
+        let color: Color
+
+        var id: CGFloat { x }
+    }
+
+    /// Where each "≥" goes in the plot, at least a mark's width apart and
+    /// clear of the unit above the plot.
+    private func lowerBoundMarks(of logged: [MacroPoint], proxy: ChartProxy) -> [LowerBoundMark] {
+        var marks: [LowerBoundMark] = []
+        for point in logged where !point.incomplete.isEmpty {
+            let macros = Macro.allCases.filter(point.incomplete.contains)
+            let grams = macros.compactMap { point.grams[$0] }.max() ?? 0
+            guard let x = middle(of: point.bucket, proxy: proxy), let y = proxy.position(forY: grams) else { continue }
+            if let last = marks.last, x - last.x < lowerBoundMarkSize { continue }
+            marks.append(LowerBoundMark(
+                x: x,
+                y: max(y - lowerBoundMarkSize, lowerBoundMarkSize / 2),
+                color: macros.count == 1 ? macros[0].color : .primary
+            ))
+        }
+        return marks
+    }
+
+    /// Where the chart draws a bucket's point: midway between its start and
+    /// the next one's.
+    private func middle(of bucket: TrendBucket, proxy: ChartProxy) -> CGFloat? {
+        let next = switch bucket.granularity {
+        case .day: bucket.start.adding(days: 1)
+        case .week: bucket.start.adding(days: 7)
+        case .month: bucket.start.startOfNextMonth
+        }
+        guard let start = proxy.position(forX: bucket.start.chartDate), let end = proxy.position(forX: next.chartDate) else { return nil }
+        return (start + end) / 2
     }
 
     @ViewBuilder
@@ -808,7 +966,7 @@ struct MacrosCard: View {
                 Text("Average share of calories")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline) {
+                AdaptiveRow(alignment: .firstTextBaseline) {
                     ForEach(Macro.allCases) { macro in
                         VStack(alignment: .leading, spacing: 2) {
                             Text((shares[macro] ?? 0).formatted(.percent.precision(.fractionLength(0))))

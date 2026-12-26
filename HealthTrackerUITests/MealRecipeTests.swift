@@ -189,13 +189,37 @@ final class MealRecipeTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// Moves the Log from today to yesterday, and checks that it did.
+    ///
+    /// On the iPhone simulator the tap is sometimes lost straight after the
+    /// tab switch (about 1 run in 10 on the Mac VMs). So when the Log still
+    /// shows today after 5 seconds, the button is tapped once more. If that
+    /// does nothing either, the button is broken and the test fails.
     @MainActor
     private func previousDay(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey("[", modifierFlags: .command)
         #else
-        press(app.buttons["Previous Day"].firstMatch)
+        let previous = app.buttons["Previous Day"].firstMatch
+        press(previous)
+        if !showsYesterday(app) {
+            print("previousDay: the first tap was lost; tapping again")
+            press(previous)
+        }
         #endif
+        XCTAssertTrue(showsYesterday(app), "The Log shows \(element("log-day-label", in: app).label), not yesterday")
+    }
+
+    /// Whether the Log's day bar says Yesterday within 5 seconds.
+    @MainActor
+    private func showsYesterday(_ app: XCUIApplication) -> Bool {
+        let label = element("log-day-label", in: app)
+        let deadline = Date.now.addingTimeInterval(5)
+        repeat {
+            if label.label.hasPrefix("Yesterday,") { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return false
     }
 
     /// Save as Recipe… from a meal's three-dot menu, with a screenshot of

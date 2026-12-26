@@ -27,10 +27,19 @@ enum ImageImport {
 
     static func images(from providers: [NSItemProvider]) async -> [CGImage] {
         var images: [CGImage] = []
+        await stubDelay()
         for provider in providers {
             if let image = await image(from: provider) { images.append(image) }
         }
         return images
+    }
+
+    /// In stub mode, waits for `-stub-image-import-delay <seconds>` (none by
+    /// default), so a UI test can open a form before the images arrive.
+    private static func stubDelay() async {
+        let delay = UserDefaults.standard.double(forKey: "stub-image-import-delay")
+        guard LabelScanService.isStubbed, delay > 0 else { return }
+        try? await Task.sleep(for: .seconds(delay))
     }
 
     private static func image(from provider: NSItemProvider) async -> CGImage? {

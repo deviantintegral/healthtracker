@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What File > Quick Look Photo acts on in the focused window: the selected
 /// food, recipe or scan's photos. The Foods list publishes it only while its
-/// selection has a photo and no sheet is shown.
+/// selection has a photo.
 ///
 /// It compares equal by `id` (the selected item), not by its closure, as
 /// #194 did for the inspector's binding: a focused value that never
@@ -26,10 +26,11 @@ extension FocusedValues {
 /// front first) of the item selected in Foods.
 struct PhotoPreviewCommands: Commands {
     @FocusedValue(\.quickLookPhoto) private var quickLookPhoto
+    @FocusedValue(\.openForms) private var openForms
 
     var body: some Commands {
         CommandGroup(after: .saveItem) {
-            Button("Quick Look Photo") { quickLookPhoto?.open() }
+            Button("Quick Look Photo") { openForms.ifNoFormIsOpen { quickLookPhoto?.open() } }
                 .keyboardShortcut("y", modifiers: .command)
                 .disabled(quickLookPhoto == nil)
                 .accessibilityIdentifier("menu-quick-look-photo")

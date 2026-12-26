@@ -6,7 +6,7 @@ import SwiftUI
 /// panel shows the commit hash in Debug builds ("Version 0.1.0
 /// (abc1234-dirty)"). Release builds have no hash and get the standard
 /// panel unchanged, which shows the build number itself. No shortcut, by
-/// macOS convention (a recorded exception in CLAUDE.md).
+/// macOS convention (a recorded exception in AGENTS.md).
 struct AboutCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {

@@ -137,8 +137,8 @@ struct LogPasteboardCommands: Commands {
     }
 }
 
-/// The Food menu: log quick calories, repeat logged food, save a meal as a recipe, favourite
-/// foods and review scans in the focused window. ⌘D follows the Mac's
+/// The Food menu: log quick calories, repeat logged food, log the food
+/// selected in Foods, save a meal as a recipe, favourite foods and review scans in the focused window. ⌘D follows the Mac's
 /// Duplicate convention. Favourites use ⌥⌘L, not Mail's Flag (⇧⌘L): that is
 /// the system's Search With Google service, which a menu item here would
 /// take over even while disabled (issue #52). Services' default shortcuts
@@ -146,18 +146,20 @@ struct LogPasteboardCommands: Commands {
 struct FoodCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logSelectionActions) private var log
+    @FocusedValue(\.logFood) private var logFood
     @FocusedValue(\.favoriteTarget) private var favorites
     @FocusedValue(\.referenceTarget) private var reference
     @FocusedValue(\.reviewScan) private var reviewScan
     @FocusedValue(\.rescanScans) private var rescanScans
     @FocusedValue(\.restaurantActions) private var restaurant
+    @FocusedValue(\.openForms) private var openForms
 
     var body: some Commands {
         CommandMenu("Food") {
             // ⌥⌘E (E for energy): ⌥⌘ keeps clear of the system Services'
             // ⌘ and ⇧⌘ shortcuts (issue #52). It opens the form for the
             // Log's selected meal, else the current hour's.
-            Button("Log Quick Calories…") { newItem?.wrappedValue = .quickCalories }
+            Button("Log Quick Calories…") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .quickCalories } }
                 .keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(newItem == nil)
             Divider()
@@ -167,8 +169,13 @@ struct FoodCommands: Commands {
             Button("Log Meal Again Today") { log?.logMealAgain?() }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
                 .disabled(log?.logMealAgain == nil)
+            // Foods' one selected food or recipe, to today. ⌘L isn't one of
+            // the system Services' shortcuts (issue #52).
+            Button("Log…") { openForms.ifNoFormIsOpen { logFood?.perform() } }
+                .keyboardShortcut("l", modifiers: .command)
+                .disabled(logFood == nil)
             // ⌥⇧⌘R: next to Review Scan… (⇧⌘R) and Rescan (⌥⌘R).
-            Button("Save Meal as Recipe…") { log?.saveAsRecipe?() }
+            Button("Save Meal as Recipe…") { openForms.ifNoFormIsOpen { log?.saveAsRecipe?() } }
                 .keyboardShortcut("r", modifiers: [.command, .option, .shift])
                 .disabled(log?.saveAsRecipe == nil)
             moveToMenu
@@ -178,25 +185,34 @@ struct FoodCommands: Commands {
             }
             .keyboardShortcut("l", modifiers: [.command, .option])
             .disabled(favorites == nil)
-            Button(reference?.asksFirst == true ? "Add to My Foods…" : "Add to My Foods") { reference?.add() }
+            Button(reference?.asksFirst == true ? "Add to My Foods…" : "Add to My Foods") {
+                // A restaurant food opens Check Nutrition.
+                if reference?.asksFirst == true {
+                    openForms.ifNoFormIsOpen { reference?.add() }
+                } else {
+                    reference?.add()
+                }
+            }
                 .keyboardShortcut("k", modifiers: [.command, .option])
                 .disabled(reference == nil)
             Divider()
             // Opens the first finished scan in Foods' To Review.
-            Button("Review Scan…") { reviewScan?.review() }
+            Button("Review Scan…") { openForms.ifNoFormIsOpen { reviewScan?.review() } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(reviewScan == nil)
-            Button("Rescan") { rescanScans?.rescan() }
+            // Not while a form is open: a scan whose label then matches
+            // is cleared, which closes its review.
+            Button("Rescan") { openForms.ifNoFormIsOpen { rescanScans?.rescan() } }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(rescanScans == nil)
             Divider()
-            Button("Rename Restaurant…") { restaurant?.rename() }
+            Button("Rename Restaurant…") { openForms.ifNoFormIsOpen { restaurant?.rename() } }
                 .keyboardShortcut("e", modifiers: [.command, .control])
                 .disabled(restaurant == nil)
-            Button("Import Newer Menu…") { restaurant?.importNewer() }
+            Button("Import Newer Menu…") { openForms.ifNoFormIsOpen { restaurant?.importNewer() } }
                 .keyboardShortcut("o", modifiers: [.command, .control])
                 .disabled(restaurant == nil)
-            Button("Delete Restaurant…") { restaurant?.delete() }
+            Button("Delete Restaurant…") { openForms.ifNoFormIsOpen { restaurant?.delete() } }
                 .keyboardShortcut(.delete, modifiers: [.command, .control])
                 .disabled(restaurant == nil)
         }

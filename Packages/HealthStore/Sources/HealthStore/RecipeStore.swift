@@ -243,8 +243,10 @@ public enum RecipeStore {
         guard !name.isEmpty else { throw .emptyName }
         let calculation = calculate(ingredients, servings: servings, cookedWeightGrams: cookedWeightGrams)
         guard calculation.isValid, let servings else { throw .invalid(calculation.problems) }
-        if let recipe {
-            guard recipe.modelContext != nil, !recipe.isDeleted else { throw .recipeDeleted }
+        // Follows a recipe that undo re-created after it was deleted.
+        let existing = recipe.flatMap { context.liveModel(of: $0) }
+        if recipe != nil, existing == nil { throw .recipeDeleted }
+        if let recipe = existing {
             let ingredientIDs = ingredients.compactMap { $0.liveFood?.persistentModelID }
             let graph = (try? graph(in: context)) ?? RecipeGraph(recipes: [])
             guard !graph.replacingIngredients(of: recipe.persistentModelID, with: ingredientIDs).containsLoop(through: recipe.persistentModelID) else {
@@ -276,8 +278,8 @@ public enum RecipeStore {
         }
 
         let target: Food
-        if let recipe {
-            target = recipe
+        if let existing {
+            target = existing
         } else {
             target = Food(name: name)
             context.insert(target)

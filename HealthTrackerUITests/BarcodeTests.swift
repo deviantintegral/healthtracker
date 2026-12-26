@@ -177,6 +177,13 @@ final class BarcodeTests: XCTestCase {
         let footer = "If you saved it from the product data, check its values against the label."
         let footerText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", footer, footer)).firstMatch
         XCTAssertTrue(footerText.waitToExist(timeout: 10), "the Barcode section doesn't leave open where the values came from")
+        #if os(iOS)
+        // All of it shows, not only its first line (issue #417). The label
+        // holds the full text either way, so check the height: one line is
+        // about 30 pt with its padding, two are about 46.
+        waitUntilSettled(footerText)
+        XCTAssertGreaterThan(footerText.frame.height, 40, "the Barcode section's footer is cut to one line")
+        #endif
         attachScreenshot(named: "Barcode 16 Edit Food with an added barcode", app: app)
         press("food-save", in: app)
         waitUntilGone("food-save", in: app)
@@ -540,9 +547,9 @@ final class BarcodeTests: XCTestCase {
         attachScreenshot(named: "Barcode 14 US product found", app: app)
         press("barcode-save", in: app)
 
-        let row = element("food-row-\(usCheerios)", in: app)
+        _ = element("food-row-\(usCheerios)", in: app)
         attachScreenshot(named: "Barcode 15 US food saved", app: app)
-        open(row)
+        openForEditing(usCheerios, in: app)
         #if os(macOS)
         let sourceRow = element("food-barcode-source", in: app)
         reveal(sourceRow)
@@ -729,11 +736,9 @@ final class BarcodeTests: XCTestCase {
         press("barcode-use-sample", in: app)
         // The sheet closes at once, on the food it found.
         waitUntilGone("barcode-use-sample", in: app)
-        #if os(macOS)
-        // The food is selected, so its inspector shows. (iPhone pushes the
-        // food's detail instead.)
-        _ = element("inspector-food-edit", in: app)
-        #endif
+        // Its details show: in the inspector, or pushed on iPhone.
+        XCTAssertEqual(displayedText("inspector-title", in: app), peanutButter)
+        closeFoodDetail(in: app)
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "food-row-\(peanutButter)").count, 1, "the scan added the food again")
     }
 
@@ -807,7 +812,7 @@ final class BarcodeTests: XCTestCase {
         attachScreenshot(named: "Scan Food photo barcode in the review", app: app)
         press("food-save", in: app)
 
-        open(element("food-row-\(juice)", in: app))
+        openForEditing(juice, in: app)
         XCTAssertTrue(digits(of: barcodeRow(in: app)).contains("6200000017"), "the saved food lost the barcode")
     }
 
@@ -902,13 +907,26 @@ final class BarcodeTests: XCTestCase {
             ("barcode-found-energy", "90"), ("barcode-found-fat", "7"),
             ("barcode-found-carbohydrate", "3"), ("barcode-found-protein", "4"),
         ] {
-            let row = element(identifier, in: app)
+            let row = foundRow(identifier, in: app)
             let text = "\(row.label) \(row.value ?? "")"
             XCTAssertTrue(text.contains(expected), "\(identifier) reads \(text), not \(expected)")
             XCTAssertFalse(text.contains("—"), "\(identifier) shows no value")
         }
-        let serving = element("barcode-found-serving", in: app)
+        let serving = foundRow("barcode-found-serving", in: app)
         XCTAssertTrue("\(serving.label) \(serving.value ?? "")".contains("1 tbsp"), "no Serving row for the label serving")
+    }
+
+    /// A row of the found step, scrolled to on iOS: the form loads its rows
+    /// lazily, and on iPad the sheet ends above the nutrition's last rows.
+    @MainActor
+    private func foundRow(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        #if os(iOS)
+        let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        if !row.waitToExist(timeout: 2) {
+            scroll(to: row, in: element("scan-food-form", in: app))
+        }
+        #endif
+        return element(identifier, in: app)
     }
 
     /// Replaces the open barcode sheet's digits and uses them.
@@ -1018,6 +1036,15 @@ final class BarcodeTests: XCTestCase {
         let text = row.descendants(matching: .staticText).matching(NSPredicate(format: "label == %@ OR value == %@", "\(count)", "\(count)")).firstMatch
         XCTAssertTrue(row.wait(for: \.[showing: "\(count)"], toEqual: true, timeout: 10) || text.waitToExist(timeout: 5), "the Foods row has no badge of \(count)", file: file, line: line)
         #else
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad's tab bar draws the badge, but its buttons don't expose
+            // it to accessibility (iPadOS 27). The tab's content has it as
+            // its value.
+            let content = app.otherElements.matching(NSPredicate(format: "value == %@", "\(count)"))
+                .containing(.navigationBar, identifier: "Foods").firstMatch
+            XCTAssertTrue(content.waitToExist(timeout: 10), "the Foods tab has no badge of \(count)", file: file, line: line)
+            return
+        }
         // The tab bar button's value carries the badge, for example "2 items".
         let tab = tabButton("Foods", in: app)
         XCTAssertTrue(tab.wait(for: \.[showing: "\(count)"], toEqual: true, timeout: 10), "the Foods tab has no badge of \(count): \(tab.label) \(String(describing: tab.value))", file: file, line: line)
