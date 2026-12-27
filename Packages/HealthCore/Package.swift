@@ -55,6 +55,9 @@ let package = Package(
         // CI's encryption check and Production comparison. Not linked into
         // the app.
         .executableTarget(name: "CloudKitSchemaTool", dependencies: ["CloudKitSchema"]),
-        .testTarget(name: "CloudKitSchemaTests", dependencies: ["CloudKitSchema"]),
+        .testTarget(
+            name: "CloudKitSchemaTests", dependencies: ["CloudKitSchema"],
+            resources: [.copy("Fixtures")]
+        ),
     ]
 )

@@ -38,12 +38,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Turned on, and then removed with the step that reads it, once the
-  # generator's file has been compared with a real export of Development
-  # (plan 91). Importing a wrong file would replace what Core Data created.
-  IMPORT_ENABLED: 'false'
-
 jobs:
   schema:
     name: Check Production's schema
@@ -160,7 +154,7 @@ jobs:
       # Development only, and never from an input. `cktool` reads the token
       # from the environment, so it is never on a command line.
       - name: Import the file into Development
-        if: env.EXPORT_ONLY != 'true' && env.CALLED != 'true' && env.CURRENT == 'true' && env.IMPORT_ENABLED == 'true'
+        if: env.EXPORT_ONLY != 'true' && env.CALLED != 'true' && env.CURRENT == 'true'
         env:
           CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -174,10 +168,6 @@ jobs:
             echo "::error::Couldn't import the schema file into Development; cktool's message is above. $RENEW"
             exit 1
           fi
-
-      - name: Say that the import is off
-        if: env.EXPORT_ONLY != 'true' && env.CALLED != 'true' && env.IMPORT_ENABLED != 'true'
-        run: echo "::notice::The import into Development is off until the schema file has been compared with a real export (IMPORT_ENABLED in cloudkit-schema.yml)."
 
       - name: Export the schema
         env:

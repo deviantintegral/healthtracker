@@ -211,7 +211,7 @@ See [`docs/icloud-sync.md`](docs/icloud-sync.md).
 - **Claim only what this device's own events support:** "Last sync completed", never that all data has arrived (a first sync comes in parts) or that another device has it. No Sync Now and no count of waiting changes: Apple's API has neither.
 - The status record (`PreferenceKey.iCloudSync`) is device-local: never synced, in a backup or in the schema. Copied details never hold health data, record names or the account.
 - The app writes to CloudKit only through SwiftData's mirroring. `ICloudContents` only reads CloudKit (record names and types, `desiredKeys: []`).
-- **CI imports the schema into Development only** (`cloudkit-schema.yml`). Nothing imports into Production: the user deploys it in CloudKit Console. The import stays off until the file has been compared with a real export.
+- **CI imports the schema into Development only** (`cloudkit-schema.yml`). Nothing imports into Production: the user deploys it in CloudKit Console.
 
 ## Welcome, What's New and reminders
 
@@ -271,7 +271,7 @@ Recorded exceptions:
 - Add Food's quick-log buttons and its Done button have no menu command or shortcut, because they act within a modal dialog, like its Save and Cancel. Done closes with Escape, each log has the banner's Undo button and, once Add Food is closed, Edit > Undo (⌘Z), and the buttons are reachable with Full Keyboard Access.
 - Settings > Backup & Restore > Developer > Sample Data (Debug builds without iCloud only) has no menu command or shortcut, because it's a developer tool that replaces all data. It isn't undoable either. Restore Previous Data reverses it.
 - Settings > Backup & Restore > iCloud Sync > Copy Details has no menu command or shortcut, because it's a troubleshooting button that shows only while sync has a problem.
-- `-initialize-cloudkit-schema` (Debug builds with iCloud only) is a launch argument with no menu command or shortcut, because it's a developer tool that has Core Data create its own CloudKit Development schema, to check the generated schema file against (and, while CI's import is off, to put a schema change in Development).
+- `-initialize-cloudkit-schema` (Debug builds with iCloud only) is a launch argument with no menu command or shortcut, because it's a developer tool that has Core Data create its own CloudKit Development schema, to check the generated schema file against.
 - A restaurant's Open Link row has no menu command or shortcut, because it's a link in the screen's content that opens the menu's source in the browser, reachable with Full Keyboard Access.
 - The exceptions recorded in other sections: File > Share Recipe…, the restore and Fresh Start commands, and Siri and Shortcuts.
 
