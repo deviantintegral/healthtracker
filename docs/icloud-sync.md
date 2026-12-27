@@ -28,7 +28,7 @@ On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitle
 
 `Packages/HealthStore/CloudKitSchema.ckdb` is the schema CloudKit must hold, generated from the newest `VersionedSchema`. Regenerate it with every schema change ([how](development.md#regenerate-the-cloudkit-schema-file)).
 
-The *CloudKit schema* workflow (`cloudkit-schema.yml`) imports the file into Development after a change to it reaches `main`, and opens an issue when Production is behind. The import is off until the file has been compared with a real export. Importing may remove a feature branch's fields from Development; that branch's next Debug run puts them back. The workflow and the import are **unverified**.
+The *CloudKit schema* workflow (`cloudkit-schema.yml`) imports the file into Development after a change to it reaches `main`, and opens an issue when Production is behind. Importing may remove a feature branch's fields from Development; that branch's next Debug run puts them back.
 
 To have Core Data create its own schema in Development, run a Debug build with the flag on and the launch argument `-initialize-cloudkit-schema`.
 

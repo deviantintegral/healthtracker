@@ -62,7 +62,7 @@ print_body() {
   if printf '%s\n' "$lists" | grep -q '^### Missing'; then
     printf '\n### Deploy the schema\n\n'
     printf '%s\n' "1. Open [CloudKit Console](https://icloud.developer.apple.com/) and choose the container \`$CONTAINER_ID\`."
-    printf '%s\n' "2. If Development doesn't have the change yet, put it there first: see [step 9 of the TestFlight page]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/testflight.md#when-the-issue-arrives)."
+    printf '%s\n' "2. The workflow has put the change in Development. Before you deploy, see [step 9 of the TestFlight page]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/testflight.md#when-the-issue-arrives)."
     printf '%s\n' "3. Choose *Deploy Schema Changes*, check the list against this one, and deploy."
   fi
   if [ "$status" = 4 ]; then

@@ -114,7 +114,7 @@ Uploaded builds have iCloud on and Private Cloud Compute off. The workflow sets 
 
 Do this for the first release, and again whenever a schema change adds a record type or a field. CI never writes to Production: you press the button.
 
-`Packages/HealthStore/CloudKitSchema.ckdb` says what Production must hold. After a change to it reaches `main`, the *CloudKit schema* workflow (`cloudkit-schema.yml`) compares Production with it. When Production is behind, the workflow opens or updates an issue, "CloudKit Production schema is behind", that lists what is missing. The token, the workflow, the import, the gate and the issue haven't run against CloudKit yet, so they are **unverified**.
+`Packages/HealthStore/CloudKitSchema.ckdb` says what Production must hold. After a change to it reaches `main`, the *CloudKit schema* workflow (`cloudkit-schema.yml`) imports it into Development and compares Production with it. When Production is behind, the workflow opens or updates an issue, "CloudKit Production schema is behind", that lists what is missing.
 
 ### Set up the schema check
 
@@ -124,9 +124,9 @@ You do this once.
 2. In the GitHub repository, under Settings > Environments, create an environment named `cloudkit-schema`. Under Deployment branches and tags, allow `main` only. Add **no** required reviewer, so the check can run unattended. If the environment already exists, set the same rules on it: GitHub creates it without any when the workflow first runs.
 3. Add two secrets to that environment: `CLOUDKIT_MANAGEMENT_TOKEN` and `APPLE_TEAM_ID`.
 
-### Prove the schema file
+### Check the file against Core Data
 
-You do this once too. The file is generated from the models, and hasn't been compared with what Core Data creates, so it is **unverified**. Until it passes, the workflow doesn't import the file into Development.
+The file is generated from the models. For `SchemaV17` it matched, line for line, what Core Data created. Check again when a model uses a kind of attribute or relationship it hasn't used before, or after an OS update changes how Core Data mirrors to CloudKit. Do it before the change reaches `main`, or the workflow's import has already replaced what Core Data made.
 
 1. Check out `main`. In `Config/Local.xcconfig`, set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID, then run `xcodegen generate`.
 2. In Xcode, add `-initialize-cloudkit-schema` to the scheme's launch arguments (*Edit Scheme* > *Run* > *Arguments*) and run a Debug build, signed in to iCloud. The app opens once CloudKit answers. The console shows "Created the CloudKit Development schema", or the error. Remove the argument afterwards.
@@ -147,16 +147,9 @@ You do this once too. The file is generated from the models, and hasn't been com
      /tmp/cloudkit-export/cloudkit-schema-development.ckdb Packages/HealthStore/CloudKitSchema.ckdb
    ```
 
-   Exit status 3 means the second file lacks a record type or field, and 4 means a type or encryption differs. If the difference is something another branch left in Development, reset Development (below) and start again from step 2. Otherwise correct the generator, never the export. `CD_moveReceipt` is the field most likely to differ.
-5. Turn the import on with a pull request that removes `IMPORT_ENABLED`, its condition and the *Say that the import is off* step from `cloudkit-schema.yml`. After it merges, start the workflow by hand, because a change to the workflow file doesn't trigger it:
-
-   ```sh
-   gh workflow run cloudkit-schema.yml --ref main
-   ```
+   Exit status 3 means the second file lacks a record type or field, and 4 means a type or encryption differs. If the difference is something another branch left in Development, reset Development (below) and start again from step 2. Otherwise correct the generator, never the export.
 
 ### When the issue arrives
-
-While the import is off, first put the change in Development: do steps 1 and 2 of [Prove the schema file](#prove-the-schema-file).
 
 1. Run the [two-device checklist](icloud-sync.md#two-device-checklist).
 2. In CloudKit Console, open `iCloud.ca.furrypaws.healthtracker` and choose *Deploy Schema Changes*. Check the list against the issue, then deploy. **A field's type and encryption can't change once it's in Production**, so don't deploy a field you don't recognise or one that should be encrypted and isn't.
@@ -173,7 +166,7 @@ Reset when Development holds a field that is wrong or left over from another bra
 1. In HealthTracker Dev on each device, export a backup if you want to keep its data.
 2. Delete HealthTracker Dev from every device. An older build would create the old field again, and an installed app may not sync correctly after a reset.
 3. In CloudKit Console, choose *Reset Environment* for Development. It deletes Development's data and resets its schema to Production's, and doesn't touch Production.
-4. Put the schema back: start the *CloudKit schema* workflow, or while its import is off, do steps 1 and 2 of [Prove the schema file](#prove-the-schema-file).
+4. Put the schema back: start the *CloudKit schema* workflow by hand.
 
 ## 10. Add internal testers
 

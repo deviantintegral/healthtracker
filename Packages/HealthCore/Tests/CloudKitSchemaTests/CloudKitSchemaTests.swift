@@ -84,6 +84,18 @@ private func schema(_ types: [String: [String]]) throws -> CloudKitSchemaFile {
             ])
     }
 
+    /// `cktool export-schema` wrote this after Core Data created the SchemaV17
+    /// schema in Development. Rendering must give back its exact text.
+    @Test func aRealExportRoundTripsExactly() throws {
+        let url = try #require(
+            Bundle.module.url(forResource: "development-export", withExtension: "ckdb", subdirectory: "Fixtures"))
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let file = try CloudKitSchemaFile(parsing: text)
+        #expect(file.recordTypes.count == 13)
+        #expect(file.unencryptedFields() == [])
+        #expect(file.rendered() == text)
+    }
+
     /// Containers that share records have this type, whose name must be quoted.
     @Test func quotedRecordTypeNamesRoundTrip() throws {
         let text = """
