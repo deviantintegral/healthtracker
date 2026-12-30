@@ -48,5 +48,27 @@ struct WidgetUpdaterTests {
         #expect(written.eatenKilocalories == 150)
         #expect(written.protein.grams == 12)
         #expect(counter.reloads == 2)
+
+        // Active Energy the main context has loaded, changed in another
+        // context as Apple Health sync does, is read at once.
+        let today = LoggedDay(date: .now, timeZone: .current)
+        try CalorieGoal.set(kilocalories: 2000, from: today, timeZone: .current, in: context)
+        let loaded = try DailyActivityStore.upsert(day: today, timeZone: .current, activeKilocalories: 100, in: context)
+        try context.save()
+        updater.update()
+        #expect(loaded.activeKilocalories == 100)
+        #expect(WidgetSnapshotFile.load(from: url)?.remainingKilocalories == 1950)
+        let health = ModelContext(container)
+        try DailyActivityStore.upsert(day: today, timeZone: .current, activeKilocalories: 300, in: health)
+        try health.save()
+        updater.update()
+        #expect(WidgetSnapshotFile.load(from: url)?.remainingKilocalories == 2150)
+
+        // Opening the app reloads the widget even when nothing changed.
+        let reloads = counter.reloads
+        updater.update()
+        #expect(counter.reloads == reloads)
+        updater.update(alwaysReloads: true)
+        #expect(counter.reloads == reloads + 1)
     }
 }

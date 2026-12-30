@@ -262,7 +262,7 @@ Making the widget optional in uploads until the secrets exist was rejected: it w
 ### Primary Success Criteria
 
 1. The app offers a *Calories* widget in five families on iPhone and iPad and two on the Mac, and its text for a given day equals the watch complication's.
-2. No timeline shows a snapshot's figures on another day, whichever time zone the device moves to. Linux tests prove it.
+2. No timeline shows a snapshot's figures on another day of the time zone it was built in, and one built after a time zone change uses the new zone's day. Linux tests prove it. A timeline that already exists keeps its midnight until WidgetKit or the app reloads it, which the guide's *Limits* says.
 3. The extension links HealthCore only, on both platforms, and CI's bundle check fails otherwise.
 4. The snapshot file holds no food names, meals or weights.
 5. The iOS extension carries `NSFileProtectionComplete`, and every figure is marked privacy-sensitive.
@@ -321,6 +321,7 @@ One pull request, titled as a feature. It stays unmerged until the owner's setup
 
 **Change log**
 
+- 2026-12-29: During implementation, narrowed success criterion 2. The independent review showed that a timeline built before a flight keeps its old midnight, and Apple doesn't document a reload when the time zone changes.
 - 2026-12-29: Refined once, autonomously. Checked the claims against the code. Added how the iPhone leaves the waiting state, the reload budget against hourly Active Energy, the file's single writer, and the signed-entitlements check. Reworded why iOS doesn't redact by default.
 
 ## Dependency Diagram

@@ -33,6 +33,8 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 
 The schema is versioned. Each change adds a `VersionedSchema` (the newest is `SchemaV17`) and a stage in `HealthStoreMigrationPlan`.
 
+The *Calories* widget reads one small file, `WidgetSnapshot.json`, in an App Group. It holds a day's calories, goal and macros, with no food names, meals or weights. The app rewrites it, so it is never a source of data.
+
 Device-local state lives outside the synced store: Apple Health query anchors in their own `SyncState` configuration, and preferences, reminder settings, the welcome's state and the sync status record in `UserDefaults`.
 
 ## Data model

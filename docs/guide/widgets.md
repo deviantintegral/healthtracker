@@ -24,7 +24,7 @@ With a daily goal, a ring fills as you eat, with what is left in its centre: "82
 
 ## When it updates
 
-The widget updates when you log, edit or delete something in the app, by Siri or from the watch, and when the app receives changes from iCloud or Apple Health. "As of 10:12" is when it last did.
+The widget updates when you log, edit or delete something in the app, by Siri or from the watch, and when the app receives changes from iCloud or Apple Health. "As of 10:12", on the small and medium sizes, is when it last did. The Lock Screen sizes have no room for it.
 
 The figures belong to one day. After midnight the widget says "Waiting for Today’s Calories" until HealthTracker runs again, because it can't know what your other devices have logged. Opening the app updates it.
 
@@ -36,6 +36,7 @@ The widget hides its figures while your iPhone or iPad is locked, and shows them
 
 - **Read-only.** You can't log from the widget.
 - **It can lag behind another device.** Something logged on another device appears once iCloud has delivered it to the app on this one.
+- **It can lag after a flight.** When a new time zone changes the date, the widget may keep the previous day's figures until midnight where you left, or until HealthTracker runs again.
 - **It keeps an open form.** If a form is open in the app, choosing the widget leaves it open and doesn't change the section.
 - **Unverified on real devices.** Hiding figures on a locked device, opening *Today* from the widget (above all on the Mac), and the tinted and clear Home Screen styles haven't been tried on real devices yet ([issue #458](https://github.com/deviantintegral/healthtracker/issues/458)).
 

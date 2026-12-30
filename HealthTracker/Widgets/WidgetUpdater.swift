@@ -86,9 +86,13 @@ final class WidgetUpdater {
     }
 
     #if os(iOS)
+    /// Reloads even when the file is right, in case the widget missed it: it
+    /// can't read the file between a restart and the first unlock, and iOS
+    /// may put off a reload asked for in the background. Reloads while the
+    /// app is in front don't count against the widget's daily budget.
     func sceneDidBecomeActive() {
         groupsSaves = true
-        update()
+        update(alwaysReloads: true)
     }
 
     /// Writes at once: people look at the widget right after leaving the app.
@@ -113,14 +117,19 @@ final class WidgetUpdater {
 
     /// Writes today's figures and reloads the widget, if it would show
     /// anything new.
-    func update() {
+    func update(alwaysReloads: Bool = false) {
         pending?.cancel()
         pending = nil
         let unit = EnergyUnit.current
         do {
-            let snapshot = try WidgetSnapshotStore.snapshot(now: now(), energyUnit: unit, in: container.mainContext)
-            if snapshot.replaces(WidgetSnapshotFile.load(from: url)) {
+            // A new context each time: the main one may not have merged what
+            // Apple Health or iCloud just saved, and nothing asks again.
+            let snapshot = try WidgetSnapshotStore.snapshot(now: now(), energyUnit: unit, in: ModelContext(container))
+            let isNew = snapshot.replaces(WidgetSnapshotFile.load(from: url))
+            if isNew {
                 try WidgetSnapshotFile.save(snapshot, to: url)
+            }
+            if isNew || alwaysReloads {
                 reload()
             }
             writtenUnit = unit

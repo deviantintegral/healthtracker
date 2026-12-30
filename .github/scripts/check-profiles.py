@@ -18,7 +18,7 @@ import sys
 APP = "ca.furrypaws.healthtracker.app"
 GROUPS_KEY = "com.apple.security.application-groups"
 PROTECTION_KEY = "com.apple.developer.default-data-protection"
-STEPS = "docs/testflight.md"
+STEPS = "steps 2, 4 and 7 of docs/testflight.md"
 
 # Secret, bundle ID, which App Group it needs, whether it needs Data Protection.
 PROFILES = (

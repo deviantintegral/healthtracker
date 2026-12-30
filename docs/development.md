@@ -93,7 +93,7 @@ Things to know about a Personal Team:
 - Builds expire after 7 days and must be reinstalled.
 - If Xcode reports that the bundle ID is unavailable, change it in `project.yml`.
 - Regenerating the project resets the signing settings.
-- The app and its widget share an App Group, so select the `HealthTrackerWidgets` target too and set the same team. An App Group belongs to one team: set a group of your own as `HEALTHTRACKER_APP_GROUP` in `Config/Local.xcconfig` (copy `Config/Local.xcconfig.example`) and run `xcodegen generate`. Signing it with a free Personal Team is **unverified**.
+- The app and its widget share an App Group, so select the `HealthTrackerWidgets` target too and set the same team. An App Group belongs to one team: set a group of your own as `HEALTHTRACKER_APP_GROUP` in `Config/Local.xcconfig` (copy `Config/Local.xcconfig.example`) and run `xcodegen generate`. Apple lists App Groups and Data Protection as available to a free Personal Team.
 
 An unsigned Mac build, which is what the default build makes, leaves the App Group alone, so its widget has no figures. Otherwise macOS would ask at each launch whether the app may read another app's data. Set a team to see the widget work on a Mac.
 
@@ -103,7 +103,7 @@ Select the `HealthTrackerWatch` and `HealthTrackerWatchWidgets` targets too, and
 
 The watch app and its complications share an App Group, set by `HEALTHTRACKER_WATCH_APP_GROUP` in `Config/HealthTrackerWatch.xcconfig`. If you change the bundle IDs for your own team, set a group of your own in `Config/Local.xcconfig` (copy `Config/Local.xcconfig.example`) and run `xcodegen generate`.
 
-Installing on a real watch from Xcode is **unverified**, and so is whether a free Personal Team can sign an App Group.
+Installing on a real watch from Xcode is **unverified**.
 
 ## Find your way around
 
