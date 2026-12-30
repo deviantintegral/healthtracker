@@ -16,5 +16,9 @@
 	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
 	<key>com.apple.developer.private-cloud-compute</key>
 	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(HEALTHTRACKER_APP_GROUP)</string>
+	</array>
 </dict>
 </plist>

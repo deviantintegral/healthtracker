@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 AREAS = [
     "Log", "Add Food", "Today", "Foods", "Recipes", "Scanning", "Recipe Import",
     "Inspector", "Trends", "Weight", "Settings", "Backup", "Reminders",
-    "Menus and App", "Watch", "Siri and Shortcuts", "HealthCore display text",
+    "Menus and App", "Widgets", "Watch", "Siri and Shortcuts", "HealthCore display text",
     "Permissions",
 ]
 
@@ -46,6 +46,8 @@ FOLDERS = [
     ("HealthTracker/App/", "Menus and App"),
     ("HealthTracker/Sections/", "Menus and App"),
     ("HealthTracker/Shared/", "Menus and App"),
+    ("HealthTrackerWidgets/", "Widgets"),
+    ("Packages/HealthCore/Sources/HealthCore/Widgets/", "Widgets"),
     ("HealthTracker/Watch/", "Watch"),
     ("HealthTrackerWatch/", "Watch"),
     ("HealthTracker/Siri/", "Siri and Shortcuts"),
@@ -57,15 +59,16 @@ FOLDERS = [
 
 # Files where every literal is a candidate (not only known call shapes).
 GENERIC_PREFIXES = (
-    "HealthTracker/", "HealthTrackerWatch/", "Packages/HealthIntents/Sources/",
+    "HealthTracker/", "HealthTrackerWidgets/", "HealthTrackerWatch/", "Packages/HealthIntents/Sources/",
     "Packages/HealthCore/Sources/HealthCore/Siri/SiriAnswers.swift",
     "Packages/HealthCore/Sources/HealthCore/LabelScanning/LabelChecks.swift",
     "Packages/HealthCore/Sources/HealthCore/Nutrition/Nutrient.swift",
     "Packages/HealthCore/Sources/HealthCore/Reminders/",
     "Packages/HealthCore/Sources/HealthCore/Watch/",
+    "Packages/HealthCore/Sources/HealthCore/Widgets/",
 )
 SOURCES = [
-    "HealthTracker", "HealthTrackerWatch", "Packages/HealthIntents/Sources",
+    "HealthTracker", "HealthTrackerWidgets", "HealthTrackerWatch", "Packages/HealthIntents/Sources",
     "Packages/LabelScanning/Sources", "Packages/HealthCore/Sources",
 ]
 EXCLUDE_FILES = re.compile(r"UITestSeed|RecipeImportSamples|UITestAppearance|SampleDishPhoto|StubCamera|DemoData|SampleData|BackupFiles")

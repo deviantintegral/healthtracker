@@ -236,6 +236,7 @@ check "unknown classes cost 60 s" "SmokeTests AddFoodTests EmptyMealsTests LogDa
 
 # --- Smoke only --------------------------------------------------------
 narrow "SmokeTests" HealthTrackerWatch/ContentView.swift
+narrow "SmokeTests" HealthTrackerWidgets/CaloriesWidget.swift HealthTracker/Widgets/WidgetUpdater.swift
 wide "$saves" HealthTracker/Watch/WatchLink.swift
 narrow "SmokeTests" HealthTrackerTests/AppStoreTests.swift
 narrow "SmokeTests" Packages/HealthCore/Sources/HealthCore/Nutrient.swift

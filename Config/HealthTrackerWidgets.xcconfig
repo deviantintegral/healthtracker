@@ -1,0 +1,13 @@
+// Build settings for the iPhone, iPad and Mac app's widget extension.
+
+#include "AppGroup.xcconfig"
+#include? "Local.xcconfig"
+
+// macOS runs only sandboxed widget extensions. It doesn't apply to iOS.
+ENABLE_APP_SANDBOX = YES
+
+// iOS also declares Data Protection (NSFileProtectionComplete), so the system
+// shows a placeholder instead of the figures while the device is locked. The
+// Mac has no such entitlement.
+CODE_SIGN_ENTITLEMENTS = HealthTrackerWidgets/HealthTrackerWidgets-iOS.entitlements
+CODE_SIGN_ENTITLEMENTS[sdk=macosx*] = HealthTrackerWidgets/HealthTrackerWidgets-macOS.entitlements

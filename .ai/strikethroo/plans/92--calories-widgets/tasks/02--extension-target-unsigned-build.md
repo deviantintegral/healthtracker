@@ -2,7 +2,7 @@
 id: 2
 group: "project"
 dependencies: []
-status: "pending"
+status: "in-progress"
 created: 2026-12-29
 skills:
   - xcodegen
