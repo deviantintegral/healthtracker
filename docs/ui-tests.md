@@ -44,6 +44,8 @@ UI tests launch the app with `-ui-testing YES`, which uses an in-memory store an
 | `-stub-label-scanner YES` | Scans without a camera or model. It also stubs recipe import's page download, and restaurant menu import's page loading, with sample pages. |
 | `-stub-label-ocr-text YES` | Gives the stub sample OCR text, so the flags that come from the label's text show |
 
+Don't send keyboard shortcuts with `typeKey` on iPad. After one, the simulator acts as if a hardware keyboard were attached, for every later test in the run: number pads float over the form, and the first tap outside one only closes it. Check shortcuts on iPhone and on the Mac.
+
 A UI test sets `SIRI_NEW_FOOD=<name>` in the app's environment to check the *New Food* form that Siri opens.
 
 ## Which tests a run chooses
