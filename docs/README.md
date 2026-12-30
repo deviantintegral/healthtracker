@@ -41,10 +41,11 @@ Then the page for the area you are changing.
 | [Continuous integration](ci.md) | Know what CI runs, and why it failed |
 | [UI tests](ui-tests.md) | Write a UI test, and understand which tests a run chooses |
 | [Mac VMs](mac-vm.md) | Build and test Apple code from a Linux machine |
+| [Test on real devices](device-testing.md) | Run every check that needs a real iPhone, iPad, Mac or Apple Watch, in one pass |
 | [Releases](releases.md) | Cut a release and word its notes |
 | [TestFlight](testflight.md) | Set up signing and upload builds |
-| [iCloud sync for developers](icloud-sync.md) | Turn sync on, change the schema safely, and test on two devices |
-| [Apple Health sync](health-sync.md) | Understand the sync engine, and test on a real iPhone |
+| [iCloud sync for developers](icloud-sync.md) | Turn sync on, and change the schema safely |
+| [Apple Health sync](health-sync.md) | Understand the sync engine |
 | [Label scanning and barcodes](label-scanning.md) | Understand how a label is read and checked |
 | [Restaurant menus for developers](restaurant-menus.md) | Understand how a menu is read, and measure it on real files |
 | [Regenerate the bundled data](regenerate-data.md) | Rebuild the Reference Foods and barcode files |

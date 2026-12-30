@@ -1,6 +1,6 @@
 # iCloud sync for developers
 
-iCloud sync mirrors the SwiftData store to the user's private CloudKit database, `iCloud.ca.furrypaws.healthtracker`. This page covers turning it on in your own build, the rules a schema change must follow, how the sync status works, and the checklist for testing sync on two devices.
+iCloud sync mirrors the SwiftData store to the user's private CloudKit database, `iCloud.ca.furrypaws.healthtracker`. This page covers turning it on in your own build, the rules a schema change must follow, and how the sync status works. To test sync on two devices, see [Test on real devices](device-testing.md#icloud-sync).
 
 For what sync means to someone using the app, see [iCloud sync](guide/icloud.md).
 
@@ -96,28 +96,7 @@ While that launch's welcome is open, HealthStore's `SetupHold` keeps what the we
 
 ## Two-device checklist
 
-Automated tests can't reach iCloud, so this checklist is the only check of the CloudKit path. Use two devices signed in to the same Apple Account, both running a Debug build with the flag on.
-
-1. On device A, open Foods and add a food with a name, energy and at least two other nutrients (for example protein and sodium).
-2. Bring the app to the foreground on device B. Within a minute or so the food appears in Foods with the same nutrient values.
-3. On device B, open Log and use Add Food in one of today's empty meals to log one serving of that food (the meal is saved with it).
-4. On device A, the meal and entry appear in Log, and Today's remaining calories match device B.
-5. On device A, delete the meal. On device B it disappears; the food stays in Foods.
-6. On a Mac, log an entry, then choose Edit > Undo. The entry goes away.
-7. On device A, restore a backup (Settings > Backup & Restore > Restore). Device B ends up with the same foods, meals and weights as device A.
-8. With Apple Health connected on the iPhone, restore an older backup on the Mac. On the iPhone, weights from Health and past days of Active Energy are unchanged.
-9. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
-10. On device A, build a recipe from two foods, and a second recipe that contains the first. On device B both arrive intact: the same ingredients, amounts and nutrition per serving, and the outer recipe still lists the inner one. Edit an ingredient food on device A; on device B both recipes show the recalculated values. Add a photo and a rating to a recipe on device A; on device B, Foods shows both, and the recipe editor shows them too. Save a food from a scan on device A; on device B, Show Photos opens both its front and its nutrition panel photos.
-11. On device A, copy a reference food (Add to My Foods, or log it). On device B the same Food appears in Foods, and using that reference food there reuses it instead of adding a second copy.
-12. On device A, change Settings > Units > Energy to kJ. Bring the app to the foreground on device B. It shows energy in kJ, and its Settings shows Kilojoules.
-13. Run `swift run --package-path Packages/HealthCore CloudKitSchemaTool check Packages/HealthStore/CloudKitSchema.ckdb`, which CI's Linux job also runs. It exits 0 when every field is encrypted or allowed. In CloudKit Console (Development), open a record type such as `CD_Food` and confirm that its value fields have encrypted types.
-14. After setting up an iPhone (connect Apple Health in the welcome, then check the Profile), install on a Mac that has never run HealthTracker and open it. "Syncing with iCloud…" shows with "This can take a minute.", then the app, with no welcome, and Settings > My Goals > Profile matches the iPhone.
-15. Do the same on an iPad. After the check, only the Apple Health page shows; after connecting it, the app opens.
-16. Repeat step 14 with a long history on the iPhone. The check stays up until all of it is on the Mac, however long that takes. "This can take a minute." gives way to the line about the first sync after a minute. Turn Wi-Fi off during it: the line says you're offline. Quit and reopen: the check comes back.
-17. Repeat step 14, but choose Set Up Now at once and type a height and a unit that differ from the iPhone's. When the offer appears, choose Use iCloud Data. The Mac and the iPhone both show the iPhone's profile, goals and units.
-18. On a device signed in to an iCloud account that has never had HealthTracker, the first launch opens the full welcome after a few seconds.
-19. Open Settings > Backup & Restore on each device. iCloud Sync says "Last sync completed" with a recent Last Upload and Last Download. Log a food: it changes to "Waiting for iCloud" or "Syncing…", then back, with a new Last Upload.
-20. Turn on Airplane Mode and log a food. iCloud Sync says "Offline" or "Waiting for iCloud", not "Last sync completed" or "Sync problem", and recovers once online. Sign out of iCloud: it says "Not signed in to iCloud".
+Automated tests can't reach iCloud, so the device test script is the only check of the CloudKit path. Run its [First launch](device-testing.md#first-launch), [iCloud sync](device-testing.md#icloud-sync), [Set up again](device-testing.md#set-up-again) and [Backup and Fresh Start](device-testing.md#backup-and-fresh-start) sessions.
 
 ## Related
 
