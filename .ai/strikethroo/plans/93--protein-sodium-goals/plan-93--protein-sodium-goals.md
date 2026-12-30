@@ -26,7 +26,7 @@ created: 2026-12-29
 
 ## Plan Clarifications
 
-The quote above leaves out only the instructions about how to write and deliver the plan. The user has seen none of these answers. "Coordinator" rows were answered in the work order. "Coordinator, proposed by the planner" rows are choices the work order didn't settle, for the coordinator to confirm and the user to review.
+The quote above leaves out only the instructions about how to write and deliver the plan. The user has seen none of these answers. The coordinator answered some in the work order, and confirmed the rest after reading this plan.
 
 | Question | Answer | Source |
 | --- | --- | --- |
@@ -36,17 +36,17 @@ The quote above leaves out only the instructions about how to write and deliver 
 | What is left out? | Trends goal lines, Siri, the watch, widgets, the welcome, reminders, and goals for other nutrients in the UI. | Coordinator (for the user to review) |
 | Dated records or one current value? | Dated records, as `CalorieGoal` has. See [The model](#the-model) for the reasons. | Coordinator (for the user to review) |
 | Is backward compatibility needed? | Yes, for data: every older store migrates, every older backup restores. An older app refuses a newer backup with its existing "update the app" message. | Coordinator (for the user to review) |
-| How does the user stop using a goal? An empty *Daily Goal* field saves nothing, so emptying the field can't mean "no goal". | *Clear Protein Goal* and *Clear Sodium Limit* buttons, each inside its goal's row and shown only while that goal is set. They apply from today, can be undone, and offer the Undo banner on iPhone and iPad. Emptying a field saves nothing, as for *Daily Goal*. | Coordinator, proposed by the planner (for the user to review) |
-| Where does the section go in *My Goals*? | After *Profile*, before the history. *Weight Goal* and *Profile* feed the *Daily Goal*, so those stay together. | Coordinator, proposed by the planner (for the user to review) |
-| Where does their history show? | In a second list, *Protein and Sodium History*, under *Goal History*. Mixing them would need a label on every calorie row. | Coordinator, proposed by the planner (for the user to review) |
-| A goal is set, foods are logged, but none lists the nutrient. Today has no row for it. | The row shows anyway, with "Not listed". A sodium limit must not vanish on the days it can't be checked. | Coordinator, proposed by the planner (for the user to review) |
-| Nothing is logged yet. | *Nutrients* still says "Nothing logged today.", with no goal rows. | Coordinator, proposed by the planner (for the user to review) |
-| The Trends inspector draws a chosen day with the same *Nutrients* section. Does it show the goal? | Yes, the goal that day had. It is the same shared view, it already shows that day's *Daily Goal*, and it is the only place a past day's goal can be seen. No goal line is added to a chart. | Coordinator, proposed by the planner (for the user to review) |
-| Is a sodium total exactly at the limit over it? | No. Amounts compare as they are shown, to one decimal, so a row that reads "2,300 mg of 2,300 mg" is never "over", and "120 g of 120 g" is always reached. | Coordinator, proposed by the planner (for the user to review) |
-| Does an unsettled total look different apart from its words? | Yes. Its bar is grey instead of tinted, so a sodium bar that is partly full doesn't look like good news. | Coordinator, proposed by the planner (for the user to review) |
-| Is over the limit a warning? | No. The row states it with a symbol and words in the usual tint, as *Calories Over* stays neutral. | Coordinator, proposed by the planner (for the user to review) |
-| Can a person on iPhone reach *My Goals* from a nutrient row? | Not in this version. The rows stay plain there, as every nutrient row is. The Mac and iPad inspector has *Change Goal*, once a goal is set. | Coordinator, proposed by the planner (for the user to review) |
-| Do the goals need Mac menu commands? | No new ones. Like *Daily Goal* and *Weight Goal*, they are set in the Settings window (⌘,), and undone with *Edit* > *Undo*. | Coordinator, proposed by the planner (for the user to review) |
+| How does the user stop using a goal? An empty *Daily Goal* field saves nothing, so emptying the field can't mean "no goal". | *Clear Protein Goal* and *Clear Sodium Limit* buttons, each inside its goal's row and shown only while that goal is set. They apply from today, can be undone, and offer the Undo banner on iPhone and iPad. Emptying a field saves nothing, as for *Daily Goal*. | Coordinator (for the user to review) |
+| Where does the section go in *My Goals*? | After *Profile*, before the history. *Weight Goal* and *Profile* feed the *Daily Goal*, so those stay together. | Coordinator (for the user to review) |
+| Where does their history show? | In a second list, *Protein and Sodium History*, under *Goal History*. Mixing them would need a label on every calorie row. | Coordinator (for the user to review) |
+| A goal is set, foods are logged, but none lists the nutrient. Today has no row for it. | The row shows anyway, with "Not listed". A sodium limit must not vanish on the days it can't be checked. | Coordinator (for the user to review) |
+| Nothing is logged yet. | *Nutrients* still says "Nothing logged today.", with no goal rows. | Coordinator (for the user to review) |
+| The Trends inspector draws a chosen day with the same *Nutrients* section. Does it show the goal? | Yes, the goal that day had. It is the same shared view, it already shows that day's *Daily Goal*, and it is the only place a past day's goal can be seen. No goal line is added to a chart. | Coordinator (for the user to review) |
+| Is a sodium total exactly at the limit over it? | No. Amounts compare as they are shown, to one decimal, so a row that reads "2,300 mg of 2,300 mg" is never "over", and "120 g of 120 g" is always reached. | Coordinator (for the user to review) |
+| Does an unsettled total look different apart from its words? | Yes. Its bar is grey instead of tinted, so a sodium bar that is partly full doesn't look like good news. | Coordinator (for the user to review) |
+| Is over the limit a warning? | No. The row states it with a symbol and words in the usual tint, as *Calories Over* stays neutral. | Coordinator (for the user to review) |
+| Can a person on iPhone reach *My Goals* from a nutrient row? | Not in this version. The rows stay plain there, as every nutrient row is. The Mac and iPad inspector has *Change Goal*, once a goal is set. | Coordinator (for the user to review) |
+| Do the goals need Mac menu commands? | No new ones. Like *Daily Goal* and *Weight Goal*, they are set in the Settings window (⌘,), and undone with *Edit* > *Undo*. | Coordinator (for the user to review) |
 
 ## Executive Summary
 
@@ -327,3 +327,50 @@ One pull request, titled `feat(goals): set a daily protein goal and sodium limit
 
 - 2026-12-29: Created from the coordinator's work order.
 - 2026-12-29 (refinement, checked against the code): Put each clear button inside its goal's row, because inserting a row above a focused field is a known fault. Corrected the older-app risk (the first-launch check skips unknown record types) and which callers load `DaySummary`. Defined the rounded difference and a goal of zero. Named the restore and Fresh Start texts. Recorded three more decisions in the clarifications.
+- 2026-12-29: The coordinator confirmed every clarification and the model. Generated the tasks.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: HealthCore rules] --> 002[Task 2: SchemaV18 and helper]
+    002 --> 003[Task 3: Backup version 4]
+    002 --> 004[Task 4: My Goals]
+    002 --> 005[Task 5: Today and inspector]
+    003 --> 006[Task 6: UI tests]
+    004 --> 006
+    005 --> 006
+    003 --> 007[Task 7: Docs]
+    004 --> 007
+    005 --> 007
+```
+
+No circular dependencies.
+
+### Phase 1: Rules
+**Parallel Tasks:**
+- Task 1: Add the nutrient goal rules and wording to HealthCore
+
+### Phase 2: Schema
+**Parallel Tasks:**
+- Task 2: Add NutrientGoal in SchemaV18 with its write helper, undo and SetupHold (depends on: 1)
+
+### Phase 3: Backup and screens
+**Parallel Tasks:**
+- Task 3: Back up and restore nutrient goals in format version 4 (depends on: 2)
+- Task 4: Add Protein and Sodium to My Goals, with history (depends on: 2)
+- Task 5: Show the goals on Today's Nutrients and in its inspector (depends on: 2)
+
+### Phase 4: UI tests and docs
+**Parallel Tasks:**
+- Task 6: Extend the Today, inspector and Settings UI tests (depends on: 3, 4, 5)
+- Task 7: Document protein and sodium goals (depends on: 3, 4, 5)
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 7
