@@ -27,8 +27,8 @@
 #                 fails.
 #   ios [--evidence] [--changed] [ARGS]
 #                 the same on an iPhone simulator
-#   ipad [ARGS]   the same on an iPad simulator, with CI's full iPad list
-#                 unless ARGS has -only-testing: (no --changed)
+#   ipad [ARGS]   the same on the iPad simulator CI picks, with CI's full
+#                 iPad list unless ARGS has -only-testing: (no --changed)
 #   all           packages, macos and ios, reporting every failure
 #   sh CMD...     any command, from the checkout's root
 #
@@ -340,18 +340,22 @@ clean_derived_data() {
   done
 }
 
-# The presets use only these two devices. Others (made by Xcode or an
-# earlier preset) keep gigabytes of app data: erase the shut-down ones
-# holding more than 500 MB. The two in use keep their data, which saves a
-# cold boot and app install on the next job.
+# The presets use only two devices: iPhone 17 and the iPad pick_simulator
+# picks. Others (made by Xcode or an earlier preset) keep gigabytes of app
+# data: erase the shut-down ones holding more than 500 MB. The two in use
+# keep their data, which saves a cold boot and app install on the next job.
 clean_simulators() {
-  local device name size
+  local device name size ipad
+  ipad=$(pick_simulator iPad)
+  # Without an answer, erase nothing rather than the iPad in use.
+  [ -n "$ipad" ] || return 0
   for device in "$HOME"/Library/Developer/CoreSimulator/Devices/*/; do
     device="${device%/}"
     [ -f "$device/device.plist" ] || continue
+    [ "$(basename "$device")" != "$ipad" ] || continue
     name=$(/usr/libexec/PlistBuddy -c 'Print :name' "$device/device.plist" 2>/dev/null) || continue
     case "$name" in
-      "iPhone 17"|"iPad Pro 13-inch (M5)") continue ;;
+      "iPhone 17") continue ;;
     esac
     size=$(du -sm "$device" 2>/dev/null | cut -f1)
     [ "${size:-0}" -gt 500 ] || continue
@@ -581,10 +585,12 @@ pick_simulator() {
     | .udid // empty'
 }
 
-# $1 is the device CI uses, by exact name; $2 the kind to fall back to.
-# CI's first-match rule alone isn't enough here: the guest lists iPad mini
-# first, whose narrower toolbar hides buttons the iPad tests press, while
-# CI's runner gets iPad Pro 13-inch. clean_simulators keeps these two.
+# simulator PREFERRED KIND PLATFORM [ARGS]: PREFERRED is a device's exact
+# name, or empty to take KIND's first device, as CI does. The iPad must be
+# the one CI picks (an iPad mini in December 2026): its toolbar is narrower
+# than an iPad Pro's and moves buttons into the More menu, so a run on an
+# iPad Pro passed tests that failed in CI (#449). clean_simulators keeps the
+# devices used here.
 simulator() {
   local preferred="$1" device="$2" platform="$3" udid which=none changed="" n argument app_id
   shift 3
@@ -600,7 +606,8 @@ simulator() {
     esac
     n=$((n - 1))
   done
-  udid=$(pick_simulator --exact "$preferred")
+  udid=""
+  [ -z "$preferred" ] || udid=$(pick_simulator --exact "$preferred")
   [ -n "$udid" ] || udid=$(pick_simulator "$device")
   [ -n "$udid" ] || { echo "No available $device simulator" >&2; return 1; }
   echo "Simulator: $(xcrun simctl list devices | grep -F "$udid" | sed -E 's/^ +//')"
@@ -657,7 +664,7 @@ run_job() {
     build) build || status=$? ;;
     macos) macos "$@" || status=$? ;;
     ios) simulator "iPhone 17" iPhone ios "$@" || status=$? ;;
-    ipad) simulator "iPad Pro 13-inch (M5)" iPad ipad "$@" || status=$? ;;
+    ipad) simulator "" iPad ipad "$@" || status=$? ;;
     all)
       packages || status=1
       macos || status=1
