@@ -47,8 +47,8 @@ final class TodayTests: XCTestCase {
         attachScreenshot(named: "01 Today under the goal with activity", app: app)
         // The yogurt doesn't list sodium, so the total is "at least", and
         // never "under limit".
-        expectNutrientRow("sodium", "At least 1,110 milligrams of 2,300 milligrams. May be higher: some foods don’t list it.", in: app)
-        expectNutrientRow("protein", "51 grams of 120 grams. 69 grams under goal.", in: app)
+        expectNutrientRow("sodium", "Sodium. At least 1,110 milligrams of 2,300 milligrams. May be higher: some foods don’t list it.", in: app)
+        expectNutrientRow("protein", "Protein. 51 grams of 120 grams. 69 grams under goal.", in: app)
         attachScreenshot(named: "01b Today's log and nutrients", app: app)
 
         // 400 − 616: 216 over, shown as a positive amount.
@@ -64,8 +64,8 @@ final class TodayTests: XCTestCase {
         )
         XCTAssertTrue(app.staticTexts["No activity data"].firstMatch.waitToExist(timeout: 10), "No activity data missing")
         attachScreenshot(named: "02 Today over the goal with no activity", app: app)
-        expectNutrientRow("sodium", "At least 1,110 milligrams of 1,000 milligrams. At least 110 milligrams over limit.", in: app)
-        expectNutrientRow("protein", "51 grams of 50 grams. Goal reached.", in: app)
+        expectNutrientRow("sodium", "Sodium. At least 1,110 milligrams of 1,000 milligrams. At least 110 milligrams over limit.", in: app)
+        expectNutrientRow("protein", "Protein. 51 grams of 50 grams. Goal reached.", in: app)
         attachScreenshot(named: "02b Protein goal reached and sodium limit passed", app: app)
 
         // Nothing at all: "No goal" instead of Remaining, Set a Goal on the
@@ -236,8 +236,8 @@ final class TodayTests: XCTestCase {
         closeSettings(in: app)
 
         // Closing Settings saved the limit.
-        expectNutrientRow("sodium", "At least 1,110 milligrams of 2,300 milligrams. May be higher: some foods don’t list it.", in: app)
-        expectNutrientRow("protein", "51 grams of 120 grams. 69 grams under goal.", in: app)
+        expectNutrientRow("sodium", "Sodium. At least 1,110 milligrams of 2,300 milligrams. May be higher: some foods don’t list it.", in: app)
+        expectNutrientRow("protein", "Protein. 51 grams of 120 grams. 69 grams under goal.", in: app)
         attachScreenshot(named: "13 Today with protein and sodium goals", app: app)
 
         openSettings("myGoals", in: app)
@@ -530,14 +530,14 @@ final class TodayTests: XCTestCase {
     }
 
     /// Waits for Today's row for the nutrient to read `text`, its
-    /// accessibility value.
+    /// accessibility label.
     @MainActor
     private func expectNutrientRow(_ nutrient: String, _ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         scrollNearNutrients(in: app)
         let row = onScreen("today-nutrient-\(nutrient)", in: app)
         XCTAssertTrue(
-            row.wait(for: \.stringValue, toEqual: text, timeout: 10),
-            "Today's \(nutrient) row reads \(row.stringValue ?? "nothing"), not \(text)",
+            row.wait(for: \.label, toEqual: text, timeout: 10),
+            "Today's \(nutrient) row reads \(row.label), not \(text)",
             file: file, line: line
         )
     }

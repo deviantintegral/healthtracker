@@ -73,7 +73,17 @@ final class TodayInspectorTests: XCTestCase {
         _ = element("inspector-amount", in: app)
         attachScreenshot(named: "06 A food on Today", app: app)
 
-        // Sodium has a limit: the goal, where the total stands, then the
+        // Protein: every food lists it, so no "Not listed by". It has no
+        // goal, so no goal section either.
+        pressOnScreen("today-nutrient-protein", in: app)
+        XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "The inspector doesn't show Protein")
+        _ = element("inspector-contribution-\(yogurt)", in: app)
+        _ = element("inspector-contribution-\(bowl)", in: app)
+        XCTAssertFalse(exists("inspector-not-listed", in: app), "Protein is listed by every food")
+        XCTAssertFalse(exists("inspector-nutrient-goal", in: app), "Protein shows a goal with none set")
+        attachScreenshot(named: "07 Protein", app: app)
+
+        // Sodium, a few rows up, has a limit: the goal, where the total stands, then the
         // foods. Only the bowl lists it, so nothing says "under limit".
         pressOnScreen("today-nutrient-sodium", in: app)
         XCTAssertTrue(shows("Sodium", in: "inspector-title", app: app), "The inspector doesn't show Sodium")
@@ -85,19 +95,10 @@ final class TodayInspectorTests: XCTestCase {
         _ = element("inspector-nutrient-goal-since", in: app)
         _ = element("inspector-set-nutrient-goal", in: app)
         _ = element("inspector-contribution-\(bowl)", in: app)
-        let notListedSodium = element("inspector-not-listed", in: app)
-        XCTAssertTrue(notListedSodium.wait(for: \.[showing: yogurt], toEqual: true, timeout: 10), "Not listed by doesn't name the yogurt")
-        attachScreenshot(named: "06b Sodium with its limit", app: app)
-
-        // Protein: every food lists it, so no "Not listed by". It has no
-        // goal, so no goal section either.
-        pressOnScreen("today-nutrient-protein", in: app)
-        XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "The inspector doesn't show Protein")
-        _ = element("inspector-contribution-\(yogurt)", in: app)
-        _ = element("inspector-contribution-\(bowl)", in: app)
-        XCTAssertFalse(exists("inspector-not-listed", in: app), "Protein is listed by every food")
-        XCTAssertFalse(exists("inspector-nutrient-goal", in: app), "Protein shows a goal with none set")
-        attachScreenshot(named: "07 Protein", app: app)
+        // The apple and oats don't list it either, so any row may name the
+        // yogurt.
+        expectText(yogurt, in: "inspector-not-listed", app: app)
+        attachScreenshot(named: "07b Sodium with its limit", app: app)
 
         // Fibre: the yogurt doesn't list it.
         pressOnScreen("today-nutrient-dietaryFiber", in: app)
@@ -123,14 +124,16 @@ final class TodayInspectorTests: XCTestCase {
 
         app.terminate()
         app = launchToday(goal: 2000, active: 350, sodiumLimit: 2300)
-        pressOnScreen("today-nutrient-sodium", in: app)
-        XCTAssertTrue(shows("Sodium", in: "inspector-title", app: app), "The inspector doesn't show Sodium")
-        setAppearance("dark", in: app)
-        attachScreenshot(named: "10 Sodium with its limit in dark mode", app: app)
-
+        // Protein first: it is the lowest of the three, so the others are
+        // then on the screen too.
         pressOnScreen("today-nutrient-protein", in: app)
         XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "The inspector doesn't show Protein")
-        attachScreenshot(named: "10b Protein in dark mode", app: app)
+        setAppearance("dark", in: app)
+        attachScreenshot(named: "10 Protein in dark mode", app: app)
+
+        pressOnScreen("today-nutrient-sodium", in: app)
+        XCTAssertTrue(shows("Sodium", in: "inspector-title", app: app), "The inspector doesn't show Sodium")
+        attachScreenshot(named: "10b Sodium with its limit in dark mode", app: app)
 
         pressOnScreen("today-nutrient-dietaryFiber", in: app)
         _ = element("inspector-not-listed", in: app)

@@ -62,8 +62,11 @@ private struct NutrientGoalRow: View {
             }
             if savedAmount != nil {
                 Button(NutrientGoalText.clearAction(nutrient), role: .destructive, action: clear)
-                    // So a tap on the row presses nothing.
+                    #if os(iOS)
+                    // So a tap on the row presses nothing. On the Mac this
+                    // style looks like a caption, and rows aren't pressed.
                     .buttonStyle(.borderless)
+                    #endif
                     .accessibilityIdentifier("nutrientGoal.clear.\(nutrient.rawValue)")
             }
         }

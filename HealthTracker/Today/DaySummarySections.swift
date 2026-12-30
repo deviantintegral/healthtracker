@@ -263,8 +263,8 @@ private struct NutrientProgressRow: View {
             NutrientGoalStateLine(progress: progress)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(progress.nutrient.name))
-        .accessibilityValue(Text(NutrientGoalText.spoken(progress)))
+        // All in the label: a Mac group element exposes no value.
+        .accessibilityLabel(Text(NutrientGoalText.spoken(progress)))
     }
 
     private var name: some View {

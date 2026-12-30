@@ -110,28 +110,28 @@ struct NutrientGoalProgressTests {
         expect(
             protein(84), .underGoal(36), share: 0.7,
             amount: "84 g of 120 g", line: "36 g under goal",
-            spoken: "84 grams of 120 grams. 36 grams under goal."
+            spoken: "Protein. 84 grams of 120 grams. 36 grams under goal."
         )
         expect(
             protein(126), .goalReached, share: 1,
             amount: "126 g of 120 g", line: "Goal Reached",
-            spoken: "126 grams of 120 grams. Goal reached."
+            spoken: "Protein. 126 grams of 120 grams. Goal reached."
         )
         // Already reached, whatever the unlisted foods hold.
         expect(
             protein(126, incomplete: true), .goalReached, share: 1,
             amount: "≥ 126 g of 120 g", line: "Goal Reached",
-            spoken: "At least 126 grams of 120 grams. Goal reached."
+            spoken: "Protein. At least 126 grams of 120 grams. Goal reached."
         )
         expect(
             protein(84, incomplete: true), .unsettled, share: 0.7,
             amount: "≥ 84 g of 120 g", line: "May be higher: some foods don’t list it",
-            spoken: "At least 84 grams of 120 grams. May be higher: some foods don’t list it."
+            spoken: "Protein. At least 84 grams of 120 grams. May be higher: some foods don’t list it."
         )
         expect(
             protein(nil, incomplete: true), .notListed, share: nil,
             amount: "Not listed", line: "Goal 120 g. None of the foods list it",
-            spoken: "Not listed. Goal 120 grams. None of the foods list it."
+            spoken: "Protein. Not listed. Goal 120 grams. None of the foods list it."
         )
     }
 
@@ -139,27 +139,27 @@ struct NutrientGoalProgressTests {
         expect(
             sodium(1_800), .underLimit(500), share: 1_800.0 / 2_300,
             amount: "1,800 mg of 2,300 mg", line: "500 mg under limit",
-            spoken: "1,800 milligrams of 2,300 milligrams. 500 milligrams under limit."
+            spoken: "Sodium. 1,800 milligrams of 2,300 milligrams. 500 milligrams under limit."
         )
         expect(
             sodium(2_300), .atLimit, share: 1,
             amount: "2,300 mg of 2,300 mg", line: "At limit",
-            spoken: "2,300 milligrams of 2,300 milligrams. At limit."
+            spoken: "Sodium. 2,300 milligrams of 2,300 milligrams. At limit."
         )
         expect(
             sodium(2_600), .overLimit(300, atLeast: false), share: 1,
             amount: "2,600 mg of 2,300 mg", line: "300 mg over limit",
-            spoken: "2,600 milligrams of 2,300 milligrams. 300 milligrams over limit."
+            spoken: "Sodium. 2,600 milligrams of 2,300 milligrams. 300 milligrams over limit."
         )
         expect(
             sodium(2_600, incomplete: true), .overLimit(300, atLeast: true), share: 1,
             amount: "≥ 2,600 mg of 2,300 mg", line: "At least 300 mg over limit",
-            spoken: "At least 2,600 milligrams of 2,300 milligrams. At least 300 milligrams over limit."
+            spoken: "Sodium. At least 2,600 milligrams of 2,300 milligrams. At least 300 milligrams over limit."
         )
         expect(
             sodium(nil), .notListed, share: nil,
             amount: "Not listed", line: "Limit 2,300 mg. None of the foods list it",
-            spoken: "Not listed. Limit 2,300 milligrams. None of the foods list it."
+            spoken: "Sodium. Not listed. Limit 2,300 milligrams. None of the foods list it."
         )
     }
 
@@ -195,7 +195,7 @@ struct NutrientGoalProgressTests {
         #expect(Nutrient.sodium.format(2_300.5, locale: french) == "2\u{a0}300,5 mg")
         #expect(NutrientGoalText.amount(sodium(1_800.5), locale: french) == "1\u{a0}800,5 mg of 2\u{a0}300 mg")
         #expect(NutrientGoalText.spoken(protein(1, goal: 2), locale: canadian)
-            == "1 gram of 2 grams. 1 gram under goal.")
+            == "Protein. 1 gram of 2 grams. 1 gram under goal.")
     }
 
     @Test func namesAndActionsFollowTheKind() {

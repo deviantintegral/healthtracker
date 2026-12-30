@@ -36,8 +36,9 @@ public enum NutrientGoalText {
         line(progress) { shown($0, progress.nutrient, locale: locale) }
     }
 
-    /// The amount and state as a voice reads them well, without the
-    /// nutrient's name: that's the row's label.
+    /// The whole row as a voice reads it well: "Protein. 84 grams of 120
+    /// grams. 36 grams under goal." One string, for the accessibility label:
+    /// a Mac group element exposes no value.
     public static func spoken(_ progress: NutrientGoalProgress, locale: Locale = .current) -> String {
         let value = { spokenAmount($0, progress.nutrient, locale: locale) }
         let amount: String
@@ -50,7 +51,7 @@ public enum NutrientGoalText {
         var state = line(progress, value: value)
         // A sentence here, not a title.
         if progress.state == .goalReached { state = "Goal reached" }
-        return "\(amount). \(state)."
+        return "\(progress.nutrient.name). \(amount). \(state)."
     }
 
     private static func line(_ progress: NutrientGoalProgress, value: (Double) -> String) -> String {
