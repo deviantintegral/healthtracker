@@ -93,6 +93,9 @@ Things to know about a Personal Team:
 - Builds expire after 7 days and must be reinstalled.
 - If Xcode reports that the bundle ID is unavailable, change it in `project.yml`.
 - Regenerating the project resets the signing settings.
+- The app and its widget share an App Group, so select the `HealthTrackerWidgets` target too and set the same team. An App Group belongs to one team: set a group of your own as `HEALTHTRACKER_APP_GROUP` in `Config/Local.xcconfig` (copy `Config/Local.xcconfig.example`) and run `xcodegen generate`. Signing it with a free Personal Team is **unverified**.
+
+An unsigned Mac build, which is what the default build makes, leaves the App Group alone, so its widget has no figures. Otherwise macOS would ask at each launch whether the app may read another app's data. Set a team to see the widget work on a Mac.
 
 ### Put the watch app on a watch
 
@@ -108,6 +111,8 @@ Installing on a real watch from Xcode is **unverified**, and so is whether a fre
 project.yml                 XcodeGen spec: the source of truth for the Xcode project
 Config/                     Build settings, and the switches for iCloud sync and Private Cloud Compute
 HealthTracker/              The iPhone, iPad and Mac app (SwiftUI)
+HealthTrackerWidgets/       The Calories widget for iPhone, iPad and Mac
+HealthTrackerWidgetsShared/ The file the app and its widget share
 HealthTrackerWatch/         The Apple Watch app
 HealthTrackerWatchWidgets/  The watch complications
 HealthTrackerWatchShared/   Code the watch app and its complications share

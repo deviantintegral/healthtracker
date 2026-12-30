@@ -17,6 +17,7 @@ Start with the tour, then go to whatever you want to do.
 | [Calories and goals](guide/goals.md) | Understand *Calories Remaining*, and set a daily goal and a weight goal |
 | [Weight and Trends](guide/weight-and-trends.md) | Log your weight and read the charts |
 | [Connect Apple Health](guide/apple-health.md) | Sync activity, weight and food with Apple Health |
+| [Widgets](guide/widgets.md) | See today's calories on the Home Screen, Lock Screen or Mac desktop |
 | [Use the Apple Watch app](guide/apple-watch.md) | See your day and log from your wrist |
 | [Siri and Shortcuts](guide/siri.md) | Log and ask by voice |
 | [Reminders](guide/reminders.md) | Get a daily nudge to log a meal or your weight |

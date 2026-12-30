@@ -70,7 +70,7 @@ What the map sends where:
 
 - **Every gate test:** only `HealthTrackerUITests/UITestSupport.swift`, and the `ui-evidence` label.
 - **The core set:** HealthStore, the app shell, `Shared`, `Sections`, `Inspector`, `Settings`, `Today`, `project.yml`, `Config/`, the workflows, and any path the map doesn't list.
-- **`SmokeTests` only:** docs, HealthCore, the unit tests, the watch app, the map files and `scripts/check-ui-test-map.sh`.
+- **`SmokeTests` only:** docs, HealthCore, the unit tests, the watch app, the widget, the map files and `scripts/check-ui-test-map.sh`.
 
 Because an unlisted path reaches the core set, a new test class needs no map entry. A new feature folder does need one, or every change in it runs the core set.
 

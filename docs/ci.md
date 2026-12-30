@@ -19,6 +19,8 @@ The workflow is `.github/workflows/ci.yml`. It uses no secrets and no signing id
 
 The `changes` job decides what a run needs. The `linux` job and the Apple jobs are skipped when a change touches only docs (any `.md` file), plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`), the licence files, release and Renovate config, or the `pr-title.yml`, `release-please.yml`, `testflight.yml` and `cloudkit-schema.yml` workflows. The required check still passes.
 
+It also tests the scripts CI and the TestFlight workflow rely on: the UI test map, the launch budgets, and the check of the provisioning profiles, which runs against invented ones because no pull request can read the real ones.
+
 - A pull request is judged over its whole diff.
 - A push to `main` is compared with the newest passing `main` run, and runs every job if that comparison isn't available.
 - A ready pull request also skips the Apple jobs for a commit that changes only such paths, when its newest green run (one whose macOS job ran) is an ancestor of the head. Any doubt runs the jobs.
@@ -40,7 +42,7 @@ The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Eac
 
 The iPhone build also compiles the embedded Apple Watch app for the watchOS Simulator SDK, so a watch compile error or warning fails CI. No job runs the watch app, and no watchOS simulator runtime is needed.
 
-After each build, `.github/scripts/check-app-bundles.sh` fails the job if the watch app carries a bundled data file, or if the iPhone or Mac app lacks its reference food and barcode files.
+After each build, `.github/scripts/check-app-bundles.sh` fails the job if the watch app or the widget extension carries a bundled data file, if the widget extension is missing or links SwiftData, or if the iPhone or Mac app lacks its reference food and barcode files.
 
 ### The required check
 

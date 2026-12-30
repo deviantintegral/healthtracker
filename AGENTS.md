@@ -9,8 +9,8 @@ Rules for coding agents working in this repository. People are welcome to read t
 HealthTracker is a SwiftUI app for iPhone, iPad and Mac, with an Apple Watch companion. Its logic lives in a Foundation-only Swift package, so it builds and tests on Linux.
 
 - Deployment targets: iOS 27.0 and macOS 27.0, and watchOS 26.0 for the Apple Watch app.
-- Release bundle IDs: `ca.furrypaws.healthtracker.app`, `ca.furrypaws.healthtracker.app.watchkitapp` for the watch app, and `ca.furrypaws.healthtracker.app.watchkitapp.widgets` for its complications.
-- Debug builds are named HealthTracker Dev and use `ca.furrypaws.healthtracker.app.dev` (and `….app.dev.watchkitapp`, `….app.dev.watchkitapp.widgets`) with the App Group `group.ca.furrypaws.healthtracker.app.dev.watch`, so they install next to TestFlight builds.
+- Release bundle IDs: `ca.furrypaws.healthtracker.app`, `ca.furrypaws.healthtracker.app.watchkitapp` for the watch app, `ca.furrypaws.healthtracker.app.watchkitapp.widgets` for its complications, and `ca.furrypaws.healthtracker.app.widgets` for the iPhone, iPad and Mac widget.
+- Debug builds are named HealthTracker Dev and use `ca.furrypaws.healthtracker.app.dev` (and `….app.dev.watchkitapp`, `….app.dev.watchkitapp.widgets`, `….app.dev.widgets`) with the App Groups `group.ca.furrypaws.healthtracker.app.dev.watch` and `….app.dev.widgets`, so they install next to TestFlight builds.
 
 ## Where to look
 
@@ -42,7 +42,7 @@ These hold everywhere. The sections below give the detail for each area.
 - Nutrition maths (scaling, daily totals, remaining calories, unit conversion) lives in HealthCore. Daily totals are computed, never stored.
 - Chart and trend aggregation (ranges, weekly buckets, averages, the weight trend's smoothing) lives in HealthCore's `TrendReport`. Trends views only draw it.
 - The bundled data files and the only code that loads them (`ReferenceCatalogue.bundled`, `BarcodeCatalogue.bundled`) live in HealthCore's `HealthCoreReferenceData` target and product. Only the iOS and macOS app and HealthStore link it. HealthCore itself has no resources.
-- The Apple Watch app links `HealthCore` only, never HealthStore or `HealthCoreReferenceData`, so it carries no data files. CI's `.github/scripts/check-app-bundles.sh` checks the built apps.
+- The Apple Watch app and the widget extension link `HealthCore` only, never HealthStore or `HealthCoreReferenceData`, so they carry no data files. CI's `.github/scripts/check-app-bundles.sh` checks the built apps.
 
 ## Schema and storage
 
@@ -250,6 +250,17 @@ See [`docs/guide/apple-watch.md`](docs/guide/apple-watch.md).
 - The App Group ID comes from `HEALTHTRACKER_WATCH_APP_GROUP` (`Config/HealthTrackerWatch.xcconfig`, overridable in `Config/Local.xcconfig`). Never hard-code it.
 - CI builds the watch app as part of the iPhone build and runs no watch simulator. Don't add a watch CI job or watch UI tests without asking.
 
+## Widgets
+
+See [`docs/guide/widgets.md`](docs/guide/widgets.md).
+
+- `HealthTrackerWidgets/` is the *Calories* widget for iPhone, iPad and Mac. It only draws and never writes. What it shows, when it changes and when the app reloads it live in HealthCore's `Widgets/` (`WidgetSnapshot`, `WidgetCalories`, `WidgetTimeline`), with the figures from `WatchComplication`, so the watch face agrees.
+- Only the app's `WidgetUpdater` writes the App Group file (`WidgetSnapshotFile`), from HealthStore's `WidgetSnapshotStore`.
+- **A day's figures are never shown on another day.** After midnight the widget waits for the app.
+- **Figures stay hidden on a locked device.** Mark every figure `privacySensitive`, keep the extension's Data Protection entitlement, and never put invented figures in the placeholder.
+- The App Group ID comes from `HEALTHTRACKER_APP_GROUP` (`Config/AppGroup.xcconfig`). Never hard-code it. An unsigned Mac build must not touch the group, or macOS asks the user about it.
+- The widget's link is a system entry point, so it has no menu command. This is a recorded exception: View > Today (⌘1) does the same.
+
 ## UI
 
 - **UI text** (labels, messages, menu items, VoiceOver, Siri, permission prompts): follow [`docs/ui-text.md`](docs/ui-text.md), its rules and its glossary.
@@ -273,7 +284,7 @@ Recorded exceptions:
 - Settings > Backup & Restore > iCloud Sync > Copy Details has no menu command or shortcut, because it's a troubleshooting button that shows only while sync has a problem.
 - `-initialize-cloudkit-schema` (Debug builds with iCloud only) is a launch argument with no menu command or shortcut, because it's a developer tool that has Core Data create its own CloudKit Development schema, to check the generated schema file against.
 - A restaurant's Open Link row has no menu command or shortcut, because it's a link in the screen's content that opens the menu's source in the browser, reachable with Full Keyboard Access.
-- The exceptions recorded in other sections: File > Share Recipe…, the restore and Fresh Start commands, and Siri and Shortcuts.
+- The exceptions recorded in other sections: File > Share Recipe…, the restore and Fresh Start commands, Siri and Shortcuts, and the widget.
 
 ## Build and project
 

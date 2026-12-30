@@ -14,11 +14,12 @@ The rules that follow from this design, such as which helper a write must go thr
 | `Packages/HealthIntents` | Siri, Shortcuts and Spotlight. | App Intents, Core Spotlight. No UI frameworks, no HealthKit. |
 | `Packages/LabelScanning` | Reading a nutrition label from photos, and suggesting what a restaurant menu's unrecognised column holds. | Vision, Foundation Models. No UI frameworks, no network. |
 | `HealthTracker/` | The app: SwiftUI views that draw what the packages compute. `RestaurantImport/` also loads a restaurant's page (WebKit) or PDF (PDFKit) for HealthCore to read. | SwiftUI, and AppKit or UIKit only through representables. |
+| `HealthTrackerWidgets/` | The *Calories* widget for iPhone, iPad and Mac. It keeps no store: the app writes the day's figures to an App Group file, which it reads. It links HealthCore only. | SwiftUI, WidgetKit. |
 | `HealthTrackerWatch/` | The watch app. It keeps no store, only the latest snapshot in an App Group file, and links HealthCore only. | SwiftUI, WatchConnectivity. |
 
 The split has one purpose: a rule should be testable without a simulator. If you find yourself writing an `if` in a view that decides what the user's data means, it belongs in HealthCore.
 
-HealthCore has a second product, `HealthCoreReferenceData`, which holds the bundled food and barcode files and the only code that loads them. The iPhone and Mac app and HealthStore link it. The watch app doesn't, so it carries none of those files.
+HealthCore has a second product, `HealthCoreReferenceData`, which holds the bundled food and barcode files and the only code that loads them. The iPhone and Mac app and HealthStore link it. The watch app and the widget don't, so they carry none of those files.
 
 ## Storage
 

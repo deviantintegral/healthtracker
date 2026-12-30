@@ -15,6 +15,7 @@ Your data stays on your devices, and in your own iCloud account if sync is on. T
 - **Import a restaurant's menu.** Give the app a restaurant's nutrition PDF or link, then search its foods and log them. [Restaurant menus](docs/guide/restaurant-menus.md)
 - **Set goals.** Set a daily calorie goal, or a goal weight and let the app suggest one. [Calories and goals](docs/guide/goals.md)
 - **See trends.** Chart your weight, calories and macros. [Weight and Trends](docs/guide/weight-and-trends.md)
+- **Glance at a widget.** See today's calories on your Home Screen, Lock Screen or Mac desktop. [Widgets](docs/guide/widgets.md)
 - **Work with Apple Health, Siri and Apple Watch.** [Apple Health](docs/guide/apple-health.md), [Siri and Shortcuts](docs/guide/siri.md), [Apple Watch](docs/guide/apple-watch.md)
 - **Keep your data yours.** Back up everything to one file in an open, documented format. [Back up and restore](docs/guide/backup.md)
 
