@@ -116,11 +116,12 @@ jobs:
       simulators: ${{ steps.simulators.outputs.simulators }}
     steps:
       # For the selection script, and to tell a deleted test file from a
-      # changed one.
+      # changed one. `Config` is for the profile check's test.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
             .github/scripts
+            Config
             scripts/check-ui-test-map.sh
             HealthTrackerUITests
 
@@ -136,6 +137,11 @@ jobs:
       # The budget script's own fixture test (it reads only committed excerpts).
       - name: Test the UI test budget script
         run: bash .github/scripts/test-ui-test-budget.sh
+
+      # The TestFlight workflow never runs on a pull request, so its profile
+      # check is tested here, against invented profiles.
+      - name: Test the provisioning profile check
+        run: python3 -I .github/scripts/test-check-profiles.py
 
       - name: Check changed files
         id: filter
