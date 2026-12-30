@@ -275,10 +275,13 @@ project.yml core
 Config/ core
 HealthTrackerUITests/UITestSupport.swift all
 HealthTrackerTests/ smoke
+HealthTrackerWidgets/ smoke
+HealthTrackerWidgetsShared/ smoke
 HealthTrackerWatch/ smoke
 HealthTrackerWatchWidgets/ smoke
 HealthTrackerWatchShared/ smoke
 HealthTracker/Watch/ $log $foods
+HealthTracker/Widgets/ smoke
 Packages/HealthCore/ smoke
 Packages/HealthStore/ core
 Packages/LabelScanning/ $scan

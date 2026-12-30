@@ -1,3 +1,4 @@
+import HealthCore
 import HealthStore
 import SwiftData
 import SwiftUI
@@ -236,8 +237,13 @@ struct RootView: View {
     }
 
     /// Routes a file opened from outside the app to what handles it here.
-    /// Other URLs are ignored.
+    /// The widget's link opens Today, unless a form is open: it stays, as for
+    /// menu commands (issue #436). Other URLs are ignored.
     private func route(_ url: URL) {
+        if WidgetLink.opensToday(url) {
+            if !showsForm { selection = .today }
+            return
+        }
         switch OpenedFile(url: url) {
         case .backup(let url): openedBackup = url
         case .recipe(let url):

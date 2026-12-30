@@ -35,7 +35,7 @@ cd "$root"
 # The files to scan, NUL-separated.
 files() {
   local dir
-  for dir in HealthTracker HealthTrackerWatch HealthTrackerWatchWidgets HealthTrackerWatchShared; do
+  for dir in HealthTracker HealthTrackerWidgets HealthTrackerWidgetsShared HealthTrackerWatch HealthTrackerWatchWidgets HealthTrackerWatchShared; do
     [ -d "$dir" ] && find "$dir" -name '*.swift' -print0
   done
   find Packages -path '*/Sources/*' -name '*.swift' \
@@ -43,7 +43,7 @@ files() {
     -not -path 'Packages/HealthCore/Sources/ReferenceFoodsGenerator/*' \
     -not -path 'Packages/HealthCore/Sources/ReferenceFoodSources/*' -print0
   local file
-  for file in HealthTracker/Info.plist HealthTrackerWatch/Info.plist HealthTrackerWatchWidgets/Info.plist project.yml; do
+  for file in HealthTracker/Info.plist HealthTrackerWidgets/Info.plist HealthTrackerWatch/Info.plist HealthTrackerWatchWidgets/Info.plist project.yml; do
     [ -f "$file" ] && printf '%s\0' "$file"
   done
   return 0

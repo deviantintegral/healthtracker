@@ -2,7 +2,7 @@
 
 This page sets up TestFlight for HealthTracker, in order. These are the manual steps in the Apple developer portal, App Store Connect, CloudKit Console and GitHub. You do most of them once for an Apple Developer account. Step 9 comes back whenever the schema changes, and the CloudKit management token in it is renewed each year.
 
-`.github/workflows/testflight.yml` does the rest. It builds, signs, checks and uploads the iPhone app, with the Apple Watch app and its complications, and the Mac app. It runs when release-please tags a release, or when you start it by hand on `main`, and each run waits for your approval. It is the only workflow that signs, and it never runs on a pull request.
+`.github/workflows/testflight.yml` does the rest. It builds, signs, checks and uploads the iPhone app, with its widget, the Apple Watch app and the watch's complications, and the Mac app with its widget. It runs when release-please tags a release, or when you start it by hand on `main`, and each run waits for your approval. It is the only workflow that signs, and it never runs on a pull request.
 
 The checks that need real devices are in [Test on real devices](device-testing.md#testflight), and [issue #378](https://github.com/deviantintegral/healthtracker/issues/378) tracks them.
 
@@ -11,7 +11,7 @@ The checks that need real devices are in [Test on real devices](device-testing.m
 Register every ID and group (step 2) before anything else. An ID that a free Personal Team has already used can be unavailable to the paid team, which is why the app's ID ends in `.app`.
 
 - If Apple refuses a bundle ID or the iCloud container, stop and contact Apple Developer Support.
-- If Apple refuses an App Group, set another in `Config/Local.xcconfig` (see `Config/Local.xcconfig.example`; use a `[config=Debug]` line for the Debug group). Then change the committed default in `Config/HealthTrackerWatch.xcconfig`, because uploads don't read `Local.xcconfig`.
+- If Apple refuses an App Group, set another in `Config/Local.xcconfig` (see `Config/Local.xcconfig.example`; use a `[config=Debug]` line for the Debug group). Then change the committed default, in `Config/AppGroup.xcconfig` for the widget's group or `Config/HealthTrackerWatch.xcconfig` for the watch's, because uploads don't read `Local.xcconfig`.
 
 ## 1. Find your team ID
 
@@ -22,19 +22,29 @@ Join the Apple Developer Program. Your team ID is under Membership details in th
 In the developer portal, under Certificates, Identifiers & Profiles > Identifiers:
 
 1. Register the iCloud container `iCloud.ca.furrypaws.healthtracker`.
-2. Register the two App Groups:
-   - Release: `group.ca.furrypaws.healthtracker.watch`
-   - Debug: `group.ca.furrypaws.healthtracker.app.dev.watch`
-3. Register six explicit App IDs and turn on their capabilities:
+2. Register the four App Groups:
+
+| App Group | Build | Shared by |
+| --- | --- | --- |
+| `group.ca.furrypaws.healthtracker.widgets` | Release | The app and its widget |
+| `group.ca.furrypaws.healthtracker.watch` | Release | The watch app and its complications |
+| `group.ca.furrypaws.healthtracker.app.dev.widgets` | Debug | The app and its widget |
+| `group.ca.furrypaws.healthtracker.app.dev.watch` | Debug | The watch app and its complications |
+
+3. Register eight explicit App IDs and turn on their capabilities:
 
 | App ID | Build | Capabilities |
 | --- | --- | --- |
-| `ca.furrypaws.healthtracker.app` | Release (iPhone and Mac) | iCloud with CloudKit and the container, Push Notifications, HealthKit |
-| `ca.furrypaws.healthtracker.app.watchkitapp` | Release | App Groups: the Release group |
-| `ca.furrypaws.healthtracker.app.watchkitapp.widgets` | Release | App Groups: the Release group |
-| `ca.furrypaws.healthtracker.app.dev` | Debug (iPhone and Mac) | iCloud with CloudKit and the container, Push Notifications, HealthKit |
-| `ca.furrypaws.healthtracker.app.dev.watchkitapp` | Debug | App Groups: the Debug group |
-| `ca.furrypaws.healthtracker.app.dev.watchkitapp.widgets` | Debug | App Groups: the Debug group |
+| `ca.furrypaws.healthtracker.app` | Release (iPhone and Mac) | iCloud with CloudKit and the container, Push Notifications, HealthKit, App Groups: the widgets group |
+| `ca.furrypaws.healthtracker.app.widgets` | Release (iPhone and Mac) | App Groups: the widgets group. Data Protection: complete |
+| `ca.furrypaws.healthtracker.app.watchkitapp` | Release | App Groups: the watch group |
+| `ca.furrypaws.healthtracker.app.watchkitapp.widgets` | Release | App Groups: the watch group |
+| `ca.furrypaws.healthtracker.app.dev` | Debug (iPhone and Mac) | iCloud with CloudKit and the container, Push Notifications, HealthKit, App Groups: the Debug widgets group |
+| `ca.furrypaws.healthtracker.app.dev.widgets` | Debug (iPhone and Mac) | App Groups: the Debug widgets group. Data Protection: complete |
+| `ca.furrypaws.healthtracker.app.dev.watchkitapp` | Debug | App Groups: the Debug watch group |
+| `ca.furrypaws.healthtracker.app.dev.watchkitapp.widgets` | Debug | App Groups: the Debug watch group |
+
+Data Protection is what hides the widget's figures while an iPhone or iPad is locked.
 
 ## 3. Create the app record
 
@@ -46,16 +56,18 @@ In the developer portal, under Certificates, Identifiers & Profiles > Identifier
 
 1. Create two certificates in the developer portal: **Apple Distribution** and **Mac Installer Distribution**. Each needs a certificate signing request from Keychain Access.
 2. Install both, then export each from Keychain Access, with its private key, as a `.p12` file with a password.
-3. Create four App Store provisioning profiles that use the Apple Distribution certificate, and download them:
+3. Create six App Store provisioning profiles that use the Apple Distribution certificate, and download them:
 
 | Profile type | App ID |
 | --- | --- |
 | App Store Connect (iOS) | `ca.furrypaws.healthtracker.app` |
+| App Store Connect (iOS) | `ca.furrypaws.healthtracker.app.widgets` |
 | App Store Connect (iOS) | `ca.furrypaws.healthtracker.app.watchkitapp` |
 | App Store Connect (iOS) | `ca.furrypaws.healthtracker.app.watchkitapp.widgets` |
 | Mac App Store | `ca.furrypaws.healthtracker.app` |
+| Mac App Store | `ca.furrypaws.healthtracker.app.widgets` |
 
-If you change an App ID's capabilities later, create its profile again.
+If you change an App ID's capabilities later, create its profiles again and replace their secrets.
 
 ## 5. Create an API key
 
@@ -81,14 +93,26 @@ Add these as secrets of the `testflight` environment only, never as repository s
 | `MAC_INSTALLER_CERTIFICATE_P12` | The Mac Installer Distribution `.p12`, base64 |
 | `MAC_INSTALLER_CERTIFICATE_PASSWORD` | Its password |
 | `PROFILE_IOS_APP` | The iPhone app's profile, base64 |
+| `PROFILE_IOS_WIDGETS` | The iPhone widget's profile, base64 |
 | `PROFILE_WATCH_APP` | The watch app's profile, base64 |
 | `PROFILE_WATCH_WIDGETS` | The watch complications' profile, base64 |
 | `PROFILE_MAC_APP` | The Mac app's profile, base64 |
+| `PROFILE_MAC_WIDGETS` | The Mac widget's profile, base64 |
 | `ASC_KEY_ID` | The API key's ID, as text |
 | `ASC_ISSUER_ID` | The issuer ID, as text |
 | `ASC_KEY_P8` | The `.p8` file, base64 |
 
-The workflow names any missing secret and stops before building.
+The workflow names any missing secret and stops before building. It also names any profile that is for another App ID, or that lacks an App Group or Data Protection.
+
+### If TestFlight was set up before the widget
+
+An account set up before the *Calories* widget existed needs these, all from the steps above. [Issue #458](https://github.com/deviantintegral/healthtracker/issues/458) has them as a checklist, with what to check on real devices.
+
+1. Register the two widgets App Groups (step 2).
+2. Turn on App Groups for `ca.furrypaws.healthtracker.app` and `ca.furrypaws.healthtracker.app.dev`, each with its own widgets group (step 2).
+3. Register `ca.furrypaws.healthtracker.app.widgets` and `ca.furrypaws.healthtracker.app.dev.widgets` (step 2).
+4. Create both profiles for `ca.furrypaws.healthtracker.app` again, and replace `PROFILE_IOS_APP` and `PROFILE_MAC_APP` (steps 4 and 7).
+5. Create both profiles for `ca.furrypaws.healthtracker.app.widgets`, and add `PROFILE_IOS_WIDGETS` and `PROFILE_MAC_WIDGETS` (steps 4 and 7).
 
 ## 8. Upload a build
 
@@ -198,5 +222,6 @@ Debug builds from Xcode are "HealthTracker Dev" (`ca.furrypaws.healthtracker.app
 ## Related
 
 - [Releases](releases.md)
+- [Widgets](guide/widgets.md)
 - [iCloud sync for developers](icloud-sync.md)
 - [Set up a development environment](development.md#run-on-your-own-iphone)

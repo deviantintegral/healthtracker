@@ -1,0 +1,20 @@
+// The App Group the iPhone, iPad and Mac app shares with its widget
+// extension. The app writes the day's figures to one small file there
+// (HealthTrackerWidgetsShared/WidgetSnapshotFile.swift), and the widget reads
+// it. The data store isn't in it.
+//
+// Debug has its own group, matching its .app.dev bundle IDs (project.yml), so
+// it doesn't share a file with an installed TestFlight build. If you change
+// the bundle ID for your own team, override the group in Local.xcconfig (not
+// committed). A plain override applies to both configurations; add
+// [config=Debug] to override only Debug.
+//
+// Included by HealthTracker.xcconfig and HealthTrackerWidgets.xcconfig,
+// before their Local.xcconfig.
+
+HEALTHTRACKER_APP_GROUP = group.ca.furrypaws.healthtracker.widgets
+HEALTHTRACKER_APP_GROUP[config=Debug] = group.ca.furrypaws.healthtracker.app.dev.widgets
+
+// On the Mac, has Xcode's automatic signing put the group in the provisioning
+// profile. Without that, macOS asks before the app may reach the group.
+REGISTER_APP_GROUPS = YES

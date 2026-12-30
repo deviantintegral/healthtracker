@@ -5,7 +5,10 @@
 # - no app has a HealthCore_HealthCore.bundle (HealthCore has no resources);
 # - on iOS, the embedded Apple Watch app has no data file and no HealthCore
 #   resource bundle, since it links HealthCore only, and carries its
-#   complications' PlugIns/HealthTrackerWatchWidgets.appex.
+#   complications' PlugIns/HealthTrackerWatchWidgets.appex;
+# - on both, the app has HealthTrackerWidgets.appex, which has no data file and
+#   no HealthCore resource bundle, and doesn't link SwiftData, since it links
+#   HealthCore only (HealthStore would bring SwiftData with it).
 #
 # Usage: check-app-bundles.sh ios|macos [PRODUCTS_DIR]
 # PRODUCTS_DIR defaults to the newest HealthTracker DerivedData's
@@ -43,8 +46,12 @@ fi
 
 if [ "$platform" = macos ]; then
     resources="$app/Contents/Resources"
+    widgets="$app/Contents/PlugIns/HealthTrackerWidgets.appex"
+    widgets_code="$widgets/Contents/MacOS"
 else
     resources="$app"
+    widgets="$app/PlugIns/HealthTrackerWidgets.appex"
+    widgets_code="$widgets"
 fi
 
 data="$resources/HealthCore_HealthCoreReferenceData.bundle"
@@ -65,6 +72,32 @@ if [ -n "$(find "$app" -type d -name 'HealthCore_HealthCore.bundle')" ]; then
 fi
 
 echo "HealthTracker.app ($platform): $(du -sh "$app" | cut -f1)"
+
+if [ ! -d "$widgets" ]; then
+    fail "HealthTracker.app ($platform) has no PlugIns/HealthTrackerWidgets.appex (its widget)."
+else
+    found=$(find "$widgets" \( -name 'HealthCore_*.bundle' -o -name 'ReferenceFoods.json' -o -name 'Barcodes-*' \) -print)
+    if [ -n "$found" ]; then
+        fail "The widget extension ($platform) carries bundled data, which it must not (link HealthCore only): $(echo "$found" | tr '\n' ' ')"
+    fi
+    # Debug builds keep the code in a .debug.dylib beside a small executable.
+    checked=0
+    for binary in "$widgets_code/HealthTrackerWidgets" "$widgets_code"/*.dylib; do
+        [ -f "$binary" ] || continue
+        if ! linked=$(otool -L "$binary"); then
+            fail "Couldn't read what $(basename "$binary") ($platform) links."
+            continue
+        fi
+        checked=$((checked + 1))
+        if printf '%s\n' "$linked" | grep -q '/SwiftData.framework/'; then
+            fail "The widget extension ($platform) links SwiftData, so it probably links HealthStore; it must link HealthCore only."
+        fi
+    done
+    if [ "$checked" -eq 0 ]; then
+        fail "The widget extension ($platform) has no executable to check."
+    fi
+    echo "HealthTrackerWidgets.appex ($platform): $(du -sh "$widgets" | cut -f1)"
+fi
 
 if [ "$platform" = ios ]; then
     watch="$app/Watch/HealthTrackerWatch.app"

@@ -48,12 +48,13 @@ First launches can be checked only once for each install, and only while iCloud 
 | 3 | [Apple Health](#apple-health) | An iPhone. Connect in *Settings* > *Apple Health* first if you skipped session 1. |
 | 4 | [Siri and Shortcuts](#siri-and-shortcuts) | An iPhone |
 | 5 | [Apple Watch](#apple-watch) | An Apple Watch |
-| 6 | [Mac cameras](#mac-cameras) | A Mac with a camera |
-| 7 | [Mac evaluations](#mac-evaluations) | A Mac with Apple Intelligence |
-| 8 | [Restaurant menus](#restaurant-menus) | Nothing: skip the steps for a device you don't have |
-| 9 | [Set up again](#set-up-again) | A paid developer account. Skip only the iPad steps without an iPad or a second Apple Account. |
-| 10 | [Backup and Fresh Start](#backup-and-fresh-start) | Nothing: skip the steps for a device you don't have |
-| 11 | [TestFlight](#testflight) | A paid developer account |
+| 6 | [Widgets](#widgets) | Nothing: skip the steps for a device you don't have |
+| 7 | [Mac cameras](#mac-cameras) | A Mac with a camera |
+| 8 | [Mac evaluations](#mac-evaluations) | A Mac with Apple Intelligence |
+| 9 | [Restaurant menus](#restaurant-menus) | Nothing: skip the steps for a device you don't have |
+| 10 | [Set up again](#set-up-again) | A paid developer account. Skip only the iPad steps without an iPad or a second Apple Account. |
+| 11 | [Backup and Fresh Start](#backup-and-fresh-start) | Nothing: skip the steps for a device you don't have |
+| 12 | [TestFlight](#testflight) | A paid developer account |
 
 Name a step by its session and number, such as "Apple Health 7". The end of each step says where it comes from: an issue, a page whose *unverified* statement it settles, or the *iCloud* or *Health* checklist, which this page replaces.
 
@@ -132,6 +133,19 @@ In *Foods*, have an apple with a medium size, an egg, toast with a slice size an
 5. Undo a log whose meal holds other foods. The meal stays. ([#358])
 6. With Apple Health connected, undo a food that has already reached Health. Its samples are removed after the next sync. ([#358])
 7. Turn on VoiceOver on the watch. It reads the gauge once ("820 kcal left, 1,180 eaten of 2,000") without a percentage, and the *Undo* button as "Undo Logging ‹food›". ([#358])
+
+## Widgets
+
+[Set up signing](testflight.md#if-testflight-was-set-up-before-the-widget) for the widget first, and set your team on its target. All steps come from [#458].
+
+1. Add the small and medium *Calories* widgets to the iPhone's Home Screen, and the circular, rectangular and inline ones to its Lock Screen. The gallery shows sample figures at worst, and the placed widgets show today's.
+2. Lock the iPhone. The Lock Screen figures are hidden, on the Always-On display and in Today View too, and VoiceOver doesn't read them. They appear once Face ID succeeds. Repeat on an iPad.
+3. Tap a widget with the app on another section, then with it closed. *Today* opens. With a form open, the form stays.
+4. Add the small and medium widgets to the Mac's desktop. macOS never asks whether HealthTracker may access data from other apps.
+5. Click the Mac widget. The app opens, and shows *Today*. Note which of the two happens.
+6. Log a food in the app and go straight to the Home Screen. Then log one by Siri, on the watch, and on another device. The widget follows each time.
+7. Look at the widget after midnight, before you open the app. It says "Waiting for Today’s Calories", or shows the new day if the app has run since. Then change the time zone so that the date changes, and note what it shows before and after you open the app.
+8. Choose the tinted and the clear Home Screen styles, and a larger text size. Everything is readable.
 
 ## Mac cameras
 
@@ -249,3 +263,4 @@ These checks are left out on purpose:
 [#411]: https://github.com/deviantintegral/healthtracker/issues/411
 [#424]: https://github.com/deviantintegral/healthtracker/issues/424
 [#452]: https://github.com/deviantintegral/healthtracker/issues/452
+[#458]: https://github.com/deviantintegral/healthtracker/issues/458

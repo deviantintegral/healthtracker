@@ -90,6 +90,8 @@
 			<string>ca.furrypaws.healthtracker.log-entry</string>
 		</dict>
 	</array>
+	<key>HealthTrackerAppGroup</key>
+	<string>$(HEALTHTRACKER_APP_GROUP)</string>
 	<key>INAlternativeAppNames</key>
 	<array>
 		<dict>

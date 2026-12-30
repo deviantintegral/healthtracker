@@ -9,6 +9,7 @@
 HEALTHTRACKER_CLOUDKIT = NO
 HEALTHTRACKER_PCC = NO
 
+#include "AppGroup.xcconfig"
 #include? "Local.xcconfig"
 
 // macOS capabilities, generated into the entitlements by Xcode (Apple's
@@ -25,7 +26,7 @@ ENABLE_RESOURCE_ACCESS_CAMERA = YES
 // HEALTHTRACKER_ENTITLEMENTS_<CLOUDKIT>_<PCC>:
 //
 //   CLOUDKIT  PCC  iOS                              macOS
-//   NO        NO   HealthTracker-HealthKit-iOS      (none)
+//   NO        NO   HealthTracker-HealthKit-iOS      HealthTracker-macOS
 //   YES       NO   HealthTracker-CloudKit-iOS       HealthTracker-CloudKit-macOS
 //   NO        YES  HealthTracker-HealthKit-PCC-iOS  HealthTracker-PCC-macOS
 //   YES       YES  HealthTracker-CloudKit-PCC-iOS   HealthTracker-CloudKit-PCC-macOS
@@ -36,10 +37,12 @@ ENABLE_RESOURCE_ACCESS_CAMERA = YES
 // Developer accounts (personal teams), and background delivery is part of
 // that capability, so neither needs a flag. macOS declares no HealthKit
 // entitlement and doesn't link HealthSync (see project.yml).
+// Every file declares the App Group shared with the widget extension
+// (AppGroup.xcconfig).
 // The push key differs by platform, so iOS and macOS have separate iCloud
 // files.
 HEALTHTRACKER_ENTITLEMENTS_NO_NO = HealthTracker/HealthTracker-HealthKit-iOS.entitlements
-HEALTHTRACKER_ENTITLEMENTS_NO_NO[sdk=macosx*] =
+HEALTHTRACKER_ENTITLEMENTS_NO_NO[sdk=macosx*] = HealthTracker/HealthTracker-macOS.entitlements
 HEALTHTRACKER_ENTITLEMENTS_YES_NO = HealthTracker/HealthTracker-CloudKit-iOS.entitlements
 HEALTHTRACKER_ENTITLEMENTS_YES_NO[sdk=macosx*] = HealthTracker/HealthTracker-CloudKit-macOS.entitlements
 HEALTHTRACKER_ENTITLEMENTS_NO_YES = HealthTracker/HealthTracker-HealthKit-PCC-iOS.entitlements

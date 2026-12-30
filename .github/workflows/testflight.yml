@@ -1,7 +1,8 @@
 name: TestFlight
 
-# Archives, signs, checks and uploads the iPhone app (with the Apple Watch
-# app and its widgets) and the Mac app to TestFlight. Started by hand on
+# Archives, signs, checks and uploads the iPhone app (with its widget, the
+# Apple Watch app and the watch's complications) and the Mac app (with its
+# widget) to TestFlight. Started by hand on
 # main, or by another workflow with the commit to build. Never on a pull
 # request or a push: the job reads signing secrets, which exist only in the
 # `testflight` environment, so it waits there until it is approved. It runs
@@ -83,9 +84,11 @@ jobs:
           MAC_INSTALLER_CERTIFICATE_P12: ${{ secrets.MAC_INSTALLER_CERTIFICATE_P12 }}
           MAC_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.MAC_INSTALLER_CERTIFICATE_PASSWORD }}
           PROFILE_IOS_APP: ${{ secrets.PROFILE_IOS_APP }}
+          PROFILE_IOS_WIDGETS: ${{ secrets.PROFILE_IOS_WIDGETS }}
           PROFILE_WATCH_APP: ${{ secrets.PROFILE_WATCH_APP }}
           PROFILE_WATCH_WIDGETS: ${{ secrets.PROFILE_WATCH_WIDGETS }}
           PROFILE_MAC_APP: ${{ secrets.PROFILE_MAC_APP }}
+          PROFILE_MAC_WIDGETS: ${{ secrets.PROFILE_MAC_WIDGETS }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -94,7 +97,8 @@ jobs:
           for name in APPLE_TEAM_ID \
             DISTRIBUTION_CERTIFICATE_P12 DISTRIBUTION_CERTIFICATE_PASSWORD \
             MAC_INSTALLER_CERTIFICATE_P12 MAC_INSTALLER_CERTIFICATE_PASSWORD \
-            PROFILE_IOS_APP PROFILE_WATCH_APP PROFILE_WATCH_WIDGETS PROFILE_MAC_APP \
+            PROFILE_IOS_APP PROFILE_IOS_WIDGETS PROFILE_WATCH_APP PROFILE_WATCH_WIDGETS \
+            PROFILE_MAC_APP PROFILE_MAC_WIDGETS \
             ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
             if [ -z "${!name}" ]; then
               echo "::error::Secret $name is missing from the testflight environment."
@@ -125,9 +129,11 @@ jobs:
           MAC_INSTALLER_CERTIFICATE_P12: ${{ secrets.MAC_INSTALLER_CERTIFICATE_P12 }}
           MAC_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.MAC_INSTALLER_CERTIFICATE_PASSWORD }}
           PROFILE_IOS_APP: ${{ secrets.PROFILE_IOS_APP }}
+          PROFILE_IOS_WIDGETS: ${{ secrets.PROFILE_IOS_WIDGETS }}
           PROFILE_WATCH_APP: ${{ secrets.PROFILE_WATCH_APP }}
           PROFILE_WATCH_WIDGETS: ${{ secrets.PROFILE_WATCH_WIDGETS }}
           PROFILE_MAC_APP: ${{ secrets.PROFILE_MAC_APP }}
+          PROFILE_MAC_WIDGETS: ${{ secrets.PROFILE_MAC_WIDGETS }}
         run: |
           umask 077
           signing="$RUNNER_TEMP/signing"
@@ -174,9 +180,16 @@ jobs:
             echo "$variable: $name ($uuid)"
           }
           install_profile PROFILE_IOS_APP mobileprovision
+          install_profile PROFILE_IOS_WIDGETS mobileprovision
           install_profile PROFILE_WATCH_APP mobileprovision
           install_profile PROFILE_WATCH_WIDGETS mobileprovision
           install_profile PROFILE_MAC_APP provisionprofile
+          install_profile PROFILE_MAC_WIDGETS provisionprofile
+
+      # Names every App Group or capability a profile lacks, before the slow
+      # archives.
+      - name: Check the profiles
+        run: python3 -I .github/scripts/check-profiles.py "$RUNNER_TEMP/signing"
 
       # One build number for every target of both platforms: App Store Connect
       # rejects a repeat, and the watch app's must match its iPhone app's. A
@@ -206,6 +219,7 @@ jobs:
             CODE_SIGN_IDENTITY="Apple Distribution" \
             CURRENT_PROJECT_VERSION="$build_number" \
             HEALTHTRACKER_PROFILE_APP="$PROFILE_IOS_APP_NAME" \
+            HEALTHTRACKER_PROFILE_APP_WIDGETS="$PROFILE_IOS_WIDGETS_NAME" \
             HEALTHTRACKER_PROFILE_WATCH="$PROFILE_WATCH_APP_NAME" \
             HEALTHTRACKER_PROFILE_WIDGETS="$PROFILE_WATCH_WIDGETS_NAME" \
             COMPILER_INDEX_STORE_ENABLE=NO
@@ -228,6 +242,7 @@ jobs:
             CODE_SIGN_IDENTITY="Apple Distribution" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             HEALTHTRACKER_PROFILE_APP="$PROFILE_MAC_APP_NAME" \
+            HEALTHTRACKER_PROFILE_APP_WIDGETS="$PROFILE_MAC_WIDGETS_NAME" \
             COMPILER_INDEX_STORE_ENABLE=NO
 
       # An .ipa for iOS and a signed installer .pkg for macOS. The options are
@@ -257,6 +272,7 @@ jobs:
                   **common,
                   "provisioningProfiles": {
                       app: env["PROFILE_IOS_APP_NAME"],
+                      app + ".widgets": env["PROFILE_IOS_WIDGETS_NAME"],
                       app + ".watchkitapp": env["PROFILE_WATCH_APP_NAME"],
                       app + ".watchkitapp.widgets": env["PROFILE_WATCH_WIDGETS_NAME"],
                   },
@@ -267,7 +283,10 @@ jobs:
                   # certificate's name is "3rd Party Mac Developer Installer:
                   # Name (TEAM)", and xcodebuild matches by that name's prefix.
                   "installerSigningCertificate": "3rd Party Mac Developer Installer",
-                  "provisioningProfiles": {app: env["PROFILE_MAC_APP_NAME"]},
+                  "provisioningProfiles": {
+                      app: env["PROFILE_MAC_APP_NAME"],
+                      app + ".widgets": env["PROFILE_MAC_WIDGETS_NAME"],
+                  },
               },
           }
           for platform, contents in options.items():
@@ -284,8 +303,10 @@ jobs:
       # The committed entitlements name the development push environment and
       # no CloudKit environment; distribution signing is expected to make both
       # production, which Apple doesn't document. So read what was actually
-      # signed, and upload nothing unless it is right. TestFlight also needs
-      # the Mac app to embed its profile.
+      # signed, and upload nothing unless it is right. The app and its widget
+      # must share their App Group, and the iPhone's widget must declare Data
+      # Protection, or it shows figures on a locked screen. TestFlight also
+      # needs the Mac app and its widget to embed their profiles.
       - name: Check the exported apps
         run: |
           unzip -q "$BUILD_DIR/ios/HealthTracker.ipa" -d "$BUILD_DIR/check-ios"
@@ -298,15 +319,23 @@ jobs:
           fi
           codesign -d --entitlements - --xml "$ios_app" > "$BUILD_DIR/entitlements-ios.plist"
           codesign -d --entitlements - --xml "$mac_app" > "$BUILD_DIR/entitlements-macos.plist"
+          ios_widgets="$ios_app/PlugIns/HealthTrackerWidgets.appex"
+          mac_widgets="$mac_app/Contents/PlugIns/HealthTrackerWidgets.appex"
+          codesign -d --entitlements - --xml "$ios_widgets" > "$BUILD_DIR/entitlements-ios-widgets.plist"
+          codesign -d --entitlements - --xml "$mac_widgets" > "$BUILD_DIR/entitlements-macos-widgets.plist"
+          group=$(sed -n 's/^HEALTHTRACKER_APP_GROUP = //p' Config/AppGroup.xcconfig)
           status=0
-          python3 -I - "$BUILD_DIR" <<'PYTHON' || status=1
+          python3 -I - "$BUILD_DIR" "$group" <<'PYTHON' || status=1
           import plistlib
           import sys
 
           failed = False
+          group = sys.argv[2]
           for platform, push_key in (
               ("ios", "aps-environment"),
               ("macos", "com.apple.developer.aps-environment"),
+              ("ios-widgets", None),
+              ("macos-widgets", None),
           ):
               with open(f"{sys.argv[1]}/entitlements-{platform}.plist", "rb") as file:
                   entitlements = plistlib.load(file)
@@ -318,6 +347,19 @@ jobs:
                       print(f"::error::{platform}: {key} is {value!r}, expected {expected}.")
                       failed = True
 
+              require(
+                  "com.apple.security.application-groups",
+                  lambda v: isinstance(v, list) and group in v,
+                  f"a list with {group}",
+              )
+              if platform == "ios-widgets":
+                  require(
+                      "com.apple.developer.default-data-protection",
+                      lambda v: v == "NSFileProtectionComplete",
+                      "NSFileProtectionComplete",
+                  )
+              if push_key is None:
+                  continue
               require(push_key, lambda v: v == "production", "production")
               require(
                   "com.apple.developer.icloud-container-environment",
@@ -332,10 +374,12 @@ jobs:
               )
           sys.exit(1 if failed else 0)
           PYTHON
-          if [ ! -f "$mac_app/Contents/embedded.provisionprofile" ]; then
-            echo "::error::The Mac app has no Contents/embedded.provisionprofile."
-            status=1
-          fi
+          for bundle in "$mac_app" "$mac_widgets"; do
+            if [ ! -f "$bundle/Contents/embedded.provisionprofile" ]; then
+              echo "::error::$(basename "$bundle") for the Mac has no Contents/embedded.provisionprofile."
+              status=1
+            fi
+          done
           exit "$status"
 
       # altool finds the key by its ID in ~/.appstoreconnect/private_keys.

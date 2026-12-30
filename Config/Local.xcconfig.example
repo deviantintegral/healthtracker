@@ -11,6 +11,11 @@ HEALTHTRACKER_PCC = NO
 
 DEVELOPMENT_TEAM = ABCDE12345
 
+// The App Group the iPhone, iPad and Mac app and its widget share. Change it
+// together with your own bundle IDs, as the watch's below.
+// HEALTHTRACKER_APP_GROUP = group.com.example.healthtracker.widgets
+// HEALTHTRACKER_APP_GROUP[config=Debug] = group.com.example.healthtracker.dev.widgets
+
 // The App Group the watch app and its complications share. Change it
 // together with your own bundle IDs if Xcode reports the default is
 // unavailable to your team. A plain line applies to both configurations. Debug
