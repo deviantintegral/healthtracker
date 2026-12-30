@@ -2,7 +2,7 @@
 id: 6
 group: "testing"
 dependencies: [3, 4, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - xcuitest
@@ -18,10 +18,10 @@ Prove the flow on iOS and macOS in existing launches, and take evidence (plan: S
 xcuitest
 
 ## Acceptance Criteria
-- [ ] Seeds: `-seed-today-protein-goal`, `-seed-today-sodium-limit`, and a sodium value on one food in the `-seed-empty-meals` and `-seed-today-inspector` data.
-- [ ] The four gate tests the plan names are extended, with no new launch. `WeightGoalTests` is unchanged.
-- [ ] Evidence tests cover the states in light, dark and larger text.
-- [ ] `scripts/check-ui-test-map.sh` passes. The new seeds are in `docs/ui-tests.md`.
+- [x] Seeds: `-seed-today-protein-goal`, `-seed-today-sodium-limit`, and a sodium value on one food in the `-seed-empty-meals` and `-seed-today-inspector` data.
+- [x] The four gate tests the plan names are extended, with no new launch. `WeightGoalTests` is unchanged.
+- [x] Evidence tests cover the states in light, dark and larger text.
+- [x] `scripts/check-ui-test-map.sh` passes. The new seeds are in `docs/ui-tests.md`.
 
 ## Technical Requirements
 AGENTS.md "UI tests". Use the shared helpers, never sleeps or `swipeUp`.

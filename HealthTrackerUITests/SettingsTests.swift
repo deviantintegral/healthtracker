@@ -123,16 +123,17 @@ final class SettingsTests: XCTestCase {
         let app = launchApp(arguments: ["-seed-weight-goal", "full", "-ui-appearance", "light", "-bodyWeightUnit", "kg"])
         select(section: "today", title: "Today", in: app)
         openSettings("myGoals", in: app)
-        let field = app.descendants(matching: .any).matching(identifier: "profile.heightCentimetres").firstMatch
+        let field = app.descendants(matching: .any).matching(identifier: "nutrientGoal.sodium").firstMatch
         scroll(to: field, in: element("settings-form", in: app), maxDrags: 16)
-        assertKeyboardDoneClear(of: field, in: app, name: "My Goals height")
+        assertKeyboardDoneClear(of: field, in: app, name: "My Goals Sodium Limit")
     }
     #endif
 
     // MARK: Evidence tests
 
     /// Every pane, light then dark: the Settings root (iPhone, iPad) or tab
-    /// bar (Mac), then My Goals with nothing set, Units, Apple Health,
+    /// bar (Mac), then My Goals with nothing set (its top, then Protein and
+    /// Sodium), Units, Apple Health,
     /// Backup & Restore, About and, on iPhone and iPad, Reminders. Then each
     /// iCloud Sync state in light, and some in dark.
     @MainActor
@@ -162,6 +163,15 @@ final class SettingsTests: XCTestCase {
                 // Let the push finish: a Done tap during it finds no button.
                 waitUntilSettled(element("settings-form", in: app))
                 attachSettingsScreenshot(named: "\(pane.title), \(appearance)", app: app)
+                if pane.id == "myGoals" {
+                    #if os(iOS)
+                    let sodium = app.descendants(matching: .any).matching(identifier: "nutrientGoal.sodium").firstMatch
+                    scroll(to: sodium, in: element("settings-form", in: app), maxDrags: 16)
+                    #else
+                    reveal(element("nutrientGoal.sodium", in: app))
+                    #endif
+                    attachSettingsScreenshot(named: "My Goals Protein and Sodium, \(appearance)", app: app)
+                }
                 closeSettings(in: app)
             }
         }
@@ -183,12 +193,13 @@ final class SettingsTests: XCTestCase {
     }
 
     #if os(iOS)
-    /// My Goals with a goal and a recommendation, and an iCloud Sync
-    /// problem, at a large text size.
+    /// My Goals with a goal, a recommendation and protein and sodium goals,
+    /// and an iCloud Sync problem, at a large text size.
     @MainActor
     func testEvidenceMyGoalsLargerText() {
         let app = launchApp(arguments: [
             "-seed-weight-goal", "full", "-ui-appearance", "light", "-bodyWeightUnit", "kg",
+            "-seed-today-protein-goal", "120", "-seed-today-sodium-limit", "2300",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         select(section: "today", title: "Today", in: app)
@@ -201,7 +212,10 @@ final class SettingsTests: XCTestCase {
         // Let the push finish, or the screenshot shows it halfway.
         waitUntilSettled(form)
         attachSettingsScreenshot(named: "My Goals at the largest text size", app: app)
-        for identifier in ["weightGoal.result", "profile.birthDate", "profile.heightCentimetres"] {
+        for identifier in [
+            "weightGoal.result", "profile.birthDate", "profile.heightCentimetres",
+            "nutrientGoal.protein", "nutrientGoal.clear.sodium", "nutrient-goal-history-row",
+        ] {
             scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: form, maxDrags: 16)
             attachSettingsScreenshot(named: "My Goals \(identifier) at the largest text size", app: app)
         }

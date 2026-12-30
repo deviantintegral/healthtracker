@@ -16,7 +16,8 @@ enum UITestSeed {
     /// yogurts to merge (each logged once today), and a 2,000 kcal goal.
     static let duplicateFoodsArgument = "-seed-duplicate-foods"
     /// `-seed-empty-meals YES`: today's breakfast and lunch logged, and a
-    /// dinner food to log into the empty Dinner.
+    /// dinner food to log into the empty Dinner. Both logged foods list
+    /// protein; only the salad lists sodium, so sodium is "at least".
     static let emptyMealsArgument = "-seed-empty-meals"
     /// `-seed-drag-foods YES`: today's breakfast (Oatmeal), lunch (Turkey
     /// Sandwich, Apple and Iced Tea) and dinner (Salmon with Rice), and no
@@ -30,7 +31,7 @@ enum UITestSeed {
     /// `-seed-today-inspector YES`: today's breakfast (yogurt, oats, apple)
     /// and lunch (a bowl with a long name and a brand) for the Today
     /// inspector. Protein is listed by every food. Fibre isn't listed by
-    /// the yogurt, so its total is "at least".
+    /// the yogurt, so its total is "at least". Only the bowl lists sodium.
     static let todayInspectorArgument = "-seed-today-inspector"
     /// `-seed-today-goal 2000`: today's calorie goal, in kcal.
     static let todayGoalKey = "seed-today-goal"
@@ -39,6 +40,10 @@ enum UITestSeed {
     /// `-seed-earlier-goal 2100`: a calorie goal, in kcal, that started a
     /// week ago, so a goal set today adds a Goal History row.
     static let earlierGoalKey = "seed-earlier-goal"
+    /// `-seed-today-protein-goal 120`: a Protein Goal from today, in grams.
+    static let todayProteinGoalKey = "seed-today-protein-goal"
+    /// `-seed-today-sodium-limit 2300`: a Sodium Limit from today, in mg.
+    static let todaySodiumLimitKey = "seed-today-sodium-limit"
     /// `-ui-appearance dark` (or `light`) forces the colour scheme.
     static let appearanceKey = "ui-appearance"
     /// `-ui-animations NO` turns off UIKit's animations (iOS only), against
@@ -273,7 +278,7 @@ enum UITestSeed {
         }
 
         let yogurt = food("Greek Yogurt", serving: "¾ cup (175 g)", grams: 175, [.energy: 146, .protein: 17, .totalCarbohydrate: 7, .totalFat: 3.5])
-        let salad = food("Chicken Caesar Salad", serving: "1 bowl (310 g)", grams: 310, [.energy: 470, .protein: 34, .totalCarbohydrate: 18, .totalFat: 29])
+        let salad = food("Chicken Caesar Salad", serving: "1 bowl (310 g)", grams: 310, [.energy: 470, .protein: 34, .totalCarbohydrate: 18, .totalFat: 29, .sodium: 1110])
         _ = food("Salmon with Rice", serving: "1 plate (400 g)", grams: 400, [.energy: 620, .protein: 38, .totalCarbohydrate: 62, .totalFat: 22])
 
         // UI tests run between 12:00 and 13:00, so both are already past.
@@ -364,7 +369,7 @@ enum UITestSeed {
             "Grilled chicken, quinoa and roasted vegetable power bowl with lemon tahini dressing",
             brand: "Sunrise Kitchen",
             serving: "1 bowl (420 g)", grams: 420,
-            [.energy: 610, .protein: 42, .totalCarbohydrate: 58, .dietaryFiber: 9, .totalFat: 24]
+            [.energy: 610, .protein: 42, .totalCarbohydrate: 58, .dietaryFiber: 9, .totalFat: 24, .sodium: 640]
         )
 
         // UI tests run between 12:00 and 13:00, so both are already past.
@@ -377,7 +382,7 @@ enum UITestSeed {
         meal(.lunch, hour: 12, day: today, in: context, [(bowl, .servings(1, servingName: "1 bowl (420 g)"))])
     }
 
-    /// Today's goal and Active Energy, when their launch arguments are
+    /// Today's goals and Active Energy, when their launch arguments are
     /// given, through the helpers the app writes them with.
     @MainActor
     private static func seedTodayFigures(in context: ModelContext) {
@@ -388,6 +393,12 @@ enum UITestSeed {
         }
         if let goal = defaults.string(forKey: todayGoalKey).flatMap(Double.init) {
             _ = try? CalorieGoal.set(kilocalories: goal, from: .today, in: context)
+        }
+        if let grams = defaults.string(forKey: todayProteinGoalKey).flatMap(Double.init) {
+            _ = try? NutrientGoal.set(.protein, amount: grams, from: .today, in: context)
+        }
+        if let milligrams = defaults.string(forKey: todaySodiumLimitKey).flatMap(Double.init) {
+            _ = try? NutrientGoal.set(.sodium, amount: milligrams, from: .today, in: context)
         }
         if let active = defaults.string(forKey: todayActiveKey).flatMap(Double.init) {
             _ = try? DailyActivityStore.upsert(day: .today, timeZone: .current, activeKilocalories: active, in: context)

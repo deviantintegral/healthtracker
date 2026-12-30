@@ -65,7 +65,9 @@ SettingsTests 65 2 125 2  # plan 80: the gear on every tab, iPhone only (estimat
 SiriTests 10 1 25 1
 SmokeTests 15 1 35 1
 TodayInspectorTests 30 1 25 1
-TodayTests 100 6 220 6
+# TodayTests: raised for the protein and sodium goal stages (plan 93), an
+# estimate until a full run measures it.
+TodayTests 130 6 260 6
 TrendsTests 80 3 65 2
 WeightGoalTests 190 8 550 8
 WelcomeTests 45 3 100 3  # plan 86: connecting to Apple Health on iPhone (estimate)
