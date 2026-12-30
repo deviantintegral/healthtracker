@@ -58,11 +58,11 @@ Each job uploads its artifacts through `.github/actions/upload-diagnostics`, whi
 | --- | --- | --- |
 | Job | 70 minutes | 80 minutes |
 | Test step | 35 minutes | 50 minutes |
-| Job, in a run of every gate test | 150 minutes | 140 minutes |
-| Test step, in a run of every gate test | 75 minutes | 100 minutes |
+| Job, in a run of every gate test | 165 minutes | 140 minutes |
+| Test step, in a run of every gate test | 90 minutes | 100 minutes |
 | Evidence step, in a run of everything | 40 minutes | None: part of the test step |
 
-In December 2026, full runs took 48 to 53 minutes for the macOS gate tests, 20 to 22 for the macOS evidence tests, up to 72 for an iPhone shard and up to 63 for the iPad. Raise a limit, or split the work, before a normal run comes within 15 minutes of it.
+In December 2026, full runs took 48 to 66 minutes for the macOS gate tests, 20 to 26 for the macOS evidence tests, up to 72 for an iPhone shard and up to 67 for the iPad. Raise a limit, or split the work, before a normal run comes within 15 minutes of it.
 
 When a macOS test step passes its limit, a later step stops the `xcodebuild` it left running, so the results of the tests that did run are uploaded.
 

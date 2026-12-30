@@ -457,10 +457,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
-    # The step limits below (75 for the gate tests, 40 for the evidence tests
+    # The step limits below (90 for the gate tests, 40 for the evidence tests
     # and 20 for the quarantined ones in a full run) and about 15 for setup,
     # package tests, build and uploads.
-    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 150 || 70 }}
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 165 || 70 }}
     env:
       # Debug builds show this commit after the version (plan 50). A PR's checkout is GitHub's merge commit, so pass the PR head instead.
       HEALTHTRACKER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -527,11 +527,12 @@ jobs:
       # everything (`all`) the evidence tests have the next step instead.
       #
       # The step normally takes 10-19 minutes. In a full run the gate tests
-      # take 48-53 minutes. With the evidence tests' 20-22 minutes in the same
-      # step, 3 of 4 nightly runs hit its 75-minute limit (#449), which lost
-      # every result and screenshot of the job. The time limit stops a hung
-      # runner VM early instead of letting it run
-      # for over an hour. In runs 47429831929 and 47431272032, WindowServer
+      # take 48-66 minutes: a slow runner takes about 1.3 times as long. With
+      # the evidence tests' 20-26 minutes in the same step, 4 of the 6 nightly
+      # runs from 24 to 29 December 2026 hit its limit, then 75 minutes
+      # (#449), which lost every result and screenshot of the job. The time
+      # limit stops a hung runner VM early instead of letting it run for
+      # hours. In runs 47429831929 and 47431272032, WindowServer
       # hung inside the VM's paravirtual GPU driver
       # (AppleParavirtWorkQueue::addCommandLocked). Every AppKit call then blocked, including the app's NSApplication
       # init and XCTest's own screen queries. The tests failed with
@@ -547,7 +548,7 @@ jobs:
       # this hang fails in about 5 minutes instead of 35.
       - name: Test (macOS)
         id: test
-        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 75 || 35 }}
+        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 90 || 35 }}
         env:
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
