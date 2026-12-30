@@ -152,6 +152,29 @@ DEFINE SCHEMA
         GRANT READ TO "_world"
     );
 
+    RECORD TYPE CD_NutrientGoal (
+        CD_amount                     ENCRYPTED DOUBLE,
+        CD_createdAt                  ENCRYPTED TIMESTAMP,
+        CD_effectiveFrom              ENCRYPTED TIMESTAMP,
+        CD_entityName                 STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_moveReceipt                BYTES QUERYABLE SORTABLE,
+        CD_moveReceipt_ckAsset        ASSET,
+        CD_nutrientRaw                ENCRYPTED STRING,
+        CD_nutrientRaw_ckAsset        ASSET,
+        CD_timeZoneIdentifier         ENCRYPTED STRING,
+        CD_timeZoneIdentifier_ckAsset ASSET,
+        CD_updatedAt                  ENCRYPTED TIMESTAMP,
+        "___createTime"               TIMESTAMP,
+        "___createdBy"                REFERENCE,
+        "___etag"                     STRING,
+        "___modTime"                  TIMESTAMP,
+        "___modifiedBy"               REFERENCE,
+        "___recordID"                 REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
     RECORD TYPE CD_PendingHealthDeletion (
         CD_createdAt              ENCRYPTED TIMESTAMP,
         CD_entityName             STRING QUERYABLE SEARCHABLE SORTABLE,

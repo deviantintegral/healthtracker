@@ -2,7 +2,7 @@
 id: 2
 group: "persistence"
 dependencies: [1]
-status: "in-progress"
+status: "completed"
 created: 2026-12-29
 skills:
   - swiftdata
@@ -19,12 +19,12 @@ Store dated nutrient goals and write them through one helper (plan: "The model",
 swiftdata, swift-testing
 
 ## Acceptance Criteria
-- [ ] `SchemaV18.swift` copies SchemaV17 and adds `NutrientGoal` with exactly the plan's six attributes, each `@Attribute(.allowsCloudEncryption)` and optional or defaulted. SchemaV17 is frozen as SchemaV16 is, and the public typealiases are in SchemaV18.swift.
+- [x] `SchemaV18.swift` copies SchemaV17 and adds `NutrientGoal` with exactly the plan's six attributes, each `@Attribute(.allowsCloudEncryption)` and optional or defaulted. SchemaV17 is frozen as SchemaV16 is, and the public typealiases are in SchemaV18.swift.
 - [ ] `HealthStoreMigrationPlan` lists SchemaV18 with a lightweight, documented V17 to V18 stage. `git grep SchemaV17` shows only SchemaV17.swift, the migration plan, tests of the migration and historical docs.
-- [ ] `NutrientGoal.set(_:amount:from:timeZone:in:)` is the only writer besides the restorer's cleanup, undo and `SetupHold.discard`.
-- [ ] `SetupHold`, `UserData.exists`, `UndoableModels.swift` and `DaySummary` cover the model.
-- [ ] `CloudKitSchema.ckdb` has `CD_NutrientGoal`, produced by the repository's generator code, and `swift run --package-path Packages/HealthCore CloudKitSchemaTool check Packages/HealthStore/CloudKitSchema.ckdb` exits 0.
-- [ ] HealthStore tests are written for the cases below. They can't run on Linux: `scripts/mac-vm/run.sh packages` or CI proves them.
+- [x] `NutrientGoal.set(_:amount:from:timeZone:in:)` is the only writer besides the restorer's cleanup, undo and `SetupHold.discard`.
+- [x] `SetupHold`, `UserData.exists`, `UndoableModels.swift` and `DaySummary` cover the model.
+- [x] `CloudKitSchema.ckdb` has `CD_NutrientGoal`, produced by the repository's generator code, and `swift run --package-path Packages/HealthCore CloudKitSchemaTool check Packages/HealthStore/CloudKitSchema.ckdb` exits 0.
+- [x] HealthStore tests are written for the cases below. They can't run on Linux: `scripts/mac-vm/run.sh packages` or CI proves them.
 
 ## Technical Requirements
 AGENTS.md "Schema and storage" and "Undo and confirmations". No warnings.

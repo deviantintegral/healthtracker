@@ -108,3 +108,56 @@ extension CalorieGoal {
         return goal
     }
 }
+
+extension NutrientGoal {
+    /// Every nutrient goal, newest effective date first. HealthCore's
+    /// `NutrientGoalSelector` picks from their `record`s what a day or the
+    /// Settings history shows.
+    public static var history: FetchDescriptor<NutrientGoal> {
+        FetchDescriptor<NutrientGoal>(sortBy: [
+            SortDescriptor(\.effectiveFrom, order: .reverse),
+            SortDescriptor(\.updatedAt, order: .reverse),
+            SortDescriptor(\.createdAt, order: .reverse),
+        ])
+    }
+
+    /// Sets the nutrient's goal from `day` onwards, in the nutrient's unit;
+    /// `nil` clears it from that day, and earlier days keep theirs. A record
+    /// already starting that day is updated and its duplicates are deleted,
+    /// so a day has one per nutrient. During a `SetupHold`, another device's
+    /// record for that day stays as it is. Call it inside
+    /// `ModelContext.edit(undoManager:_:)`.
+    @discardableResult
+    public static func set(
+        _ nutrient: Nutrient, amount: Double?, from day: LoggedDay,
+        timeZone: TimeZone = .current, in context: ModelContext
+    ) throws -> NutrientGoal {
+        try set(nutrientRaw: nutrient.rawValue, amount: amount, from: day, timeZone: timeZone, in: context)
+    }
+
+    /// The same for a raw value, so a restore keeps a goal for a nutrient
+    /// this version doesn't know.
+    @discardableResult
+    static func set(
+        nutrientRaw: String, amount: Double?, from day: LoggedDay,
+        timeZone: TimeZone, in context: ModelContext
+    ) throws -> NutrientGoal {
+        let hold = SetupHold.current(for: context)
+        let existing = try context.fetch(history).filter {
+            $0.nutrientRaw == nutrientRaw && $0.effectiveDay == day && (hold?.owns($0.createdAt) ?? true)
+        }
+        let record = NutrientGoalSelector.winner(nutrientRaw: nutrientRaw, on: day, in: existing.map(\.record))
+        guard let winner = existing.first(where: { $0.record == record }) else {
+            let goal = NutrientGoal(nutrientRaw: nutrientRaw, amount: amount, effectiveFrom: day, timeZone: timeZone)
+            context.insert(goal)
+            hold?.add(goal.createdAt)
+            return goal
+        }
+        for duplicate in existing where duplicate !== winner {
+            context.delete(duplicate)
+        }
+        winner.amount = amount
+        winner.updatedAt = .now
+        return winner
+    }
+}

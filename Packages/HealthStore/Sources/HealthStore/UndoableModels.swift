@@ -342,6 +342,42 @@ extension CalorieGoal: UndoableModel {
     }
 }
 
+extension NutrientGoal: UndoableModel {
+    public struct UndoValues {
+        var nutrientRaw: String
+        var amount: Double?
+        var effectiveFrom: Date
+        var timeZoneIdentifier: String
+        /// `SetupHold` finds the record by it.
+        var createdAt: Date
+        var updatedAt: Date
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(
+            nutrientRaw: nutrientRaw, amount: amount, effectiveFrom: effectiveFrom,
+            timeZoneIdentifier: timeZoneIdentifier, createdAt: createdAt, updatedAt: updatedAt
+        )
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        nutrientRaw = values.nutrientRaw
+        amount = values.amount
+        effectiveFrom = values.effectiveFrom
+        timeZoneIdentifier = values.timeZoneIdentifier
+        createdAt = values.createdAt
+        updatedAt = values.updatedAt
+    }
+
+    public static func makeForUndo() -> NutrientGoal {
+        NutrientGoal(nutrientRaw: "", amount: nil, effectiveFrom: LoggedDay(year: 2000, month: 1, day: 1), timeZone: .current)
+    }
+
+    public static var undoPropertyNames: Set<String> {
+        ["nutrientRaw", "amount", "effectiveFrom", "timeZoneIdentifier", "createdAt", "updatedAt"]
+    }
+}
+
 extension WeightGoal: UndoableModel {
     public struct UndoValues {
         var goalKilograms: Double

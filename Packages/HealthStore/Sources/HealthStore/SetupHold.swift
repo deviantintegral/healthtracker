@@ -5,11 +5,12 @@ import Synchronization
 /// Keeps what a first launch's welcome writes apart from what iCloud brings,
 /// so the user can still choose the other device's data.
 ///
-/// `UserProfile`, `WeightGoal` and a day's `CalorieGoal` are each one record,
-/// and their writes normally change the current record and delete duplicates.
-/// While a hold is on for a container, `UserProfile.update`, `WeightGoal.set`
-/// and `clear`, and `CalorieGoal.set` never change or delete a record this
-/// device didn't create: they write one of their own beside it, which is
+/// `UserProfile`, `WeightGoal`, a day's `CalorieGoal` and a nutrient's
+/// `NutrientGoal` for a day are each one record, and their writes normally
+/// change the current record and delete duplicates. While a hold is on for a
+/// container, `UserProfile.update`, `WeightGoal.set` and `clear`,
+/// `CalorieGoal.set` and `NutrientGoal.set` never change or delete a record
+/// this device didn't create: they write one of their own beside it, which is
 /// newer, so it's what screens show. `discard(in:)` then deletes only this
 /// device's records, and `end()` keeps them, with the usual rules from then on.
 ///
@@ -19,7 +20,8 @@ public final class SetupHold: Sendable {
     /// Which records the welcome created here. They're named by values that
     /// Undo and Redo restore, unlike a persistent identifier.
     public struct Records: Codable, Equatable, Sendable {
-        /// The `createdAt` of profiles, weight goals and daily goals.
+        /// The `createdAt` of profiles, weight goals, daily goals and
+        /// nutrient goals.
         var createdAt: Set<Date> = []
         /// The `syncID` of weigh-ins.
         var weights: Set<UUID> = []
@@ -79,6 +81,7 @@ public final class SetupHold: Sendable {
             UserData.iCloudType(UserProfile.self): try profiles(records, in: context).count,
             UserData.iCloudType(WeightGoal.self): try weightGoals(records, in: context).count,
             UserData.iCloudType(CalorieGoal.self): try calorieGoals(records, in: context).count,
+            UserData.iCloudType(NutrientGoal.self): try nutrientGoals(records, in: context).count,
             UserData.iCloudType(WeightEntry.self): try weights(records, in: context).count,
         ]
     }
@@ -91,6 +94,7 @@ public final class SetupHold: Sendable {
         for profile in try profiles(records, in: context) { context.delete(profile) }
         for goal in try weightGoals(records, in: context) { context.delete(goal) }
         for goal in try calorieGoals(records, in: context) { context.delete(goal) }
+        for goal in try nutrientGoals(records, in: context) { context.delete(goal) }
         for weight in try weights(records, in: context) {
             try HealthRecords.delete(weight, in: context)
         }
@@ -130,6 +134,10 @@ public final class SetupHold: Sendable {
 
     private func calorieGoals(_ records: Records, in context: ModelContext) throws -> [CalorieGoal] {
         try context.fetch(FetchDescriptor<CalorieGoal>()).filter { records.createdAt.contains($0.createdAt) }
+    }
+
+    private func nutrientGoals(_ records: Records, in context: ModelContext) throws -> [NutrientGoal] {
+        try context.fetch(FetchDescriptor<NutrientGoal>()).filter { records.createdAt.contains($0.createdAt) }
     }
 
     private func weights(_ records: Records, in context: ModelContext) throws -> [WeightEntry] {

@@ -356,9 +356,9 @@ No circular dependencies.
 **Parallel Tasks:**
 - ✔️ Task 1: Add the nutrient goal rules and wording to HealthCore
 
-### Phase 2: Schema
+### ✅ Phase 2: Schema
 **Parallel Tasks:**
-- Task 2: Add NutrientGoal in SchemaV18 with its write helper, undo and SetupHold (depends on: 1)
+- ✔️ Task 2: Add NutrientGoal in SchemaV18 with its write helper, undo and SetupHold (depends on: 1)
 
 ### Phase 3: Backup and screens
 **Parallel Tasks:**
