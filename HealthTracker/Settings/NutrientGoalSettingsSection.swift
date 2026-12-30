@@ -53,6 +53,8 @@ private struct NutrientGoalRow: View {
                         value: $goalValue, maximumFractionDigits: 0
                     )
                     .focused($focused)
+                    // Not just "Goal", which is Daily Goal's name too.
+                    .accessibilityLabel(NutrientGoalText.name(nutrient))
                     .accessibilityIdentifier("nutrientGoal.\(nutrient.rawValue)")
                     Text(nutrient.unit.rawValue)
                         .foregroundStyle(.secondary)
@@ -77,12 +79,15 @@ private struct NutrientGoalRow: View {
         .onDisappear(perform: save)
         .onAppear(perform: showSavedGoal)
         // Undo, sync or another window changed today's goal: show it, unless
-        // the user is typing a different number. Closing Settings then can't
-        // write the old number back.
+        // the user is typing a different number. That number is then compared
+        // with the new goal, and emptying the field brings the new goal back.
+        // Closing Settings can't write the old number back.
         .onChange(of: savedAmount) {
+            let shown = displayed(savedAmount)
             // This row's own save or clear already shows its value.
-            guard displayed(savedAmount) != shownValue else { return }
-            if !focused || goalValue == shownValue { showSavedGoal() }
+            guard shown != shownValue else { return }
+            if !focused || goalValue == shownValue { goalValue = shown }
+            shownValue = shown
         }
     }
 

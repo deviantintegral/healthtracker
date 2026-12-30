@@ -155,19 +155,19 @@ final class TodayTests: XCTestCase {
         // nothing.
         openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
-        XCTAssertEqual(goalHistoryCount(in: app), 1)
+        XCTAssertEqual(goalHistoryCount(expecting: 1, in: app), 1)
         attachScreenshot(named: "Goal pre-filled in kJ", app: app)
         closeSettings(in: app)
         openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
-        XCTAssertEqual(goalHistoryCount(in: app), 1, "Closing Settings saved the unchanged goal")
+        XCTAssertEqual(goalHistoryCount(expecting: 1, in: app), 1, "Closing Settings saved the unchanged goal")
 
         // Empty saves nothing; the field shows the goal again.
         replaceGoal(with: "", in: app)
         closeSettings(in: app)
         openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
-        XCTAssertEqual(goalHistoryCount(in: app), 1, "An empty goal was saved")
+        XCTAssertEqual(goalHistoryCount(expecting: 1, in: app), 1, "An empty goal was saved")
 
         #if os(macOS)
         // Return saves at once; Undo Set Goal puts the earlier goal back.
@@ -200,7 +200,7 @@ final class TodayTests: XCTestCase {
         )
         openSettings("myGoals", in: app)
         expectGoalField("8000", in: app)
-        XCTAssertEqual(goalHistoryCount(in: app), 2, "Closing Settings didn't save the new goal")
+        XCTAssertEqual(goalHistoryCount(expecting: 2, in: app), 2, "Closing Settings didn't save the new goal")
         closeSettings(in: app)
 
         XCTContext.runActivity(named: "Protein and sodium goals: set, see on Today, clear and undo") { _ in
@@ -217,6 +217,13 @@ final class TodayTests: XCTestCase {
         #if os(iOS)
         let sodium = app.descendants(matching: .any).matching(identifier: "nutrientGoal.sodium").firstMatch
         scroll(to: sodium, in: element("settings-form", in: app), maxDrags: 16)
+        #else
+        // A click can land before the window is key: click again. Only here,
+        // so the sodium field still has to keep the focus of one click.
+        press("nutrientGoal.protein", in: app)
+        if !waitForKeyboardFocus("nutrientGoal.protein", in: app, timeout: 2) {
+            press("nutrientGoal.protein", in: app)
+        }
         #endif
         enterNutrientGoal("120", into: "nutrientGoal.protein", in: app)
         #if os(iOS)
@@ -589,13 +596,14 @@ final class TodayTests: XCTestCase {
     }
 
     /// How many goals Goal History lists, once the first has appeared. On
-    /// iOS it scrolls down to the history, My Goals' last section, and back
-    /// up to the Daily Goal.
+    /// iOS it scrolls down until the last of the `expected` rows is on the
+    /// screen, because the form loads rows as they appear, and back up to the
+    /// Daily Goal.
     @MainActor
-    private func goalHistoryCount(in app: XCUIApplication) -> Int {
+    private func goalHistoryCount(expecting expected: Int, in app: XCUIApplication) -> Int {
         #if os(iOS)
         let form = element("settings-form", in: app)
-        scroll(to: goalHistoryRow(0, in: app), in: form, maxDrags: 8)
+        scroll(to: goalHistoryRow(expected - 1, in: app), in: form, maxDrags: 8)
         #endif
         _ = element("goal-history-row", in: app)
         let count = app.descendants(matching: .any).matching(identifier: "goal-history-row").count
