@@ -26,7 +26,7 @@ struct BrandCheckTests {
 
     @Test(arguments: [
         // As it should be, whatever the case or punctuation.
-        "Old El Paso", "OLD EL PASO", "Presidents Choice", "Old-El-Paso",
+        "Old El Paso", "OLD EL PASO", "Presidents Choice", "Old-El-Paso", "Ben Jerry's",
         // Brands that are one word, and one the list doesn't have.
         "Doritos", "Dole", "Wowbutter", "Philadelphia", "Compliments", "Acmefoodworks",
         // Near a listed brand isn't enough.

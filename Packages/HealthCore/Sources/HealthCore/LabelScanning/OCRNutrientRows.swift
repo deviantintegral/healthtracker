@@ -25,20 +25,30 @@ public enum OCRNutrientRows {
     /// Rows whose name OCR damaged in a way that still points at one nutrient
     /// (`damagedName`): "Calorie s 150", "Sugers / Sucnes 1 g". They can
     /// confirm a value the model read, and are too weak to fill or replace
-    /// one. None is given for a nutrient that has a clear row, even when its
-    /// clear rows disagree.
+    /// one. None is given for a nutrient that another line names clearly with
+    /// an amount, even one that gives no row: two columns, or lines that
+    /// disagree.
     static func damagedRows(in page: RecognizedPage) -> [ScannedLabel.NutrientRow] {
-        let candidates = candidates(in: page)
-        let clear = Set(candidates.filter { !$0.isDamaged }.map(\.key.nutrient))
-        return agreed(candidates.filter { $0.isDamaged && !clear.contains($0.key.nutrient) }).map(\.row)
+        let texts = page.tableRows.isEmpty ? recognisedLines(page) : lines(page.tableRows.flatMap { $0 })
+        let named = Set(texts.flatMap(segments).filter { !$0.amounts.isEmpty }.compactMap { segment in
+            // Salt is where sodium comes from when a label states only salt.
+            name(segment.words).map { $0.1 ?? .sodium }
+        })
+        return agreed(candidates(in: page).filter { candidate in
+            candidate.isDamaged && candidate.key.nutrient.map { !named.contains($0) } ?? false
+        }).map(\.row)
     }
 
     private static func candidates(in page: RecognizedPage) -> [Candidate] {
-        let recognised = lines(page.prominentLines.isEmpty ? [page.transcript] : page.prominentLines)
+        let recognised = recognisedLines(page)
         if page.tableRows.isEmpty, recognised.filter(isLoneAmount).count >= 2 { return [] }
         return page.tableRows.isEmpty
             ? recognised.flatMap(scan)
             : page.tableRows.flatMap(scan(tableRow:))
+    }
+
+    private static func recognisedLines(_ page: RecognizedPage) -> [String] {
+        lines(page.prominentLines.isEmpty ? [page.transcript] : page.prominentLines)
     }
 
     /// The candidates' readings, one for each key, without those whose
@@ -239,8 +249,9 @@ public enum OCRNutrientRows {
     ///
     /// - It is one word split in two: "Calorie s".
     /// - It is a name in two languages, one word each, and both sides point
-    ///   at the same nutrient though a letter is off: "Sugers / Sucnes". One
-    ///   side alone isn't enough.
+    ///   at the same nutrient though a letter after the first is off:
+    ///   "Sugers / Sucnes". One side alone isn't enough. The first letter
+    ///   counts because "nsaturated" is unsaturated fat.
     ///
     /// Any other word ("Added Sugers", "Calorie s from Fat") could name
     /// another row, so it gives nothing.
@@ -251,7 +262,7 @@ public enum OCRNutrientRows {
             let word = side.joined()
             if let nutrient = NutrientNameMatcher.oneWordNames[word], side.count <= 2 { return (word, nutrient) }
             guard sides.count == 2, side.count == 1 else { return nil }
-            let fits = NutrientNameMatcher.longNames.filter { PackageText.isClose(word, to: $0.1) }
+            let fits = NutrientNameMatcher.longNames.filter { word.first == $0.1.first && PackageText.isClose(word, to: $0.1) }
             guard let (nutrient, name) = fits.first, fits.allSatisfy({ $0.0 == nutrient }) else { return nil }
             return (name, nutrient)
         }

@@ -121,9 +121,38 @@ struct LabelCrossCheckTests {
         #expect(reasons(energyAndSugars("Calorie s 150", "Calorie s 160"), .energy) == [.unconfirmed])
         // A clear row wins.
         #expect(reasons(energyAndSugars("Calories 160", "Calorie s 150"), .energy) == [.replacedFromText(read: 150, stated: 160)])
+        // A row named clearly blocks it too when its amounts give no row.
+        #expect(reasons(energyAndSugars("Sugars 8 g 9 g", "Sugar s 1 g"), .totalSugars) == [.unconfirmed])
+        let table = LabelDraftBuilder.build(
+            from: scanned(Row(name: "Fat", amount: "6", unit: "g"), Row(name: "Sugars", amount: "1", unit: "g")),
+            panel: RecognizedPage(tableRows: [["Fat 6 g"], ["Sugars 8 g", "9 g"], ["Sugers / Sucnes 1 g"]])
+        )
+        #expect(reasons(table, .totalSugars) == [.unconfirmed])
+        // So does salt, for sodium.
+        let salt = build(
+            scanned(Row(name: "Fat", amount: "6", unit: "g"), Row(name: "Sodium", amount: "10", unit: "mg")),
+            "Fat 6 g", "Salt 1 g", "Salt 2 g", "Sod ium 10 mg"
+        )
+        #expect(reasons(salt, .sodium) == [.unconfirmed])
         // A second column hides every row.
         let columns = energyAndSugars("Calorie s 150", "12 g", "4 g")
         #expect(columns.flags.isEmpty)
+    }
+
+    /// "Unsaturated / Insaturés", also without their first letters.
+    @Test func unsaturatedFatDoesNotConfirmSaturatedFat() {
+        let model = scanned(Row(name: "Fat", amount: "6", unit: "g"), Row(name: "Saturated", amount: "5", unit: "g"))
+        for line in ["nsaturated / nsaturés 5 g", "Un saturated / In saturés 5 g", "Unsaturated / Insaturés 5 g"] {
+            #expect(reasons(build(model, "Fat 6 g", line), .saturatedFat) == [.unconfirmed])
+        }
+        #expect(reasons(build(model, "Fat 6 g", "Saturnted / satunés 5 g"), .saturatedFat) == [])
+    }
+
+    /// It vouches for its own value only, so it doesn't put others in doubt.
+    @Test func aDamagedRowDoesNotCountTowardsDoubtingOthers() {
+        let model = scanned(Row(name: "Calories", amount: "150", unit: ""), Row(name: "Fat", amount: "6", unit: "g"))
+        #expect(reasons(build(model, "Calorie s 150"), .totalFat) == [])
+        #expect(reasons(build(model, "Calories 150"), .totalFat) == [.unconfirmed])
     }
 
     @Test func missingCaloriesAreFlaggedAndOtherMissingValuesAreNot() {

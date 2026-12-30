@@ -30,11 +30,12 @@ enum LabelCrossCheck {
         // Rows with a damaged name only confirm: exactly the model's value, or
         // they say nothing.
         let damaged = LabelNormalizer.normalize(ScannedLabel(nutrients: OCRNutrientRows.damagedRows(in: panel))).nutrients
+        let confirmedByDamaged = Set(model.knownNutrients.filter { nutrient in
+            guard text[nutrient] == nil, let value = model[nutrient], let stated = damaged[nutrient] else { return false }
+            return abs(value - stated) <= noise
+        })
         let confirmed = Set(model.knownNutrients.filter { nutrient in
-            guard let value = model[nutrient] else { return false }
-            guard let stated = text[nutrient] else {
-                return damaged[nutrient].map { abs(value - $0) <= noise } ?? false
-            }
+            guard let value = model[nutrient], let stated = text[nutrient] else { return false }
             let allowed = nutrient == .energy && energyInKilojoulesOnly ? kilojouleRounding : noise
             return abs(value - stated) <= allowed
         })
@@ -56,10 +57,10 @@ enum LabelCrossCheck {
                 nutrients[nutrient] = stated
                 reason = .filledFromText
             case (nil, _?):
-                if confirmed.contains(nutrient) { break }
+                if confirmedByDamaged.contains(nutrient) { break }
                 // Doubtful only when the text confirms at least half of the
                 // model's other values: a poorly read label confirms few, and
-                // would otherwise flag every row.
+                // would otherwise flag every row. Damaged rows don't count.
                 let others = model.knownNutrients.count - 1
                 if others > 0, confirmed.count * 2 >= others {
                     reason = .unconfirmed

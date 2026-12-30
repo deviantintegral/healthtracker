@@ -33,9 +33,10 @@ enum BrandChecks {
 
     private static func letters(_ text: String) -> String { foldedWords(text).joined() }
 
-    /// Words as spaces and hyphens separate them: "Bob's" is one.
+    /// Words as spaces and hyphens separate them: "Bob's" is one, and "&"
+    /// is none.
     private static func wordCount(_ text: String) -> Int {
-        text.split { $0.isWhitespace || $0 == "-" }.count
+        text.split { $0.isWhitespace || $0 == "-" }.count { !foldedWords(String($0)).isEmpty }
     }
 
     /// Well-known grocery brands of two words or more. Leave out a brand that
