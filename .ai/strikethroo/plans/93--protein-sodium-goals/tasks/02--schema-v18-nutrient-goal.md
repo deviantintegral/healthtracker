@@ -2,7 +2,7 @@
 id: 2
 group: "persistence"
 dependencies: [1]
-status: "pending"
+status: "in-progress"
 created: 2026-12-29
 skills:
   - swiftdata

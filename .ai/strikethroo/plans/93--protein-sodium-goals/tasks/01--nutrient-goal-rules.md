@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore"
 dependencies: []
-status: "in-progress"
+status: "completed"
 created: 2026-12-29
 skills:
   - swift
@@ -19,10 +19,10 @@ Decide everything about a nutrient goal on plain values: kind, winning record, h
 swift, swift-testing
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthCore/Sources/HealthCore/Goals/NutrientGoals.swift` holds `NutrientGoalKind`, `NutrientGoalRule`, `NutrientGoalRecord`, `NutrientGoalSelector` and `NutrientGoalProgress`. `NutrientGoalText.swift` beside it holds the wording.
-- [ ] Every row of the plan's state table has a test for the amount text, the state line and the spoken text. An incomplete limit at or below its amount is `.unsettled` and its texts never contain "under limit".
-- [ ] `Nutrient.format` is in HealthCore with a locale parameter, and the app's copy in `HealthTracker/Shared/Units.swift` is gone.
-- [ ] `cd Packages/HealthCore && swift test` passes with no warnings.
+- [x] `Packages/HealthCore/Sources/HealthCore/Goals/NutrientGoals.swift` holds `NutrientGoalKind`, `NutrientGoalRule`, `NutrientGoalRecord`, `NutrientGoalSelector` and `NutrientGoalProgress`. `NutrientGoalText.swift` beside it holds the wording.
+- [x] Every row of the plan's state table has a test for the amount text, the state line and the spoken text. An incomplete limit at or below its amount is `.unsettled` and its texts never contain "under limit".
+- [x] `Nutrient.format` is in HealthCore with a locale parameter, and the app's copy in `HealthTracker/Shared/Units.swift` is gone.
+- [x] `cd Packages/HealthCore && swift test` passes with no warnings.
 
 ## Technical Requirements
 Foundation only. Shown and spoken text uses curly apostrophes and follows `docs/ui-text.md`. Follow `WeightGoalText` for structure (compact and spoken).

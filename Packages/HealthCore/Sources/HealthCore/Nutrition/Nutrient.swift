@@ -1,3 +1,5 @@
+import Foundation
+
 /// The unit each nutrient is stored in.
 public enum NutrientUnit: String, Codable, Sendable {
     case kilocalories = "kcal"
@@ -47,6 +49,12 @@ public enum Nutrient: String, CaseIterable, Codable, Sendable, Identifiable {
         case .vitaminA, .vitaminD:
             .micrograms
         }
+    }
+
+    /// An amount in this nutrient's unit, to at most one decimal: "12.5 g".
+    /// The app shows energy with `EnergyUnit.format(kilocalories:)` instead.
+    public func format(_ amount: Double, locale: Locale = .current) -> String {
+        "\(amount.formatted(.number.precision(.fractionLength(0...1)).locale(locale))) \(unit.rawValue)"
     }
 
     /// English label name. The app localizes it for display.
