@@ -34,7 +34,7 @@ Runs in the `swift:6.4` container. It runs `swift test -Xswiftc -warnings-as-err
 
 The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
 
-- **`macos`** runs the HealthStore, HealthSync, LabelScanning and HealthIntents package tests. Then it builds the `HealthTracker` scheme with `build-for-testing`, checks build warnings, and runs `test-without-building` (unit tests and UI tests) on macOS, with ad-hoc signing.
+- **`macos`** runs the HealthStore, HealthSync, LabelScanning and HealthIntents package tests. Then it builds the `HealthTracker` scheme with `build-for-testing`, checks build warnings, and runs `test-without-building` (unit tests and UI tests) on macOS, with ad-hoc signing. In a run of everything, the evidence tests have a step of their own after the gate tests, with its own time limit and result bundle. Slow or failed gate tests then don't hide what the evidence tests find.
 - **`simulator`** runs the same scheme on an iPhone simulator, unsigned. It picks the first iPhone on the newest iOS runtime, builds, checks warnings, boots the simulator, then tests. Failed tests are retried once, and each retried test is reported as a warning.
 - **The iPad** runs only in a run of everything: the `ui-evidence` label, the nightly run and manual runs.
 
@@ -46,7 +46,7 @@ After each build, `.github/scripts/check-app-bundles.sh` fails the job if the wa
 
 `HealthTracker (iOS Simulator + macOS)` is the one required check. It passes when the jobs above passed or were skipped.
 
-It also merges the jobs' `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in pull request descriptions. When the iPhone tests are split into shards, the folders are `ios-1/` and `ios-2/`.
+It also merges the jobs' `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings into the `ui-media` artifact, in `macos/`, `macos-evidence/`, `ios/` and `ipad/` folders, for embedding in pull request descriptions. When the iPhone tests are split into shards, the folders are `ios-1/` and `ios-2/`.
 
 Each job uploads its artifacts through `.github/actions/upload-diagnostics`, which tries once more after 30 seconds and only warns if both tries fail. Artifacts are for reading results, so a dropped upload never fails a job whose tests passed.
 
@@ -56,8 +56,13 @@ Each job uploads its artifacts through `.github/actions/upload-diagnostics`, whi
 | --- | --- | --- |
 | Job | 70 minutes | 80 minutes |
 | Test step | 35 minutes | 50 minutes |
-| Job, in a run of every gate test | 110 minutes | 110 minutes |
-| Test step, in a run of every gate test | 75 minutes | 80 minutes |
+| Job, in a run of every gate test | 150 minutes | 140 minutes |
+| Test step, in a run of every gate test | 75 minutes | 100 minutes |
+| Evidence step, in a run of everything | 40 minutes | None: part of the test step |
+
+In December 2026, full runs took 48 to 53 minutes for the macOS gate tests, 20 to 22 for the macOS evidence tests, up to 72 for an iPhone shard and up to 63 for the iPad. Raise a limit, or split the work, before a normal run comes within 15 minutes of it.
+
+When a macOS test step passes its limit, a later step stops the `xcodebuild` it left running, so the results of the tests that did run are uploaded.
 
 The non-blocking quarantine step has 20 minutes. Each test has an XCTest execution time allowance of 5 minutes, or up to 10 for a test that sets a longer `executionTimeAllowance`. A test past its allowance fails with a spindump attached.
 

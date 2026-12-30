@@ -86,6 +86,8 @@ Add the `ui-evidence` label to run every evidence test, the full iPad list and e
 
 Adding a label doesn't start a run, so re-run the workflow afterwards. The label is read when the run starts, and it doesn't make a draft run the Apple jobs. Add it once, when the code is final, and remove it after.
 
+In such a run, the macOS screenshots of evidence tests are in the `ui-media` artifact's `macos-evidence/` folder.
+
 ### Quarantine
 
 `.github/scripts/ui-test-quarantine.txt` lists tests known to fail on unchanged `main`, one `Class/test #ISSUE` per line. Blocking runs skip them. A separate, non-blocking step runs them in every run of all the gate tests (4-hourly, nightly, manual and `ui-evidence` runs), and in a pull request that changes that test's file. It reports a failure as a warning only.

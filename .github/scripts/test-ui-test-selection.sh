@@ -498,6 +498,22 @@ check "--quarantined ipad" "" "$(qrun --quarantined ipad all)"
 check "--quarantined with no list" "" "$(UI_TEST_QUARANTINE=/nonexistent "$script" --quarantined macos all 2>/dev/null)"
 "$script" --quarantined >/dev/null 2>&1 && fail "--quarantined without a job should be refused"
 
+# --evidence JOB [SELECTION...]: exactly the evidence tests a run of every
+# gate test (`none`) skips, so the two steps of the macOS job together run
+# what `all` runs. A quarantined evidence test is in neither.
+for job in macos ios; do
+  check "--evidence $job all is what none skips" \
+    "$("$script" $job none 2>/dev/null | sed -n 's/^-skip-testing://p' | LC_ALL=C sort)" \
+    "$("$script" --evidence $job all 2>/dev/null | sed -n 's/^-only-testing://p' | LC_ALL=C sort)"
+  check "--evidence $job leaves out a quarantined test" "0" "$(qrun --evidence $job all | grep -cxF -e "$q_today" || true)"
+  check "--evidence $job none" "" "$(qrun --evidence $job none)"
+  check "--evidence $job a changed test file" "TodayTests" \
+    "$(qrun --evidence $job HealthTrackerUITests/TodayTests.swift | sed -E 's#^.*UITests/([^/]*)/.*#\1#' | sort -u)"
+done
+[ -n "$(qrun --evidence macos all)" ] || fail "--evidence macos all prints nothing"
+check "--evidence ipad" "" "$(qrun --evidence ipad all)"
+"$script" --evidence >/dev/null 2>&1 && fail "--evidence without a job should be refused"
+
 # --check on the list.
 qcheck() {
   # qcheck NAME LINE EXPECTED_MESSAGE (empty: it must pass)

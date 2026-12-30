@@ -457,8 +457,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
-    # 20 more than the step limits above need, for the quarantine step.
-    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 110 || 70 }}
+    # The step limits below (75 for the gate tests, 40 for the evidence tests
+    # and 20 for the quarantined ones in a full run) and about 15 for setup,
+    # package tests, build and uploads.
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 150 || 70 }}
     env:
       # Debug builds show this commit after the version (plan 50). A PR's checkout is GitHub's merge commit, so pass the PR head instead.
       HEALTHTRACKER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -521,12 +523,14 @@ jobs:
       - name: Check app bundle contents
         run: .github/scripts/check-app-bundles.sh macos
 
-      # Gate tests, plus the evidence tests `changes` selected.
+      # Gate tests, plus the evidence tests `changes` selected. In a run of
+      # everything (`all`) the evidence tests have the next step instead.
       #
-      # The step normally takes 10-19 minutes. A full run takes about 45-50
-      # minutes on main (runs 48470897066, 48647011310) and hit the old
-      # 55-minute limit in #278's. Plan 65 (#292) is cutting gate time. The
-      # time limit stops a hung runner VM early instead of letting it run
+      # The step normally takes 10-19 minutes. In a full run the gate tests
+      # take 48-53 minutes. With the evidence tests' 20-22 minutes in the same
+      # step, 3 of 4 nightly runs hit its 75-minute limit (#449), which lost
+      # every result and screenshot of the job. The time limit stops a hung
+      # runner VM early instead of letting it run
       # for over an hour. In runs 47429831929 and 47431272032, WindowServer
       # hung inside the VM's paravirtual GPU driver
       # (AppleParavirtWorkQueue::addCommandLocked). Every AppKit call then blocked, including the app's NSApplication
@@ -547,50 +551,60 @@ jobs:
         env:
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
+          # Without the evidence tests when the next step runs them.
+          [ "$SELECTION" != all ] || SELECTION=none
           arguments=$(.github/scripts/ui-test-selection.sh macos "$SELECTION") || exit 1
           selection=()
           while IFS= read -r argument; do
             [ -n "$argument" ] && selection+=("$argument")
           done <<< "$arguments"
-          set -o pipefail
-          mkdir -p build
-          : > build/macos-test.log
-          .github/scripts/hang-watchdog.sh build/macos-test.log build/hang-diagnostics &
-          watchdog=$!
-          status=0
-          xcodebuild test-without-building \
-            -project HealthTracker.xcodeproj \
-            -scheme HealthTracker \
-            -destination 'platform=macOS' \
-            -resultBundlePath build/results/macos.xcresult \
-            "${selection[@]}" \
-            -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 300 \
-            -maximum-test-execution-time-allowance 600 \
-            CODE_SIGN_IDENTITY=- \
-            CODE_SIGNING_REQUIRED=NO \
-            DEVELOPMENT_TEAM="" \
-            -enableCodeCoverage NO \
-            COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build/macos-test.log || status=$?
-          kill "$watchdog" 2>/dev/null || true
-          # A narrow selection that ran no test passed nothing: SmokeTests
-          # always runs in one, so an empty log means a wrong test name.
-          if [ "$status" -eq 0 ] && printf '%s\n' "${selection[@]}" | grep -q '^-only-testing:' &&
-            ! grep -qE "^Test Case '.*' (passed|failed)" build/macos-test.log; then
-            echo "::error::The macOS job was given tests (${selection[*]}) and ran none. Check the test map in .github/scripts/ui-test-selection.sh."
-            status=1
+          .github/scripts/run-macos-ui-tests.sh macos "${selection[@]}"
+
+      # Every evidence test, in a run of everything. A step of its own, with
+      # its own time limit and result bundle, so slow or failed gate tests
+      # don't hide what these find, or the other way round.
+      - name: Test evidence (macOS)
+        id: evidence
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' && needs.changes.outputs.selection == 'all' }}
+        timeout-minutes: 40
+        env:
+          SELECTION: ${{ needs.changes.outputs.selection }}
+        run: |
+          # The Test step failed on the runner GPU hang (#78), and this one
+          # would only wait on the same WindowServer.
+          if [ -f build/hang-diagnostics/windowserver-hung ]; then
+            echo "::warning::Evidence tests skipped: WindowServer stopped answering in the Test step (#78)."
+            exit 0
           fi
-          exit "$status"
+          arguments=$(.github/scripts/ui-test-selection.sh --evidence macos "$SELECTION") || exit 1
+          selection=()
+          while IFS= read -r argument; do
+            [ -n "$argument" ] && selection+=("$argument")
+          done <<< "$arguments"
+          .github/scripts/run-macos-ui-tests.sh macos-evidence "${selection[@]}"
+
+      # A step past its time limit leaves xcodebuild running. Stopping it
+      # frees the screen for the quarantined tests and finishes the result
+      # bundle, so the uploads below have what did run.
+      - name: Stop a timed-out test run
+        if: ${{ !cancelled() && (steps.test.outcome == 'failure' || steps.evidence.outcome == 'failure') }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          pkill -f hang-watchdog.sh || true
+          .github/scripts/stop-xcodebuild.sh
 
       # Gate seconds and launches per class against ui-test-budget.txt, in the
-      # job summary. Report only: warnings, never a failure. It reads the Test
-      # step's log, not the quarantine step's.
+      # job summary. Report only: warnings, never a failure. It reads the logs
+      # of the Test and evidence steps, not the quarantine step's.
       - name: UI test budget
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         continue-on-error: true
         run: |
           [ -f build/macos-test.log ] || exit 0
-          out=$(.github/scripts/ui-test-budget.sh macos build/macos-test.log) || exit 0
+          logs=(build/macos-test.log)
+          [ ! -f build/macos-evidence-test.log ] || logs+=(build/macos-evidence-test.log)
+          out=$(.github/scripts/ui-test-budget.sh macos "${logs[@]}") || exit 0
           { echo '### UI test budget (macOS)'; printf '%s\n' "$out" | grep -v '^::warning::' || true; } >> "$GITHUB_STEP_SUMMARY"
           printf '%s\n' "$out" | grep '^::warning::' || true
 
@@ -606,7 +620,7 @@ jobs:
           LABEL: macOS
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
-          # The Test step's watchdog stopped it on the runner GPU hang (#78):
+          # A watchdog stopped an earlier step on the runner GPU hang (#78):
           # this step would only wait out its timeout on the same WindowServer.
           if [ -f build/hang-diagnostics/windowserver-hung ]; then
             echo "::warning::Quarantined tests skipped: WindowServer stopped answering in the Test step (#78)."
@@ -680,7 +694,9 @@ jobs:
 
       - name: Export UI test media
         if: always()
-        run: .github/scripts/export-ui-media.sh macos
+        run: |
+          .github/scripts/export-ui-media.sh macos
+          .github/scripts/export-ui-media.sh macos-evidence
 
       - name: Upload UI test media
         if: always()
@@ -706,8 +722,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
-    # 20 more than the step limits above need, for the quarantine step.
-    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 110 || 80 }}
+    # 20 more than the Test step's limit and the setup need, for the
+    # quarantine step.
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 140 || 80 }}
     env:
       # Debug builds show this commit after the version (plan 50). A PR's checkout is GitHub's merge commit, so pass the PR head instead.
       HEALTHTRACKER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -840,12 +857,13 @@ jobs:
       # classes. A narrow run (iPad always, iPhone with -only-testing:) fails
       # if it ran no test, so a wrong name can't pass.
       #
-      # Passing runs take up to about 45 minutes (iPhone) and 40 (iPad), so
-      # 50 minutes (80 in a full run) ends a hung run instead of letting it
-      # hold a runner until the 6-hour job limit (run 47527074806 sat in
-      # this step for 3.5 hours). It stays under the job's limit (60
-      # minutes, or 90), so the upload steps below still run after it. The macOS step's watchdog also runs here: if the test output
-      # stops for 90 seconds it writes system-wide spindumps, which include
+      # In a full run, an iPhone shard has taken up to 72 minutes on a slow
+      # runner (run 51895118731) and the iPad 63, so 100 minutes (50 in a
+      # narrow run) ends a hung run instead of letting it hold a runner until
+      # the 6-hour job limit (run 47527074806 sat in this step for 3.5
+      # hours). It stays under the job's limit, so the upload steps below
+      # still run after it. The macOS step's watchdog also runs here: if the
+      # test output stops for 90 seconds it writes system-wide spindumps, which include
       # the simulator's processes, to build/hang-diagnostics, and it stops
       # the run if WindowServer stops answering too.
       #
@@ -857,7 +875,7 @@ jobs:
       - name: Test
         id: test
         if: steps.sim.outputs.destination != ''
-        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 80 || 50 }}
+        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 100 || 50 }}
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
           LABEL: ${{ matrix.label }}
@@ -1036,7 +1054,7 @@ jobs:
   # The required status check. It keeps the name the `main` ruleset
   # requires and passes only when every Apple job passed or was skipped
   # (docs-only and draft PRs). It also merges the per-job artifacts into the single
-  # `xcresults` and `ui-media` artifacts (folders macos/, ios/, ipad/), so
+  # `xcresults` and `ui-media` artifacts (folders macos/, macos-evidence/, ios/, ipad/), so
   # `gh run download <run-id> -n ui-media` still gets everything.
   apple:
     name: HealthTracker (iOS Simulator + macOS)
