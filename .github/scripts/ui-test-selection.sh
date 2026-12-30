@@ -7,6 +7,7 @@
 #        ui-test-selection.sh --shard K/N ios [SELECTION...]
 #        ui-test-selection.sh --shard-count [SELECTION...]
 #        ui-test-selection.sh --quarantined JOB [SELECTION...]
+#        ui-test-selection.sh --evidence JOB [SELECTION...]
 #        ui-test-selection.sh --check
 #
 #   JOB        macos, ios or ipad
@@ -71,6 +72,12 @@
 #               class is named as a word. Nothing otherwise, and nothing for
 #               ipad; the step then has nothing to do.
 #
+# Evidence tests on their own: `--evidence JOB [SELECTION...]` prints
+# -only-testing: for each evidence test of the evidence-selected classes
+# (every class for `all`), without the quarantined ones, and nothing for
+# ipad. The macOS job runs them in a step of their own in a run of everything,
+# after `macos none`, which is every gate test: together they are `macos all`.
+#
 # The map (`gate_map` below, the only copy) takes each path to its first
 # matching line: `PREFIX Class...` (those gate classes, most relevant first:
 # a folder's own classes lead), `PREFIX smoke` (no UI test beyond
@@ -121,19 +128,22 @@
 set -eo pipefail
 
 usage() {
-  sed -n '6,10p' "$0" >&2
+  sed -n '6,11p' "$0" >&2
   exit 2
 }
 
 [ $# -ge 1 ] || usage
 shard=""
 quarantined=false
-if [ "$1" = --quarantined ]; then
-  [ $# -ge 2 ] || usage
-  quarantined=true
-  shift
-fi
-if ! $quarantined && [ "$1" = --shard ]; then
+evidence_only=false
+case "$1" in
+  --quarantined|--evidence)
+    [ $# -ge 2 ] || usage
+    if [ "$1" = --evidence ]; then evidence_only=true; else quarantined=true; fi
+    shift
+    ;;
+esac
+if ! $quarantined && ! $evidence_only && [ "$1" = --shard ]; then
   [ $# -ge 3 ] || usage
   shard="$2"
   shift 2
@@ -149,7 +159,7 @@ case "$job" in
   macos|ios|ipad|--check|--shard-count) ;;
   *) usage ;;
 esac
-if $quarantined; then
+if $quarantined || $evidence_only; then
   case "$job" in
     macos|ios|ipad) ;;
     *) usage ;;
@@ -558,6 +568,30 @@ if $quarantined; then
   exit 0
 fi
 
+# The evidence tests the test file $1 declares, one per line.
+evidence_tests() {
+  sed -nE 's/^[[:space:]]*func (testEvidence[A-Za-z0-9_]*)[[:space:]]*\(.*$/\1/p' "$1"
+}
+
+# --evidence: the evidence tests alone (see the header).
+if $evidence_only; then
+  [ "$job" = ipad ] && exit 0
+  listed=" $(quarantine_lines | awk '{ print $1 }' | tr '\n' ' ')"
+  for file in "$tests_dir"/*.swift; do
+    [ -f "$file" ] || continue
+    class=$(class_of "$file")
+    [ -n "$class" ] || continue
+    is_selected "$class" || continue
+    evidence_tests "$file" | while read -r test; do
+      case "$listed" in
+        *" $class/$test "*) ;;
+        *) echo "-only-testing:HealthTrackerUITests/$class/$test" ;;
+      esac
+    done
+  done
+  exit 0
+fi
+
 # Skips for the evidence tests of every class that isn't selected for
 # evidence. With a run set (narrow mode), only classes in it.
 print_skips() {
@@ -571,7 +605,7 @@ print_skips() {
       *" $class "*) ;;
       " "*) continue ;;
     esac
-    sed -nE 's/^[[:space:]]*func (testEvidence[A-Za-z0-9_]*)[[:space:]]*\(.*$/\1/p' "$file" |
+    evidence_tests "$file" |
       while read -r test; do
         echo "-skip-testing:HealthTrackerUITests/$class/$test"
       done

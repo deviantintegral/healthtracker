@@ -44,7 +44,10 @@ final class FoodDetailTests: XCTestCase {
         XCTContext.runActivity(named: "aTapOpensTheDetails") { _ in aTapOpensTheDetails(in: app) }
         XCTContext.runActivity(named: "logFromTheDetails") { _ in logFromTheDetails(in: app) }
         #if os(iOS)
-        XCTContext.runActivity(named: "shortcutsWorkOverTheDetails") { _ in shortcutsWorkOverTheDetails(in: app) }
+        // iPhone only: see the function.
+        if !hasInspector {
+            XCTContext.runActivity(named: "shortcutsWorkOverTheDetails") { _ in shortcutsWorkOverTheDetails(in: app) }
+        }
         #endif
         #if os(macOS)
         XCTContext.runActivity(named: "foodMenuLogsOneSelectedFood") { _ in foodMenuLogsOneSelectedFood(in: app) }
@@ -57,14 +60,12 @@ final class FoodDetailTests: XCTestCase {
     /// shows only favourites, or all foods again.
     @MainActor
     private func toolbarMenus(in app: XCUIApplication) {
-        press("foods-add-menu", in: app)
+        openFoodsAddMenu(in: app)
         for item in ["add-food", "add-recipe", "import-recipe-link-or-photos", "import-recipe-file"] {
-            _ = element(item, in: app)
+            _ = foodsAddItem(item, in: app)
         }
         attachFullScreenshot(named: "Food detail 01 The + menu")
-        let newRecipe = element("add-recipe", in: app)
-        waitUntilSettled(newRecipe)
-        press(newRecipe)
+        press(foodsAddItem("add-recipe", in: app))
         _ = element("recipe-name", in: app)
         closeEditor(in: app)
 
@@ -77,8 +78,13 @@ final class FoodDetailTests: XCTestCase {
 
     #if os(iOS)
     /// With a food's details open, a hardware keyboard's shortcuts for new
-    /// foods and recipes open their forms, from another tab too. On iPhone
-    /// the details close first: they cover the list that opens the forms.
+    /// foods and recipes open their forms, from another tab too. The details
+    /// close first: they cover the list that opens the forms.
+    ///
+    /// Not on iPad, where the details sit beside the list. A key sent there
+    /// with `typeKey` leaves the simulator acting as if a hardware keyboard
+    /// were attached, for every later test: number pads float over the form,
+    /// and the first tap outside one only closes it (#449).
     @MainActor
     private func shortcutsWorkOverTheDetails(in app: XCUIApplication) {
         let requests: [(key: String, modifiers: XCUIElement.KeyModifierFlags, field: String, from: String?)] = [
@@ -226,10 +232,10 @@ final class FoodDetailTests: XCTestCase {
             waitUntilSettled(element("food-row-\(soup)", in: app))
             attachScreenshot(named: "Detail evidence 1 Foods, \(appearance)", app: app)
             #if os(iOS)
-            press("foods-add-menu", in: app)
-            _ = element("import-recipe-file", in: app)
+            openFoodsAddMenu(in: app)
+            _ = foodsAddItem("import-recipe-file", in: app)
             attachFullScreenshot(named: "Detail evidence 2 The + menu, \(appearance)")
-            press("add-food", in: app)
+            press(foodsAddItem("add-food", in: app))
             _ = element("food-name", in: app)
             press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
             XCTAssertTrue(waitUntilGone("food-name", in: app))

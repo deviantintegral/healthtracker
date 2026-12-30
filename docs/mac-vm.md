@@ -106,7 +106,7 @@ scripts/mac-vm/run.sh macos         # build, warnings check, gate tests on macOS
 scripts/mac-vm/run.sh macos --evidence  # ... and every evidence test
 scripts/mac-vm/run.sh ios           # the same on an iPhone simulator (also takes --evidence)
 scripts/mac-vm/run.sh ios --changed # only the gate tests this branch's changes reach, as a PR run selects them (also macos)
-scripts/mac-vm/run.sh ipad          # ... on an iPad simulator, CI's full iPad list
+scripts/mac-vm/run.sh ipad          # ... on the iPad simulator CI picks, CI's full iPad list
 scripts/mac-vm/run.sh all           # packages, macos and ios, one after another
 scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/TrendsTests
 scripts/mac-vm/run.sh sh xcodebuild -version
@@ -118,7 +118,7 @@ With a package name, `packages` runs that package only and passes the rest on to
 
 `build` runs `build-for-testing` for macOS and for the iPhone simulator, then CI's `.github/scripts/check-build-warnings.sh` on each result bundle. It fails on a compile error or any warning, naming the file and line, and runs no tests: run it before pushing an app change. `macos`, `ios` and `ipad` run the same build and check first, and stop there on a warning, as CI does.
 
-The test presets choose tests as CI does (see [UI tests](ui-tests.md#which-tests-a-run-chooses)): `macos` and `ios` run the gate tests, `--evidence` adds every evidence test (`testEvidence…`), and `ipad` runs CI's full iPad list. Explicit `-only-testing:` arguments replace that choice. Each test has CI's execution time allowance (5 minutes, 10 at most), so a hung test fails as it does in CI. `ios` runs all of the iPhone tests on the one VM, not in CI's two shards (see [Shards](ui-tests.md#shards)); to run one shard, pass its `.github/scripts/ui-test-selection.sh --shard K/N ios` arguments.
+The test presets choose tests as CI does (see [UI tests](ui-tests.md#which-tests-a-run-chooses)): `macos` and `ios` run the gate tests, `--evidence` adds every evidence test (`testEvidence…`), and `ipad` runs CI's full iPad list. Explicit `-only-testing:` arguments replace that choice. Each test has CI's execution time allowance (5 minutes, 10 at most), so a hung test fails as it does in CI. `ipad` picks its simulator by CI's rule, the first iPad on the newest iOS runtime. In December 2026 that was an iPad mini, whose narrow toolbar moves buttons into its *More* menu. `ios` uses an iPhone 17, which can differ from the iPhone CI picks. `ios` runs all of the iPhone tests on the one VM, not in CI's two shards (see [Shards](ui-tests.md#shards)); to run one shard, pass its `.github/scripts/ui-test-selection.sh --shard K/N ios` arguments.
 
 `--changed` (on `macos` and `ios`, not `ipad`) selects as a PR run would. The host lists the files changed since the merge base with `origin/main`, plus uncommitted and untracked ones, and sends them to the guest as `.changed-files`. The guest hands the list to `.github/scripts/ui-test-selection.sh`, as CI's `changes` job does, and that script decides what runs. With no merge base (fetch `origin/main`), `run.sh` warns and runs without `--changed`. `scripts/mac-vm/run.sh --print-changed` prints the list. A run with `-only-testing:` (from `--changed` or by hand) that ran no test fails, as in CI.
 
@@ -160,7 +160,7 @@ Jobs in other lanes run beside it, so cleanup has its own lock (`.lanes/cleanup.
 - Checkouts in `~/healthtracker-jobs` not used for 3 days. `run.sh` marks a checkout (`.last-used`) when it syncs it, and the job marks it again.
 - While the guest has under 25 GiB free, more checkouts, least recently used first. It never removes the running job's checkout, one whose lock is held, or one used in the last hour (a synced checkout may be waiting for a lane), and warns when the floor can't be reached without one.
 - DerivedData whose project no longer exists (Xcode records each folder's project in its `info.plist`), so a removed checkout's goes with it.
-- Unavailable simulators, and the data of shut-down simulators other than the two the presets use (iPhone 17 and iPad Pro 13-inch (M5)) once it passes 500 MB. In December 2026 the iPhone 18 Pro and iPad mini on `utm-mac-1` held 2–3 GB each. The two in use keep their data (5–10 GB), which saves a cold boot on the next job.
+- Unavailable simulators, and the data of shut-down simulators other than the two the presets use (iPhone 17 and the iPad CI picks) once it passes 500 MB. The two in use keep their data (5–10 GB), which saves a cold boot on the next job.
 
 A removed checkout costs one cold build the next time it is synced.
 

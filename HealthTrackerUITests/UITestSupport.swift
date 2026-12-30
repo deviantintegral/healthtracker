@@ -188,8 +188,10 @@ extension XCTestCase {
     func pressToolbarButton(_ identifier: String, label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         #if os(iOS)
         let button = app.buttons.matching(identifier: identifier).firstMatch
-        if !button.waitForExistence(timeout: 5) {
-            press(app.buttons.matching(identifier: "TopOverflowBarButtonItem").firstMatch)
+        let more = app.buttons.matching(identifier: "TopOverflowBarButtonItem").firstMatch
+        // No More menu either: wait on for the button, below.
+        if !button.waitForExistence(timeout: 5), more.waitToExist(timeout: 5) {
+            press(more)
             let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, label)).firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 10), "\(label) missing from the toolbar and its More menu", file: file, line: line)
             press(item)
@@ -199,16 +201,41 @@ extension XCTestCase {
         press(identifier, in: app, file: file, line: line)
     }
 
-    /// Chooses New Food (`add-food`), New Recipe (`add-recipe`) or a recipe
+    #if os(iOS)
+    /// Opens Foods' + menu. On iPad mini the toolbar has no room for it, and
+    /// it is a submenu, Add, of the More menu.
+    func openFoodsAddMenu(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        pressToolbarButton("foods-add-menu", label: "Add", in: app, file: file, line: line)
+    }
+
+    /// An item of Foods' open + menu, once it stops moving. It is found by
+    /// its title too, in case the More menu drops identifiers. An empty
+    /// list's own New Food button has the same title, but isn't the menu's.
+    func foodsAddItem(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let titles = [
+            "add-food": "New Food",
+            "add-recipe": "New Recipe",
+            "import-recipe-link-or-photos": "Import Recipe From a Link or Photos…",
+            "import-recipe-file": "Import Recipe File…",
+            "import-restaurant-menu": "Import Restaurant Menu…",
+        ]
+        let item = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR (label == %@ AND NOT identifier BEGINSWITH 'foods-empty-')",
+            identifier, titles[identifier] ?? identifier
+        )).firstMatch
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(identifier) missing from Foods' + menu", file: file, line: line)
+        waitUntilSettled(item)
+        return item
+    }
+    #endif
+
+    /// Chooses New Food (`add-food`), New Recipe (`add-recipe`) or an
     /// import from Foods: in the toolbar's + menu on iOS. The Mac has a
     /// toolbar button for the first two, and no caller for the imports.
     func pressFoodsAddItem(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         #if os(iOS)
-        press("foods-add-menu", in: app, file: file, line: line)
-        let item = app.buttons.matching(identifier: identifier).firstMatch
-        XCTAssertTrue(item.waitToExist(timeout: 10), "\(identifier) missing from Foods' + menu", file: file, line: line)
-        waitUntilSettled(item)
-        press(item)
+        openFoodsAddMenu(in: app, file: file, line: line)
+        press(foodsAddItem(identifier, in: app, file: file, line: line))
         #else
         press(identifier, in: app, file: file, line: line)
         #endif
