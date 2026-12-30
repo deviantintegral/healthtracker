@@ -38,6 +38,10 @@ struct SetupHoldTests {
         let daily = CalorieGoal(effectiveFrom: today, timeZone: .gmt, kilocalories: 1900)
         daily.createdAt = old
         other.insert(daily)
+        let sodium = NutrientGoal(nutrientRaw: Nutrient.sodium.rawValue, amount: 2300, effectiveFrom: today, timeZone: .gmt)
+        sodium.createdAt = old
+        sodium.updatedAt = old
+        other.insert(sodium)
         other.insert(WeightEntry(timestamp: old, kilograms: 71.8))
         try other.save()
     }
@@ -50,6 +54,9 @@ struct SetupHoldTests {
         context.edit(undoManager: undoManager) {
             _ = try? CalorieGoal.set(kilocalories: 2500, from: today, timeZone: .gmt, in: context)
         }
+        context.edit(undoManager: undoManager) {
+            _ = try? NutrientGoal.set(.sodium, amount: 1500, from: today, timeZone: .gmt, in: context)
+        }
         _ = context.edit(undoManager: undoManager) { WeightEntry.logFromWelcome(kilograms: 85, in: context) }
     }
 
@@ -61,6 +68,7 @@ struct SetupHoldTests {
         #expect(goals.first?.startKilograms == 72)
         #expect(goals.first?.targetLoggedDay == today.adding(days: 90))
         #expect(try context.fetch(FetchDescriptor<CalorieGoal>()).map(\.kilocalories) == [1900])
+        #expect(try context.fetch(FetchDescriptor<NutrientGoal>()).map(\.amount) == [2300])
         #expect(try context.fetch(FetchDescriptor<WeightEntry>()).map(\.kilograms) == [71.8])
     }
 
@@ -74,6 +82,9 @@ struct SetupHoldTests {
         #expect(try UserProfile.bodyProfile(in: context) == BodyProfile(sex: .male, heightCentimetres: 180))
         #expect(try WeightGoal.current(in: context)?.goalKilograms == 80)
         #expect(try CalorieGoal.inEffect(on: today, in: context)?.kilocalories == 2500)
+        #expect(try DaySummary.load(day: today, in: context).nutrientGoals[.sodium]?.amount == 1500)
+        // Typing twice changed this device's own record, beside the other's.
+        #expect(try context.fetchCount(FetchDescriptor<NutrientGoal>()) == 2)
 
         try context.edit(undoManager: nil) { try hold.discard(in: context) }
         try expectOnlyTheOtherDevicesData()
@@ -118,6 +129,10 @@ struct SetupHoldTests {
         context.edit(undoManager: nil) { try? UserProfile.update(in: context) { $0.sex = .male } }
         #expect(try context.fetch(FetchDescriptor<UserProfile>()).map(\.profile)
             == [BodyProfile(sex: .male, heightCentimetres: 180)])
+        context.edit(undoManager: nil) {
+            _ = try? NutrientGoal.set(.sodium, amount: 1800, from: today, timeZone: .gmt, in: context)
+        }
+        #expect(try context.fetch(FetchDescriptor<NutrientGoal>()).map(\.amount) == [1800])
     }
 
     @Test func theRecordsSurviveARelaunch() throws {
@@ -132,7 +147,7 @@ struct SetupHoldTests {
         let next = SetupHold(container, records: stored)
         #expect(try next.hasRecords(in: context))
         #expect(try next.countsByICloudType(in: context)
-            == ["CD_UserProfile": 1, "CD_WeightGoal": 1, "CD_CalorieGoal": 1, "CD_WeightEntry": 1])
+            == ["CD_UserProfile": 1, "CD_WeightGoal": 1, "CD_CalorieGoal": 1, "CD_NutrientGoal": 1, "CD_WeightEntry": 1])
         #expect(try !UserData.exists(in: context, besides: next.records))
         try receive()
         #expect(try UserData.exists(in: context, besides: next.records))
@@ -153,7 +168,7 @@ struct SetupHoldTests {
     @Test func countsUseICloudsNames() throws {
         try receive()
         let counts = try UserData.countsByICloudType(in: context)
-        #expect(counts.count == SchemaV17.mainStoreModels.count)
+        #expect(counts.count == SchemaV18.mainStoreModels.count)
         #expect(counts["CD_WeightEntry"] == 1)
         #expect(counts["CD_UserProfile"] == 1)
         #expect(counts["CD_FoodEntry"] == 0)

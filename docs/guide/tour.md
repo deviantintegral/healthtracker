@@ -23,7 +23,7 @@ On the Mac, and on iPad when the window is wide enough, each section has an insp
 - **Log:** edit the selected food's meal, date and amount, or the selected meal's time, type and note. Each change is one undo step.
 - **Foods:** see the selected food's details: its servings and nutrients, a recipe's photo, ingredients, method and source, a food's notes, or a Reference Food's portions. *Log…* logs it to today, and *Edit…* opens its editor. On iPhone, tapping a food opens the same details.
 - **Weight:** edit the selected weight. A weight from Apple Health is read-only.
-- **Today:** select a row or a figure to see where its number came from: the foods behind a nutrient, the sum behind *Calories Remaining*, the source of *Active Energy*, and since when the *Daily Goal* applies. Select a food or meal in today's log to edit it, as in the Log.
+- **Today:** select a row or a figure to see where its number came from: the foods behind a nutrient (and, for protein or sodium, its goal), the sum behind *Calories Remaining*, the source of *Active Energy*, and since when the *Daily Goal* applies. Select a food or meal in today's log to edit it, as in the Log.
 - **Trends:** see a day's calories, nutrients and weight, or a week's or month's averages.
 
 ## Undo

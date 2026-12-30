@@ -8,7 +8,10 @@ import XCTest
 /// `-seed-today-active` set today's goal and Active Energy;
 /// `-seed-earlier-goal` sets a goal that started a week ago. The goal is
 /// set in Settings from the Goal row's Set a Goal, and the Goal row opens
-/// it again once set.
+/// it again once set. `-seed-today-protein-goal` and
+/// `-seed-today-sodium-limit` set today's nutrient goals: the seeded day has
+/// 51 g of protein, listed by both foods, and 1,110 mg of sodium, listed by
+/// the salad only.
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow
 /// video is made from the numbered screenshots in order.
@@ -20,11 +23,13 @@ final class TodayTests: XCTestCase {
     }
 
     /// Under the goal with activity, over the goal, and an empty day with
-    /// no goal and no activity.
+    /// no goal and no activity. The nutrient goals: a protein goal not yet
+    /// reached and an incomplete sodium total under its limit, then the
+    /// goal reached and the limit passed.
     @MainActor
     func testSummaryStates() {
         // 2,000 − 616 + 350.
-        var app = launchToday(goal: 2000, active: 350)
+        var app = launchToday(goal: 2000, active: 350, protein: 120, sodium: 2300)
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
         XCTAssertEqual(element("today-remaining", in: app).label, "Calories Remaining")
         XCTAssertEqual(displayedText("today-active-energy", in: app), "350 kcal")
@@ -40,12 +45,15 @@ final class TodayTests: XCTestCase {
         XCTAssertTrue(onScreen("entry-row-Chicken Caesar Salad", in: app)[showing: "470 kcal"])
         expectEmptyMealWithoutTime("Dinner", in: app)
         attachScreenshot(named: "01 Today under the goal with activity", app: app)
-        _ = onScreen("today-nutrient-protein", in: app)
+        // The yogurt doesn't list sodium, so the total is "at least", and
+        // never "under limit".
+        expectNutrientRow("sodium", "Sodium. At least 1,110 milligrams of 2,300 milligrams. May be higher: some foods don’t list it.", in: app)
+        expectNutrientRow("protein", "Protein. 51 grams of 120 grams. 69 grams under goal.", in: app)
         attachScreenshot(named: "01b Today's log and nutrients", app: app)
 
         // 400 − 616: 216 over, shown as a positive amount.
         app.terminate()
-        app = launchToday(goal: 400)
+        app = launchToday(goal: 400, protein: 50, sodium: 1000)
         XCTAssertEqual(displayedText("today-remaining", in: app), "216 kcal")
         XCTAssertEqual(element("today-remaining", in: app).label, "Calories Over")
         _ = element("today-calorie-bar", in: app)
@@ -56,6 +64,9 @@ final class TodayTests: XCTestCase {
         )
         XCTAssertTrue(app.staticTexts["No activity data"].firstMatch.waitToExist(timeout: 10), "No activity data missing")
         attachScreenshot(named: "02 Today over the goal with no activity", app: app)
+        expectNutrientRow("sodium", "Sodium. At least 1,110 milligrams of 1,000 milligrams. At least 110 milligrams over limit.", in: app)
+        expectNutrientRow("protein", "Protein. 51 grams of 50 grams. Goal reached.", in: app)
+        attachScreenshot(named: "02b Protein goal reached and sodium limit passed", app: app)
 
         // Nothing at all: "No goal" instead of Remaining, Set a Goal on the
         // Goal row, every meal empty.
@@ -128,7 +139,9 @@ final class TodayTests: XCTestCase {
     /// kJ, the rounded goal isn't written back, and an empty field saves
     /// nothing. On the Mac, Return saves and Undo Set Goal restores it.
     /// `-seed-earlier-goal` starts the goal a week ago, so each save today
-    /// adds a Goal History row.
+    /// adds a Goal History row. Then a protein goal and a sodium limit are
+    /// typed one after the other, show on Today, and a cleared one comes
+    /// back with Undo.
     @MainActor
     func testGoalSavesOnlyChanges() {
         let app = launchApp(arguments: [
@@ -142,19 +155,19 @@ final class TodayTests: XCTestCase {
         // nothing.
         openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
-        XCTAssertEqual(goalHistoryCount(in: app), 1)
+        XCTAssertEqual(goalHistoryCount(expecting: 1, in: app), 1)
         attachScreenshot(named: "Goal pre-filled in kJ", app: app)
         closeSettings(in: app)
         openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
-        XCTAssertEqual(goalHistoryCount(in: app), 1, "Closing Settings saved the unchanged goal")
+        XCTAssertEqual(goalHistoryCount(expecting: 1, in: app), 1, "Closing Settings saved the unchanged goal")
 
         // Empty saves nothing; the field shows the goal again.
         replaceGoal(with: "", in: app)
         closeSettings(in: app)
         openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
-        XCTAssertEqual(goalHistoryCount(in: app), 1, "An empty goal was saved")
+        XCTAssertEqual(goalHistoryCount(expecting: 1, in: app), 1, "An empty goal was saved")
 
         #if os(macOS)
         // Return saves at once; Undo Set Goal puts the earlier goal back.
@@ -187,7 +200,81 @@ final class TodayTests: XCTestCase {
         )
         openSettings("myGoals", in: app)
         expectGoalField("8000", in: app)
-        XCTAssertEqual(goalHistoryCount(in: app), 2, "Closing Settings didn't save the new goal")
+        XCTAssertEqual(goalHistoryCount(expecting: 2, in: app), 2, "Closing Settings didn't save the new goal")
+        closeSettings(in: app)
+
+        XCTContext.runActivity(named: "Protein and sodium goals: set, see on Today, clear and undo") { _ in
+            setClearAndUndoNutrientGoals(in: app)
+        }
+    }
+
+    /// Types a protein goal and goes straight to the sodium field, which
+    /// saves the first and adds its Clear button above the second: the
+    /// second field must keep its focus (#365).
+    @MainActor
+    private func setClearAndUndoNutrientGoals(in app: XCUIApplication) {
+        openSettings("myGoals", in: app)
+        #if os(iOS)
+        let sodium = app.descendants(matching: .any).matching(identifier: "nutrientGoal.sodium").firstMatch
+        scroll(to: sodium, in: element("settings-form", in: app), maxDrags: 16)
+        #else
+        // A click can land before the window is key: click again. Only here,
+        // so the sodium field still has to keep the focus of one click.
+        press("nutrientGoal.protein", in: app)
+        if !waitForKeyboardFocus("nutrientGoal.protein", in: app, timeout: 2) {
+            press("nutrientGoal.protein", in: app)
+        }
+        #endif
+        enterNutrientGoal("120", into: "nutrientGoal.protein", in: app)
+        #if os(iOS)
+        bringClearOfKeyboard(sodium, in: app)
+        #endif
+        enterNutrientGoal("2300", into: "nutrientGoal.sodium", in: app)
+        _ = element("nutrientGoal.clear.protein", in: app)
+        expectField("nutrientGoal.protein", "120", in: app)
+        attachScreenshot(named: "12 Protein and sodium goals typed", app: app)
+        closeSettings(in: app)
+
+        // Closing Settings saved the limit.
+        expectNutrientRow("sodium", "Sodium. At least 1,110 milligrams of 2,300 milligrams. May be higher: some foods don’t list it.", in: app)
+        expectNutrientRow("protein", "Protein. 51 grams of 120 grams. 69 grams under goal.", in: app)
+        attachScreenshot(named: "13 Today with protein and sodium goals", app: app)
+
+        openSettings("myGoals", in: app)
+        let clear = app.descendants(matching: .any).matching(identifier: "nutrientGoal.clear.protein").firstMatch
+        #if os(iOS)
+        scroll(to: clear, in: element("settings-form", in: app), maxDrags: 16)
+        #endif
+        press("nutrientGoal.clear.protein", in: app)
+        XCTAssertTrue(clear.waitToDisappear(timeout: 10), "Clear stays once there is no Protein Goal")
+        #if os(macOS)
+        expectField("nutrientGoal.protein", "", in: app)
+        attachScreenshot(named: "14 Protein Goal cleared", app: app)
+        // The sodium field had the focus since it was typed in: Undo is
+        // still the clear's, not that typing's.
+        app.typeKey("z", modifierFlags: .command)
+        expectField("nutrientGoal.protein", "120", in: app)
+        expectField("nutrientGoal.sodium", "2300", in: app)
+        // The same while the field to clear is being typed in.
+        press("nutrientGoal.protein", in: app)
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("130")
+        expectField("nutrientGoal.protein", "130", in: app)
+        press("nutrientGoal.clear.protein", in: app)
+        XCTAssertTrue(clear.waitToDisappear(timeout: 10), "Clear stays after clearing a goal being typed")
+        expectField("nutrientGoal.protein", "", in: app)
+        app.typeKey("z", modifierFlags: .command)
+        #else
+        // The banner goes by itself, so Undo comes before the other checks.
+        let undo = element("undo-banner-undo", in: app)
+        XCTAssertTrue(element("undo-banner", in: app).wait(for: \.[showing: "Cleared Protein Goal"], toEqual: true, timeout: 10), "No Cleared Protein Goal banner")
+        waitUntilSettled(undo)
+        attachScreenshot(named: "14 Protein Goal cleared", app: app)
+        press(undo)
+        #endif
+        expectField("nutrientGoal.protein", "120", in: app)
+        _ = element("nutrientGoal.clear.protein", in: app)
+        attachScreenshot(named: "15 Protein Goal back after Undo", app: app)
         closeSettings(in: app)
     }
 
@@ -294,13 +381,19 @@ final class TodayTests: XCTestCase {
     /// Dark mode switches in place; larger text needs its launch argument.
     @MainActor
     func testEvidenceLargeTextAndDarkModeScreenshots() {
-        var app = launchToday(goal: 2000, active: 350)
+        var app = launchToday(goal: 2000, active: 350, protein: 120, sodium: 2300)
         setAppearance("dark", in: app)
         _ = element("today-remaining", in: app)
         attachScreenshot(named: "Today in dark mode", app: app)
+        _ = onScreen("today-nutrient-sodium", in: app)
+        _ = onScreen("today-nutrient-protein", in: app)
+        attachScreenshot(named: "Today's nutrient goals in dark mode", app: app)
+        setAppearance("light", in: app)
+        attachScreenshot(named: "Today's nutrient goals", app: app)
 
         app.terminate()
-        app = launchToday(goal: 2000, active: 350, extra: [
+        // Goal reached and limit passed: the longest lines, with symbols.
+        app = launchToday(goal: 2000, active: 350, protein: 50, sodium: 1000, extra: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ])
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
@@ -309,12 +402,17 @@ final class TodayTests: XCTestCase {
         attachScreenshot(named: "Today's log at an accessibility text size", app: app)
         _ = onScreen("empty-meal-Dinner", in: app)
         attachScreenshot(named: "Today's empty meals at an accessibility text size", app: app)
+        _ = onScreen("today-nutrient-sodium", in: app)
+        attachScreenshot(named: "Today's sodium limit at an accessibility text size", app: app)
+        _ = onScreen("today-nutrient-protein", in: app)
+        attachScreenshot(named: "Today's protein goal at an accessibility text size", app: app)
     }
     #endif
 
     /// Without a goal, for the PR: Today's "No goal" and the Goal row's Set
     /// a Goal, and the empty goal field, in light and dark; on iPhone also at
-    /// the largest accessibility text size. Then the field pre-filled.
+    /// the largest accessibility text size. Then the field pre-filled, the
+    /// protein and sodium goals filled in, and Today's rows for them.
     @MainActor
     func testEvidenceNoGoalScreenshots() {
         var app = launchApp(arguments: ["-ui-appearance", "light"])
@@ -348,12 +446,31 @@ final class TodayTests: XCTestCase {
         #endif
 
         app.terminate()
-        app = launchToday(goal: 2000, active: 350)
+        app = launchToday(goal: 2000, active: 350, protein: 120, sodium: 2300)
         openSettings("myGoals", in: app)
         expectGoalField("2000", in: app)
         attachScreenshot(named: "Goal settings pre-filled", app: app)
         setAppearance("dark", in: app)
         attachScreenshot(named: "Goal settings pre-filled in dark mode", app: app)
+
+        #if os(iOS)
+        let sodium = app.descendants(matching: .any).matching(identifier: "nutrientGoal.sodium").firstMatch
+        scroll(to: sodium, in: element("settings-form", in: app), maxDrags: 16)
+        #else
+        reveal(element("nutrientGoal.sodium", in: app))
+        #endif
+        expectField("nutrientGoal.sodium", "2300", in: app)
+        attachScreenshot(named: "Protein and sodium settings filled in dark mode", app: app)
+        setAppearance("light", in: app)
+        attachScreenshot(named: "Protein and sodium settings filled", app: app)
+        closeSettings(in: app)
+
+        scrollNearNutrients(in: app)
+        _ = onScreen("today-nutrient-sodium", in: app)
+        _ = onScreen("today-nutrient-protein", in: app)
+        attachScreenshot(named: "Today's nutrient goal rows", app: app)
+        setAppearance("dark", in: app)
+        attachScreenshot(named: "Today's nutrient goal rows in dark mode", app: app)
     }
 
     // MARK: Helpers
@@ -361,10 +478,79 @@ final class TodayTests: XCTestCase {
     /// Waits for the goal field to show `text` ("" when empty).
     @MainActor
     private func expectGoalField(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let field = element("goal-value", in: app, file: file, line: line)
+        expectField("goal-value", text, in: app, file: file, line: line)
+    }
+
+    /// Waits for the field with `identifier` to show `text` ("" when empty).
+    @MainActor
+    private func expectField(_ identifier: String, _ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let field = element(identifier, in: app, file: file, line: line)
         XCTAssertTrue(
             field.wait(for: \.stringValue, toEqual: text, timeout: 10),
-            "The goal field shows \(field.stringValue ?? "nothing"), not \(text)",
+            "\(identifier) shows \(field.stringValue ?? "nothing"), not \(text)",
+            file: file, line: line
+        )
+    }
+
+    /// Types `text` into an empty nutrient goal field with one press, so a
+    /// field that loses its focus fails.
+    @MainActor
+    private func enterNutrientGoal(_ text: String, into identifier: String, in app: XCUIApplication) {
+        let field = element(identifier, in: app)
+        press(field)
+        #if os(macOS)
+        field.typeText(text)
+        #else
+        // XCTest's typing sometimes loses a key (#283): retype, without
+        // pressing the field again.
+        for attempt in 0..<3 {
+            if attempt > 0 {
+                XCTContext.runActivity(named: "Retype \(text): \(identifier) shows \(field.stringValue ?? "nothing")") { _ in }
+            }
+            let current = field.stringValue ?? ""
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
+            if field.wait(for: \.stringValue, toEqual: text, timeout: 5) { break }
+        }
+        #endif
+        expectField(identifier, text, in: app)
+    }
+
+    #if os(iOS)
+    /// Drags Settings up until `field` is above the number pad's Done bar.
+    /// The keypad covers the rows under the focused one, and `scroll(to:in:)`
+    /// drags from where the keypad is.
+    @MainActor
+    private func bringClearOfKeyboard(_ field: XCUIElement, in app: XCUIApplication) {
+        let form = element("settings-form", in: app)
+        let done = app.buttons["keyboard-done"].firstMatch
+        for _ in 0..<3 {
+            if field.exists, field.isHittable, !done.exists || field.frame.maxY <= done.frame.minY { break }
+            form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+                .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        waitUntilSettled(field)
+    }
+    #endif
+
+    /// The Mac's list lays out only rows near the screen: scroll to the
+    /// empty Dinner, just above Nutrients, before looking for a row there.
+    /// iOS scrolls down to the row itself.
+    @MainActor
+    private func scrollNearNutrients(in app: XCUIApplication) {
+        #if os(macOS)
+        _ = onScreen("empty-meal-Dinner", in: app)
+        #endif
+    }
+
+    /// Waits for Today's row for the nutrient to read `text`, its
+    /// accessibility label.
+    @MainActor
+    private func expectNutrientRow(_ nutrient: String, _ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        scrollNearNutrients(in: app)
+        let row = onScreen("today-nutrient-\(nutrient)", in: app)
+        XCTAssertTrue(
+            row.wait(for: \.label, toEqual: text, timeout: 10),
+            "Today's \(nutrient) row reads \(row.label), not \(text)",
             file: file, line: line
         )
     }
@@ -423,13 +609,14 @@ final class TodayTests: XCTestCase {
     }
 
     /// How many goals Goal History lists, once the first has appeared. On
-    /// iOS it scrolls down to the history, My Goals' last section, and back
-    /// up to the Daily Goal.
+    /// iOS it scrolls down until the last of the `expected` rows is on the
+    /// screen, because the form loads rows as they appear, and back up to the
+    /// Daily Goal.
     @MainActor
-    private func goalHistoryCount(in app: XCUIApplication) -> Int {
+    private func goalHistoryCount(expecting expected: Int, in app: XCUIApplication) -> Int {
         #if os(iOS)
         let form = element("settings-form", in: app)
-        scroll(to: goalHistoryRow(0, in: app), in: form, maxDrags: 8)
+        scroll(to: goalHistoryRow(expected - 1, in: app), in: form, maxDrags: 8)
         #endif
         _ = element("goal-history-row", in: app)
         let count = app.descendants(matching: .any).matching(identifier: "goal-history-row").count
@@ -450,9 +637,11 @@ final class TodayTests: XCTestCase {
     }
 
     @MainActor
-    private func launchToday(goal: Int, active: Int? = nil, extra: [String] = []) -> XCUIApplication {
+    private func launchToday(goal: Int, active: Int? = nil, protein: Int? = nil, sodium: Int? = nil, extra: [String] = []) -> XCUIApplication {
         var arguments = ["-seed-empty-meals", "YES", "-ui-appearance", "light", "-seed-today-goal", "\(goal)"]
         if let active { arguments += ["-seed-today-active", "\(active)"] }
+        if let protein { arguments += ["-seed-today-protein-goal", "\(protein)"] }
+        if let sodium { arguments += ["-seed-today-sodium-limit", "\(sodium)"] }
         let app = launchApp(arguments: arguments + extra)
         select(section: "today", title: "Today", in: app)
         _ = element("today-remaining", in: app)

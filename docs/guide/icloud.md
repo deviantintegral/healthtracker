@@ -15,7 +15,7 @@ Sync follows the iCloud account your device is signed in to. If you sign out, th
 
 ## What syncs
 
-Foods and recipes with their photos, meals and logged foods, weights, calorie goals, your weight goal and profile, days of *Active Energy*, saved restaurant menus, and scans waiting in *To Review*. Your two display units sync too.
+Foods and recipes with their photos, meals and logged foods, weights, calorie goals, protein and sodium goals, your weight goal and profile, days of *Active Energy*, saved restaurant menus, and scans waiting in *To Review*. Your two display units sync too. A device with an older version of the app doesn't show protein and sodium goals.
 
 Reminders, whether you have seen the welcome and tips, and the Apple Health connection stay on each device.
 

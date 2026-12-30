@@ -6,7 +6,8 @@ import Foundation
 /// store maps its models to and from it; `HealthBackupCodec` reads and
 /// writes it: a zip archive of `backup.json` and photo files since version
 /// 2, a single JSON file with base64 photos in version 1. Version 3 has
-/// version 2's layout and may hold restaurant menus.
+/// version 2's layout and may hold restaurant menus; version 4 may also hold
+/// nutrient goals.
 ///
 /// Compatibility rules:
 /// - Only `format`, `formatVersion` and the record arrays are required.
@@ -24,8 +25,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
     /// The format version this app writes. Version 2 moved photos out of
     /// the JSON into files in a zip archive. Version 3 added restaurant
     /// menus, so an app that doesn't know them refuses the file rather than
-    /// dropping them.
-    public static let currentFormatVersion = 3
+    /// dropping them. Version 4 added nutrient goals, for the same reason.
+    public static let currentFormatVersion = 4
 
     public var format: String
     public var formatVersion: Int
@@ -50,6 +51,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
     /// The saved restaurant menus. Absent when there are none, and in files
     /// from before version 3.
     public var restaurantMenus: [RestaurantMenu]?
+    /// The protein and sodium goals, with their history. Absent when there
+    /// are none, and in files from before version 4.
+    public var nutrientGoals: [NutrientGoal]?
 
     public init(
         exportedAt: Date? = nil,
@@ -62,7 +66,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         pendingScans: [PendingScan]? = nil,
         weightGoal: WeightGoal? = nil,
         userProfile: UserProfile? = nil,
-        restaurantMenus: [RestaurantMenu]? = nil
+        restaurantMenus: [RestaurantMenu]? = nil,
+        nutrientGoals: [NutrientGoal]? = nil
     ) {
         self.format = Self.formatMarker
         self.formatVersion = Self.currentFormatVersion
@@ -77,6 +82,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         self.weightGoal = weightGoal
         self.userProfile = userProfile
         self.restaurantMenus = restaurantMenus
+        self.nutrientGoals = nutrientGoals
     }
 
     public init(from decoder: any Decoder) throws {
@@ -96,6 +102,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         weightGoal = c.lenient(WeightGoal.self, .weightGoal)
         userProfile = c.lenient(UserProfile.self, .userProfile)
         restaurantMenus = try c.decodeIfPresent([RestaurantMenu].self, forKey: .restaurantMenus)
+        nutrientGoals = try c.decodeIfPresent([NutrientGoal].self, forKey: .nutrientGoals)
     }
 
     /// A reusable food and its label.
@@ -429,6 +436,48 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         }
     }
 
+    /// A daily goal for one nutrient from `effectiveFrom` onwards, or its end.
+    public struct NutrientGoal: Codable, Equatable, Sendable {
+        /// The `Nutrient` raw value. One this version doesn't know is kept.
+        public var nutrient: String?
+        /// In the nutrient's unit. Absent when `cleared`.
+        public var amount: Double?
+        /// `true` when there is no goal from this day; otherwise absent.
+        /// Stated rather than read from a missing `amount`, because a damaged
+        /// amount also reads as missing.
+        public var cleared: Bool?
+        /// Start of the effective day in `timeZone`.
+        public var effectiveFrom: Date?
+        public var timeZone: String?
+        public var createdAt: Date?
+        /// The latest wins between records for the same nutrient and day.
+        public var updatedAt: Date?
+
+        public init(
+            nutrient: String? = nil, amount: Double? = nil, cleared: Bool? = nil, effectiveFrom: Date? = nil, timeZone: String? = nil,
+            createdAt: Date? = nil, updatedAt: Date? = nil
+        ) {
+            self.nutrient = nutrient
+            self.amount = amount
+            self.cleared = cleared
+            self.effectiveFrom = effectiveFrom
+            self.timeZone = timeZone
+            self.createdAt = createdAt
+            self.updatedAt = updatedAt
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            nutrient = c.lenient(String.self, .nutrient)
+            amount = c.lenient(Double.self, .amount)
+            cleared = c.lenient(Bool.self, .cleared)
+            effectiveFrom = c.lenient(Date.self, .effectiveFrom)
+            timeZone = c.lenient(String.self, .timeZone)
+            createdAt = c.lenient(Date.self, .createdAt)
+            updatedAt = c.lenient(Date.self, .updatedAt)
+        }
+    }
+
     /// One day's Active Energy total.
     public struct DailyActivity: Codable, Equatable, Sendable {
         /// Start of the day in `timeZone`.
@@ -645,7 +694,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             pendingScans: pendingScans?.count ?? 0,
             weightGoals: weightGoal == nil ? 0 : 1,
             userProfiles: userProfile == nil ? 0 : 1,
-            restaurantMenus: restaurantMenus?.count ?? 0
+            restaurantMenus: restaurantMenus?.count ?? 0,
+            nutrientGoals: nutrientGoals?.count ?? 0
         )
     }
 
@@ -668,11 +718,13 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var userProfiles: Int
         /// Saved restaurant menus, not their items.
         public var restaurantMenus: Int
+        /// Nutrient goals, the cleared ones included.
+        public var nutrientGoals: Int
 
         public init(
             exportedAt: Date?, appVersion: String?, foods: Int, meals: Int, foodEntries: Int, weights: Int,
             calorieGoals: Int, activityDays: Int, recipeIngredients: Int = 0, pendingScans: Int = 0,
-            weightGoals: Int = 0, userProfiles: Int = 0, restaurantMenus: Int = 0
+            weightGoals: Int = 0, userProfiles: Int = 0, restaurantMenus: Int = 0, nutrientGoals: Int = 0
         ) {
             self.exportedAt = exportedAt
             self.appVersion = appVersion
@@ -687,6 +739,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.weightGoals = weightGoals
             self.userProfiles = userProfiles
             self.restaurantMenus = restaurantMenus
+            self.nutrientGoals = nutrientGoals
         }
 
         /// Whether the backup holds no records at all.
@@ -697,7 +750,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// Every record, food entries included.
         var recordCount: Int {
             foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients + pendingScans + weightGoals + userProfiles
-                + restaurantMenus
+                + restaurantMenus + nutrientGoals
         }
     }
 }

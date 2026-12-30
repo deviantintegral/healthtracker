@@ -27,6 +27,9 @@ UI tests launch the app with `-ui-testing YES`, which uses an in-memory store an
 | `-seed-recipes YES` | Sample recipes |
 | `-seed-restaurant-menu YES` | A saved sample restaurant menu |
 | `-seed-empty-meals YES` | A breakfast and lunch logged today |
+| `-seed-today-inspector YES` | A breakfast and lunch logged today, for *Today*'s inspector |
+| `-seed-today-protein-goal <grams>` | A *Protein Goal* from today |
+| `-seed-today-sodium-limit <milligrams>` | A *Sodium Limit* from today |
 | `-seed-trends YES` | About seven months of weigh-ins, meals, goals and *Active Energy* |
 | `-seed-long-history YES` | Weekly weigh-ins over the two years before that |
 | `-seed-sample-data YES` | Three weeks of sample data |

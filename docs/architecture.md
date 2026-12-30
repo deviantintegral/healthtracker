@@ -30,7 +30,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 | `.local()` | A store in Application Support, with CloudKit off. | The default build. |
 | `.cloudKit(containerIdentifier:)` | The same store, mirrored to the user's private iCloud database. | Builds with `HEALTHTRACKER_CLOUDKIT`. See [iCloud sync for developers](icloud-sync.md). |
 
-The schema is versioned. Each change adds a `VersionedSchema` (the newest is `SchemaV17`) and a stage in `HealthStoreMigrationPlan`.
+The schema is versioned. Each change adds a `VersionedSchema` (the newest is `SchemaV18`) and a stage in `HealthStoreMigrationPlan`.
 
 Device-local state lives outside the synced store: Apple Health query anchors in their own `SyncState` configuration, and preferences, reminder settings, the welcome's state and the sync status record in `UserDefaults`.
 
@@ -45,6 +45,7 @@ Models live in `Packages/HealthStore`.
 - **`FoodEntry`**: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. A Quick Calories entry is a `FoodEntry` with no food.
 - **`WeightEntry`**: body weight in kilograms. Its origin is the app or Apple Health.
 - **`CalorieGoal`**: a daily goal in kcal with the day it takes effect. The goal for a day is the latest one effective on or before it.
+- **`NutrientGoal`**: a daily protein goal or sodium limit, with the day it takes effect. No amount means the goal was cleared from that day. HealthCore's `NutrientGoalRule` says whether a nutrient's amount is one to reach or to stay under, and a day's progress is computed, never stored.
 - **`WeightGoal`**: the goal weight and an optional target date. There is at most one. Progress, projection and recommendation are computed, never stored.
 - **`UserProfile`**: birth date, sex and height, used only to estimate maintenance calories.
 - **`DailyActivity`**: *Active Energy* for a day, imported from Apple Health.

@@ -10,6 +10,8 @@ import UIKit
 /// `-seed-today-inspector` logs today's breakfast (Greek yogurt, Rolled
 /// oats, Apple) and lunch (a bowl with a long name and a brand). Every
 /// food lists protein; the yogurt doesn't list fibre, so fibre is "≥".
+/// Only the bowl lists sodium (640 mg), which `-seed-today-sodium-limit`
+/// gives a limit.
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's
 /// screenshots are these, in order.
@@ -36,7 +38,7 @@ final class TodayInspectorTests: XCTestCase {
     @MainActor
     func testSelectRowsAndSeeWhyInTheInspector() throws {
         try XCTSkipUnless(hasInspector, "iPhone has no inspector")
-        let app = launchToday(goal: 2000, active: 350)
+        let app = launchToday(goal: 2000, active: 350, sodiumLimit: 2300)
         _ = element("inspector-empty", in: app)
         attachScreenshot(named: "01 Nothing selected", app: app)
 
@@ -71,13 +73,32 @@ final class TodayInspectorTests: XCTestCase {
         _ = element("inspector-amount", in: app)
         attachScreenshot(named: "06 A food on Today", app: app)
 
-        // Protein: every food lists it, so no "Not listed by".
+        // Protein: every food lists it, so no "Not listed by". It has no
+        // goal, so no goal section either.
         pressOnScreen("today-nutrient-protein", in: app)
         XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "The inspector doesn't show Protein")
         _ = element("inspector-contribution-\(yogurt)", in: app)
         _ = element("inspector-contribution-\(bowl)", in: app)
         XCTAssertFalse(exists("inspector-not-listed", in: app), "Protein is listed by every food")
+        XCTAssertFalse(exists("inspector-nutrient-goal", in: app), "Protein shows a goal with none set")
         attachScreenshot(named: "07 Protein", app: app)
+
+        // Sodium, a few rows up, has a limit: the goal, where the total stands, then the
+        // foods. Only the bowl lists it, so nothing says "under limit".
+        pressOnScreen("today-nutrient-sodium", in: app)
+        XCTAssertTrue(shows("Sodium", in: "inspector-title", app: app), "The inspector doesn't show Sodium")
+        XCTAssertTrue(shows("≥ 640 mg", in: "inspector-summary", app: app), "The sodium total isn't a lower bound")
+        expectText("≥ 640 mg of 2,300 mg", in: "inspector-nutrient-goal", app: app)
+        let state = "May be higher: some foods don’t list it"
+        let stateLine = app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", state, state)).firstMatch
+        XCTAssertTrue(stateLine.waitToExist(timeout: 10), "The inspector doesn't say sodium may be higher")
+        _ = element("inspector-nutrient-goal-since", in: app)
+        _ = element("inspector-set-nutrient-goal", in: app)
+        _ = element("inspector-contribution-\(bowl)", in: app)
+        // The apple and oats don't list it either, so any row may name the
+        // yogurt.
+        expectText(yogurt, in: "inspector-not-listed", app: app)
+        attachScreenshot(named: "07b Sodium with its limit", app: app)
 
         // Fibre: the yogurt doesn't list it.
         pressOnScreen("today-nutrient-dietaryFiber", in: app)
@@ -102,11 +123,17 @@ final class TodayInspectorTests: XCTestCase {
         attachScreenshot(named: "09 Goal not set", app: app)
 
         app.terminate()
-        app = launchToday(goal: 2000, active: 350)
+        app = launchToday(goal: 2000, active: 350, sodiumLimit: 2300)
+        // Protein first: it is the lowest of the three, so the others are
+        // then on the screen too.
         pressOnScreen("today-nutrient-protein", in: app)
         XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "The inspector doesn't show Protein")
         setAppearance("dark", in: app)
         attachScreenshot(named: "10 Protein in dark mode", app: app)
+
+        pressOnScreen("today-nutrient-sodium", in: app)
+        XCTAssertTrue(shows("Sodium", in: "inspector-title", app: app), "The inspector doesn't show Sodium")
+        attachScreenshot(named: "10b Sodium with its limit in dark mode", app: app)
 
         pressOnScreen("today-nutrient-dietaryFiber", in: app)
         _ = element("inspector-not-listed", in: app)
@@ -128,10 +155,11 @@ final class TodayInspectorTests: XCTestCase {
     // MARK: Helpers
 
     @MainActor
-    private func launchToday(goal: Int?, active: Int?, appearance: String = "light") -> XCUIApplication {
+    private func launchToday(goal: Int?, active: Int?, sodiumLimit: Int? = nil, appearance: String = "light") -> XCUIApplication {
         var arguments = ["-seed-today-inspector", "YES", "-ui-appearance", appearance]
         if let goal { arguments += ["-seed-today-goal", "\(goal)"] }
         if let active { arguments += ["-seed-today-active", "\(active)"] }
+        if let sodiumLimit { arguments += ["-seed-today-sodium-limit", "\(sodiumLimit)"] }
         let app = launchApp(arguments: arguments)
         select(section: "today", title: "Today", in: app)
         _ = element("today-food", in: app)
@@ -169,6 +197,15 @@ final class TodayInspectorTests: XCTestCase {
     @MainActor
     private func shows(_ text: String, in identifier: String, app: XCUIApplication) -> Bool {
         element(identifier, in: app).wait(for: \.[showing: text], toEqual: true, timeout: 10)
+    }
+
+    /// Waits for `text` under `identifier`. `LabeledContent` puts the value
+    /// in different elements on iOS and macOS, so any of them may hold it.
+    @MainActor
+    private func expectText(_ text: String, in identifier: String, app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let found = app.descendants(matching: .any).matching(identifier: identifier)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+        XCTAssertTrue(found.waitToExist(timeout: 10), "\(identifier) doesn't show \(text)", file: file, line: line)
     }
 
     @MainActor

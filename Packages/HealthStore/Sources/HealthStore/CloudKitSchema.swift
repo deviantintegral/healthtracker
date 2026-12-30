@@ -14,7 +14,7 @@ extension HealthStoreContainer {
     /// The Core Data model of the main store, which is what mirrors to
     /// CloudKit. CloudKitSchemaRendering reads it too.
     package static func mainManagedObjectModel() throws -> NSManagedObjectModel {
-        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: SchemaV17.mainStoreModels) else {
+        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: SchemaV18.mainStoreModels) else {
             throw CloudKitSchemaError.noManagedObjectModel
         }
         return model

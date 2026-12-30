@@ -10,7 +10,7 @@ On the Mac, choose *File* > *Export Backup…* (⇧⌘E). On iPhone and iPad, op
 
 The app saves one file, `HealthTracker Backup <date>.htbackup`, wherever you choose: Files, iCloud Drive or a folder on your Mac.
 
-The backup holds your foods and recipes, meals and logged foods, weights, calorie goals, weight goal, profile, days of *Active Energy*, saved restaurant menus, and scans waiting in *To Review*, with their photos.
+The backup holds your foods and recipes, meals and logged foods, weights, calorie goals, protein and sodium goals, weight goal, profile, days of *Active Energy*, saved restaurant menus, and scans waiting in *To Review*, with their photos.
 
 It leaves out settings that belong to one device: display units, reminders, and the Apple Health connection.
 
@@ -34,7 +34,7 @@ Restoring **replaces the app's data** with the backup's: foods, meals, goals, yo
 
 Nothing is restored until you confirm. *Restore from Backup…* has no keyboard shortcut on purpose, because it replaces everything.
 
-The app reads backups from this and older versions, including earlier `.json` backups. It refuses a backup from a newer version, with a message to update the app. If a file can't be read, *Choose Another File…* opens the file panel again.
+The app reads backups from this and older versions, including earlier `.json` backups. It refuses a backup from a newer version, with a message to update the app. So a version without protein and sodium goals can't restore a backup from a version that has them, even if you set none. A backup made before these goals existed holds none, so restoring it removes yours. If a file can't be read, *Choose Another File…* opens the file panel again.
 
 ### Reverse a restore
 
@@ -46,7 +46,7 @@ To go back, choose *File* > *Restore Previous Data…*, or the *Undo Last Restor
 
 ## Start over with Fresh Start
 
-*Fresh Start…* empties the app: every food, recipe, saved restaurant menu, meal, logged food, weight you entered, calorie goal and day of *Active Energy*, along with your weight goal, your profile and any scans waiting in *To Review*. You find it in the *File* menu on the Mac and at the end of *Settings* > *Backup & Restore*.
+*Fresh Start…* empties the app: every food, recipe, saved restaurant menu, meal, logged food, weight you entered, calorie goal, protein and sodium goal, and day of *Active Energy*, along with your weight goal, your profile and any scans waiting in *To Review*. You find it in the *File* menu on the Mac and at the end of *Settings* > *Backup & Restore*.
 
 It takes a safety copy first, as a restore does, so *Restore Previous Data* brings everything back. If the copy can't be saved, nothing is erased.
 

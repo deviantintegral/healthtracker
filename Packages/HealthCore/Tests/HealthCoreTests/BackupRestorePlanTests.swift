@@ -84,6 +84,30 @@ struct BackupRestorePlanTests {
         #expect(plan.unreadable == 3)
     }
 
+    @Test func aNutrientGoalWithADamagedAmountIsSkippedNotReadAsCleared() throws {
+        let backup = try decode("""
+        {"format": "healthtracker-backup", "formatVersion": 4, "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": [],
+         "nutrientGoals": [
+           {"nutrient": "protein", "effectiveFrom": "2026-12-01T05:00:00Z", "amount": 120},
+           {"nutrient": "sodium", "effectiveFrom": "2026-12-01T05:00:00Z", "amount": 0},
+           {"nutrient": "protein", "effectiveFrom": "2026-12-05T05:00:00Z", "cleared": true},
+           {"nutrient": "sodium", "effectiveFrom": "2026-12-05T05:00:00Z", "cleared": true, "amount": 1500},
+           {"nutrient": "protein", "effectiveFrom": "2026-12-06T05:00:00Z", "amount": "lots"},
+           {"nutrient": "protein", "effectiveFrom": "2026-12-06T05:00:00Z", "amount": "lots", "cleared": false},
+           {"nutrient": "protein", "effectiveFrom": "2026-12-06T05:00:00Z", "cleared": "yes"},
+           {"nutrient": "protein", "effectiveFrom": "2026-12-06T05:00:00Z", "amount": -1},
+           {"nutrient": "protein", "effectiveFrom": "someday", "amount": 120},
+           {"nutrient": "", "effectiveFrom": "2026-12-06T05:00:00Z", "amount": 120},
+           {"effectiveFrom": "2026-12-06T05:00:00Z", "cleared": true}
+         ]}
+        """)
+        let plan = backup.restorePlan
+        #expect(plan.records.nutrientGoals?.map(\.nutrient) == ["protein", "sodium", "protein", "sodium"])
+        // A limit of zero is a goal, and a cleared record has no amount.
+        #expect(plan.records.nutrientGoals?.map(\.amount) == [120, 0, nil, nil])
+        #expect(plan.unreadable == 7)
+    }
+
     @Test func recordsWithUnreadableRequiredFieldsAreSkippedNotDefaulted() throws {
         // Each kind has one good record and bad ones: a string weight, a
         // missing date, an entry with no amount, an unknown label basis.

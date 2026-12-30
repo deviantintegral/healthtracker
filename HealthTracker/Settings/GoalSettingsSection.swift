@@ -146,8 +146,8 @@ struct GoalSettingsSection: View {
     }
 }
 
-/// Every daily calorie goal and the day it applied from, newest first: the
-/// last section of My Goals, so a long history never pushes the goals down.
+/// Every daily calorie goal and the day it applied from, newest first: below
+/// the goals in My Goals, so a long history never pushes them down.
 /// A goal set with Use This Goal says "From your weight goal" under its date.
 struct GoalHistorySection: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault

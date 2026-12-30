@@ -17,6 +17,9 @@ public struct DaySummary: Equatable, Sendable {
     public let goalSource: CalorieGoalSource?
     /// When the day's Active Energy was last updated; `nil` when there's none.
     public let activityUpdatedAt: Date?
+    /// The nutrient goals in effect, each with the day it started on. A
+    /// cleared one isn't here.
+    public let nutrientGoals: [Nutrient: NutrientGoalRecord]
 
     public var eatenKilocalories: Double { nutrition.totals[.energy] ?? 0 }
 
@@ -29,6 +32,15 @@ public struct DaySummary: Equatable, Sendable {
         NutrientBreakdown.compute(nutrient, entries: entries)
     }
 
+    /// Where the day's total of `nutrient` stands against its goal; `nil`
+    /// when it has none.
+    public func nutrientProgress(_ nutrient: Nutrient) -> NutrientGoalProgress? {
+        guard let kind = NutrientGoalRule.kind(for: nutrient), let goal = nutrientGoals[nutrient]?.amount else { return nil }
+        return NutrientGoalProgress(
+            nutrient: nutrient, kind: kind, goal: goal, total: nutrition.totals[nutrient],
+            isIncomplete: nutrition.incomplete.contains(nutrient))
+    }
+
     public static func load(day: LoggedDay, in context: ModelContext) throws -> DaySummary {
         let entries = try Meal.on(day, in: context).flatMap { meal in
             meal.sortedEntries.map { entry in
@@ -39,6 +51,7 @@ public struct DaySummary: Equatable, Sendable {
             }
         }
         let goal = try CalorieGoal.inEffect(on: day, in: context)
+        let nutrientGoals = try context.fetch(NutrientGoal.history).map(\.record)
         let activity = try DailyActivityStore.activity(for: day, in: context)
         return DaySummary(
             day: day,
@@ -48,7 +61,8 @@ public struct DaySummary: Equatable, Sendable {
             entries: entries,
             goalEffectiveFrom: goal?.effectiveDay,
             goalSource: goal?.source,
-            activityUpdatedAt: activity?.updatedAt
+            activityUpdatedAt: activity?.updatedAt,
+            nutrientGoals: NutrientGoalSelector.goals(on: day, in: nutrientGoals)
         )
     }
 }

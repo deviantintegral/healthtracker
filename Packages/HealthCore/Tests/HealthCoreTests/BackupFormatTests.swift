@@ -102,6 +102,31 @@ struct BackupFormatTests {
         )
     }
 
+    /// The backup in `Fixtures/backup-v4.htbackup`: a protein goal, a sodium
+    /// limit later cleared, and a goal for a nutrient this version doesn't
+    /// know, beside a calorie goal.
+    private var version4Backup: HealthBackup {
+        func goal(_ nutrient: String, _ amount: Double?, from day: String, written: String) -> HealthBackup.NutrientGoal {
+            HealthBackup.NutrientGoal(
+                nutrient: nutrient, amount: amount, cleared: amount == nil ? true : nil, effectiveFrom: date(day),
+                timeZone: "America/Toronto", createdAt: date(written), updatedAt: date(written).addingTimeInterval(60)
+            )
+        }
+        return HealthBackup(
+            exportedAt: date("2026-12-29T15:00:00Z").addingTimeInterval(0.5),
+            appVersion: "0.50.0",
+            calorieGoals: [HealthBackup.CalorieGoal(
+                effectiveFrom: date("2026-12-01T05:00:00Z"), timeZone: "America/Toronto", kilocalories: 2100, createdAt: date("2026-12-01T14:00:00Z")
+            )],
+            nutrientGoals: [
+                goal("protein", 120, from: "2026-12-01T05:00:00Z", written: "2026-12-01T14:05:00Z"),
+                goal("sodium", 2300, from: "2026-12-01T05:00:00Z", written: "2026-12-01T14:06:00Z"),
+                goal("somethingNewer", 1.5, from: "2026-12-10T05:00:00Z", written: "2026-12-10T14:00:00Z"),
+                goal("sodium", nil, from: "2026-12-20T05:00:00Z", written: "2026-12-20T14:00:00Z"),
+            ]
+        )
+    }
+
     /// A document using every field.
     private var fullBackup: HealthBackup {
         let half = ServingSize(name: "1/2 cup", grams: 40)
@@ -169,7 +194,7 @@ struct BackupFormatTests {
         let data = try HealthBackupCodec.encode(backup)
         let decoded = try HealthBackupCodec.decode(data)
         #expect(decoded.backup == backup)
-        #expect(decoded.formatVersion == 3)
+        #expect(decoded.formatVersion == 4)
 
         // backup.json first, then the photos in record order.
         let entries = try ZipArchive.read(data)
@@ -182,7 +207,7 @@ struct BackupFormatTests {
         #expect(entries["photos/scan-1-panel.jpg"] == Self.blue)
 
         let text = try #require(String(data: try document(data), encoding: .utf8))
-        #expect(text.contains("\"formatVersion\" : 3"))
+        #expect(text.contains("\"formatVersion\" : 4"))
         // A photo is its path in the archive.
         #expect(text.contains("\"thumbnail\" : \"photos/food-2.jpg\""))
         #expect(text.contains("\"panelPhoto\" : \"photos/food-2-panel.jpg\""))
@@ -248,6 +273,8 @@ struct BackupFormatTests {
         // And before restaurant menus.
         #expect(backup.restaurantMenus == nil)
         #expect(backup.foods.allSatisfy { $0.menuItemID == nil })
+        // And before nutrient goals.
+        #expect(backup.nutrientGoals == nil)
     }
 
     /// Rewrites the committed version-2 fixtures from `version2Backup`. Run
@@ -268,7 +295,17 @@ struct BackupFormatTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["WRITE_BACKUP_FIXTURES"] != nil))
     func writeVersion3Fixture() throws {
         let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["WRITE_BACKUP_FIXTURES"]))
-        try HealthBackupCodec.encode(version3Backup).write(to: folder.appendingPathComponent("backup-v3.htbackup"))
+        var backup = version3Backup
+        backup.formatVersion = 3
+        try HealthBackupCodec.encode(backup).write(to: folder.appendingPathComponent("backup-v3.htbackup"))
+    }
+
+    /// Rewrites the committed version-4 fixture from `version4Backup`, as
+    /// `writeVersion2Fixture` does.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["WRITE_BACKUP_FIXTURES"] != nil))
+    func writeVersion4Fixture() throws {
+        let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["WRITE_BACKUP_FIXTURES"]))
+        try HealthBackupCodec.encode(version4Backup).write(to: folder.appendingPathComponent("backup-v4.htbackup"))
     }
 
     @Test func theCommittedVersion2FixtureDecodesAndReencodesToTheSameBytes() throws {
@@ -293,7 +330,7 @@ struct BackupFormatTests {
         #expect(backup.foods.allSatisfy { $0.menuItemID == nil })
         // Encoding is deterministic, so the fixture also checks the writer.
         // Decoding raises the version to this app's; put back the file's,
-        // which is all that version 3 writes differently here.
+        // which is all that later versions write differently here.
         var asWritten = backup
         asWritten.formatVersion = 2
         #expect(try HealthBackupCodec.encode(asWritten) == file)
@@ -308,7 +345,11 @@ struct BackupFormatTests {
         let decoded = try HealthBackupCodec.decode(file)
         #expect(decoded.formatVersion == 3)
         #expect(decoded.backup == version3Backup)
-        #expect(try HealthBackupCodec.encode(decoded.backup) == file)
+        // Written before nutrient goals.
+        #expect(decoded.backup.nutrientGoals == nil)
+        var asWritten = decoded.backup
+        asWritten.formatVersion = 3
+        #expect(try HealthBackupCodec.encode(asWritten) == file)
 
         let menu = try #require(decoded.backup.restaurantMenus?.first)
         #expect(menu.items?.map(\.name) == ["Sirloin", "Crème brûlée", "Iced Tea"])
@@ -318,6 +359,24 @@ struct BackupFormatTests {
         #expect(decoded.backup.summary.restaurantMenus == 1)
         // A backup of nothing but menus isn't empty.
         #expect(!HealthBackup(restaurantMenus: [menu]).summary.isEmpty)
+    }
+
+    @Test func theCommittedVersion4FixtureDecodesAndReencodesToTheSameBytes() throws {
+        let file = try fixture("backup-v4", extension: "htbackup")
+        let decoded = try HealthBackupCodec.decode(file)
+        #expect(decoded.formatVersion == 4)
+        #expect(decoded.backup == version4Backup)
+        #expect(try HealthBackupCodec.encode(decoded.backup) == file)
+
+        // Every goal restores: the cleared one, and the one for a nutrient
+        // this version doesn't know.
+        let plan = decoded.backup.restorePlan
+        #expect(plan.records == decoded.backup)
+        #expect(plan.records.nutrientGoals?.map(\.cleared) == [nil, nil, nil, true])
+        #expect(plan.unreadable == 0)
+        #expect(decoded.backup.summary.nutrientGoals == 4)
+        // A backup of nothing but nutrient goals isn't empty.
+        #expect(!HealthBackup(nutrientGoals: decoded.backup.nutrientGoals).summary.isEmpty)
     }
 
     @Test func anUnreadableMenuItemIsLeftOutAndTheRestOfTheMenuReads() throws {
@@ -362,7 +421,7 @@ struct BackupFormatTests {
         // backup.json that isn't JSON, or isn't ours.
         #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(archive("backup.json", "Date,Weight")) }
         #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(archive("backup.json", #"{"format": "another-app"}"#)) }
-        #expect(throws: HealthBackupError.newerVersion(4)) { try HealthBackupCodec.decode(archive("backup.json", String(format: header, 4))) }
+        #expect(throws: HealthBackupError.newerVersion(5)) { try HealthBackupCodec.decode(archive("backup.json", String(format: header, 5))) }
         // One top-level folder is fine, as is macOS's metadata beside it.
         let folder = try ZipArchive.write([
             ZipArchive.Entry(name: "__MACOSX/Backup/._backup.json", data: Data([0]), compressed: false),

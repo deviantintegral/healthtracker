@@ -5,11 +5,11 @@ import SwiftData
 /// Whether the app is already set up with the user's data, which a new device
 /// gets from iCloud.
 public enum UserData {
-    /// Whether there is any profile, weight goal, daily goal, weigh-in or
-    /// logged food. Saved foods and recipes alone don't count, nor do the
-    /// records in `ownRecords`, which the welcome wrote on this device. With
-    /// `countingHealthWeights` off, neither do weights from Apple Health,
-    /// which this device may have imported itself.
+    /// Whether there is any profile, weight goal, daily goal, nutrient goal,
+    /// weigh-in or logged food. Saved foods and recipes alone don't count,
+    /// nor do the records in `ownRecords`, which the welcome wrote on this
+    /// device. With `countingHealthWeights` off, neither do weights from
+    /// Apple Health, which this device may have imported itself.
     public static func exists(
         in context: ModelContext, besides ownRecords: SetupHold.Records = SetupHold.Records(),
         countingHealthWeights: Bool = true
@@ -18,6 +18,7 @@ public enum UserData {
         if try context.fetch(FetchDescriptor<UserProfile>()).contains(where: { !created.contains($0.createdAt) }) { return true }
         if try context.fetch(FetchDescriptor<WeightGoal>()).contains(where: { !created.contains($0.createdAt) }) { return true }
         if try context.fetch(FetchDescriptor<CalorieGoal>()).contains(where: { !created.contains($0.createdAt) }) { return true }
+        if try context.fetch(FetchDescriptor<NutrientGoal>()).contains(where: { !created.contains($0.createdAt) }) { return true }
         if try count(FoodEntry.self, in: context) > 0 { return true }
 
         let app = WeightEntry.Origin.app.rawValue
@@ -58,7 +59,7 @@ public enum UserData {
     /// name in iCloud.
     public static func countsByICloudType(in context: ModelContext) throws -> [String: Int] {
         var counts: [String: Int] = [:]
-        for model in SchemaV17.mainStoreModels {
+        for model in SchemaV18.mainStoreModels {
             counts[iCloudType(model)] = try count(model, in: context)
         }
         return counts

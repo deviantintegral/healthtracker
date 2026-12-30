@@ -2,7 +2,8 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before nutrient goals. Frozen: it is kept only
+/// so `HealthStoreMigrationPlan` can migrate older stores to `SchemaV18`.
 ///
 /// SchemaV17 adds saved restaurant menus (`RestaurantMenu`) and
 /// `Food.menuItemID`, which records the menu item a food was copied from.
@@ -776,17 +777,3 @@ public enum SchemaV17: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV17.Food
-public typealias RecipeIngredient = SchemaV17.RecipeIngredient
-public typealias Meal = SchemaV17.Meal
-public typealias FoodEntry = SchemaV17.FoodEntry
-public typealias WeightEntry = SchemaV17.WeightEntry
-public typealias CalorieGoal = SchemaV17.CalorieGoal
-public typealias DailyActivity = SchemaV17.DailyActivity
-public typealias PendingHealthDeletion = SchemaV17.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV17.HealthSyncState
-public typealias PendingScan = SchemaV17.PendingScan
-public typealias WeightGoal = SchemaV17.WeightGoal
-public typealias UserProfile = SchemaV17.UserProfile
-public typealias RestaurantMenu = SchemaV17.RestaurantMenu

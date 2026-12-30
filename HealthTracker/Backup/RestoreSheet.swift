@@ -158,9 +158,9 @@ struct RestoreSheet: View {
 
     private var replaceWarning: String {
         if AppStore.isCloudKitBuild {
-            return String(localized: "Restoring replaces all foods, meals, calorie goals and weights you entered in HealthTracker with the backup’s, on this device and on every device signed in to your iCloud account. Weights and Active Energy from Apple Health stay.")
+            return String(localized: "Restoring replaces all foods, meals, goals and weights you entered in HealthTracker with the backup’s, on this device and on every device signed in to your iCloud account. Weights and Active Energy from Apple Health stay.")
         }
-        return String(localized: "Restoring replaces all foods, meals, calorie goals and weights you entered in HealthTracker on this device with the backup’s. Weights and Active Energy from Apple Health stay.")
+        return String(localized: "Restoring replaces all foods, meals, goals and weights you entered in HealthTracker on this device with the backup’s. Weights and Active Energy from Apple Health stay.")
     }
 
     private func savedDate(_ backup: HealthBackup) -> String {

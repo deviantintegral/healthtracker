@@ -84,6 +84,7 @@ Device A is the iPhone and device B is the Mac.
 13. Turn on Airplane Mode and log a food. *iCloud Sync* says "Offline" or "Waiting for iCloud", not "Last sync completed" or "Sync problem", and recovers once online. (iCloud checklist)
 14. Run `swift run --package-path Packages/HealthCore CloudKitSchemaTool check Packages/HealthStore/CloudKitSchema.ckdb`, which CI's Linux job also runs. It exits 0 when every field is encrypted or allowed. (iCloud checklist)
 15. In CloudKit Console (Development), open `CD_Food` and `CD_RestaurantMenu`. Both exist, `CD_Food` has the menu item ID field, and their value fields have encrypted types, asset fields aside. ([#424], iCloud checklist)
+16. On device A, set a *Protein Goal* and a *Sodium Limit* in *Settings* > *My Goals*, then log a food that lists both. On device B, *My Goals* shows the same amounts, and *Today* > *Nutrients* shows the same totals against them. Clear one on device B: it goes on device A too, and *Protein and Sodium History* keeps it on both. In CloudKit Console (Development), `CD_NutrientGoal` exists with encrypted value fields. ([Calories and goals](guide/goals.md#set-a-protein-goal-or-sodium-limit))
 
 ## Apple Health
 

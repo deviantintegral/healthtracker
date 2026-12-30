@@ -1045,6 +1045,74 @@ struct MigrationTests {
         #expect(try RestaurantMenuStore.menus(in: reopened).map { $0.items.map(\.name) } == [["Fries"]])
     }
 
+    @Test func v17StoreMigratesToV18WithDataKeptAndNoNutrientGoals() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV18MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let day = LoggedDay(year: 2026, month: 12, day: 1)
+
+        // A store written by the V17 app.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV17.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV17.mainStoreModels, version: SchemaV17.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV17.deviceLocalModels, version: SchemaV17.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let fries = SchemaV17.Food(name: "Fries", brand: "Juniper", nutrients: NutrientValues([.energy: 300, .sodium: 210]))
+            fries.menuItemID = "juniper/fries"
+            context.insert(fries)
+            let meal = SchemaV17.Meal(mealType: .lunch)
+            context.insert(meal)
+            let entry = try SchemaV17.FoodEntry.make(food: fries, amount: .grams(150))
+            context.insert(entry)
+            entry.meal = meal
+            context.insert(SchemaV17.CalorieGoal(effectiveFrom: day, kilocalories: 2000))
+            let menu = SchemaV17.RestaurantMenu(name: "Juniper")
+            menu.items = [RestaurantMenuItem(name: "Fries", nutrients: [.energy: 450])]
+            context.insert(menu)
+            let state = try SchemaV17.HealthSyncState.current(in: context)
+            state.isConnected = true
+            try context.save()
+        }
+
+        // The current container migrates it.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let fries = try #require(try context.fetch(Food.byName).first)
+            #expect(fries.name == "Fries")
+            #expect(fries.nutrients == NutrientValues([.energy: 300, .sodium: 210]))
+            #expect(fries.menuItemID == "juniper/fries")
+            let entry = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
+            #expect(entry.amount == .grams(150))
+            #expect(entry.food === fries)
+            #expect(entry.meal?.mealType == .lunch)
+            #expect(try CalorieGoal.inEffect(on: day, in: context)?.kilocalories == 2000)
+            #expect(try RestaurantMenuStore.menus(in: context).map { $0.items.map(\.name) } == [["Fries"]])
+            #expect(try HealthSyncState.current(in: context).isConnected)
+            #expect(try context.fetchCount(NutrientGoal.history) == 0)
+
+            // The migrated store takes a nutrient goal.
+            try NutrientGoal.set(.sodium, amount: 2300, from: day, in: context)
+            try context.save()
+        }
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        #expect(try DaySummary.load(day: day, in: reopened).nutrientGoals[.sodium]?.amount == 2300)
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)

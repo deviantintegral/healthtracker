@@ -1,6 +1,6 @@
 # Calories and goals
 
-*Today* shows how many calories you have left, and *Settings* > *My Goals* is where you set the goals behind that number. This page explains the number, the daily goal and the weight goal.
+*Today* shows how many calories you have left, and *Settings* > *My Goals* is where you set the goals behind that number. This page explains the number, the daily goal, the weight goal, and the protein goal and sodium limit.
 
 Every figure the weight goal gives you is an estimate. HealthTracker uses about 7,700 kcal per kilogram of body change, and real bodies vary. It is a tool for tracking, not medical advice.
 
@@ -20,7 +20,7 @@ Below are the *Calories* section, which shows the same sum line by line, then to
 
 With no goal, *Calories Remaining* shows "No goal", and *Set a Goal* opens *Settings* > *My Goals*.
 
-A nutrient total marked "≥" is incomplete: some of the day's foods don't state that nutrient, so the real total may be higher.
+A nutrient total marked "≥" is incomplete: some of the day's foods don't state that nutrient, so the real total may be higher. See [Read a protein or sodium row](#read-a-protein-or-sodium-row) for what that means against a goal.
 
 ## Set a daily calorie goal
 
@@ -30,6 +30,38 @@ A nutrient total marked "≥" is incomplete: some of the day's foods don't state
 There is no *Save* button. The field saves when you leave it, close *Settings*, or press Return on the Mac. An empty or unchanged value saves nothing.
 
 A goal applies from the day you set it. Setting it twice on one day updates that day's goal. *Goal History* lists the goals you have had.
+
+## Set a protein goal or sodium limit
+
+A *Protein Goal* is an amount to reach, in grams. A *Sodium Limit* is an amount to stay under, in milligrams. Both are optional. HealthTracker never suggests an amount for either, so type the one you want.
+
+1. Open *Settings* > *My Goals* and find *Protein and Sodium*.
+2. Type a whole number into *Protein Goal*, *Sodium Limit* or both.
+
+As with *Daily Goal*, there is no *Save* button, and an empty field or zero saves nothing. A goal applies from today, so past days keep the goal they had. *Protein and Sodium History* lists your changes.
+
+To remove one, choose *Clear Protein Goal* or *Clear Sodium Limit*. Emptying the field doesn't remove it. You can undo a clear.
+
+An older version of HealthTracker doesn't show these goals, and it [can't restore a backup](backup.md#restore-from-a-backup) made by a version that has them.
+
+### Read a protein or sodium row
+
+Once you have set a goal and logged something that day, the nutrient's row in *Nutrients* shows the total against the goal ("84 g of 120 g"), a bar, and one of these lines:
+
+| Line | What it means |
+| --- | --- |
+| "36 g under goal" | The protein still to eat to reach your goal. |
+| "Goal Reached" | Your protein is at or over the goal. |
+| "600 mg under limit" | The sodium left before your limit. |
+| "At limit" | Your sodium equals the limit. |
+| "200 mg over limit" | Your sodium is past the limit. |
+| "At least 200 mg over limit" | The foods that list sodium already put you this far over. |
+| "May be higher: some foods don’t list it" | The total so far doesn't reach your protein goal or pass your sodium limit, but the missing amounts could change that. |
+| "Goal 120 g. None of the foods list it" or "Limit 2,300 mg. None of the foods list it" | The row reads "Not listed" and has no bar. |
+
+"≥" before a total means it is incomplete: some foods don't state the nutrient, so the real total is at least that much. HealthTracker never calls an incomplete total under its limit.
+
+Where *Today* has an inspector, select the row to see the foods behind the total, those that don't list the nutrient, and since when the goal applies. The day details in the *Trends* inspector show the same rows for a past day, against the goal it had.
 
 ## Set a weight goal
 

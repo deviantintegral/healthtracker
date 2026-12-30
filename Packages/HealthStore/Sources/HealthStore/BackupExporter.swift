@@ -46,6 +46,11 @@ public enum BackupExporter {
             ($0.createdAt.ms, $0.syncID.uuidString) < ($1.createdAt.ms, $1.syncID.uuidString)
         }
 
+        let nutrientGoals = try context.fetch(FetchDescriptor<NutrientGoal>()).sorted {
+            ($0.effectiveFrom.ms, $0.nutrientRaw, $0.updatedAt.ms, $0.createdAt.ms, $0.amount ?? -.infinity)
+                < ($1.effectiveFrom.ms, $1.nutrientRaw, $1.updatedAt.ms, $1.createdAt.ms, $1.amount ?? -.infinity)
+        }
+
         // One of each; sync can make duplicates, and the file keeps the one
         // the app reads (`WeightGoalStore.swift`).
         let weightGoal = try WeightGoal.current(in: context)
@@ -151,6 +156,17 @@ public enum BackupExporter {
                     sourceURL: menu.sourceURL,
                     sourceFileName: menu.sourceFileName,
                     items: menu.items
+                )
+            },
+            nutrientGoals: nutrientGoals.isEmpty ? nil : nutrientGoals.map { goal in
+                HealthBackup.NutrientGoal(
+                    nutrient: goal.nutrientRaw,
+                    amount: goal.amount,
+                    cleared: goal.amount == nil ? true : nil,
+                    effectiveFrom: goal.effectiveFrom,
+                    timeZone: goal.timeZoneIdentifier,
+                    createdAt: goal.createdAt,
+                    updatedAt: goal.updatedAt
                 )
             }
         )
