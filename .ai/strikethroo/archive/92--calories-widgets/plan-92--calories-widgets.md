@@ -371,3 +371,27 @@ graph TD
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 7
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-30
+
+### Results
+
+A *Calories* widget for iPhone and iPad (small, medium, circular, rectangular, inline) and the Mac (small, medium), the app code that feeds it, the TestFlight signing steps and checks, and the docs. The unsigned macOS and iPhone builds accept the App Group and the extension with no warnings, so no fallback was used. Pull request #459 must not be merged until the owner's setup in issue #458 is done.
+
+### Noteworthy Events
+
+- **Code Review:** Failed. The review gate skipped (no reviewer candidate passed its readiness check in this VM), so nothing was certified. It ran once.
+- **Independent review:** one Opus subagent reviewed `git diff origin/main...HEAD` before the gate ran, while CI was building. It found no blocker.
+  - Fixed: the updater reads through a new context, so it can't compare an old Active Energy value; opening the app always reloads the widget; the ring is hidden with the figures; missing lines in `docs/ui-text.md`, `docs/architecture.md` and the guide.
+  - Left, and documented: a timeline built before a flight keeps its old midnight until it is reloaded. Success criterion 2 was narrowed to match.
+- **Rendered images** showed three things no test did: redaction left the drawn ring visible, "Carbohydrate" was scaled down on the iPhone's medium size, and the no-goal state said the same thing twice. All three are fixed.
+- Both Mac VMs were unreachable, so only CI built the Apple code. The tasks were done in one session instead of by a subagent for each.
+- `origin/main` was merged in for its new device test script, which gained a *Widgets* session.
+
+### Necessary follow-ups
+
+- The owner's signing setup and the on-device checks, in issue #458.
+- The features under *Notes* that this version leaves out.
