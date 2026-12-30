@@ -20,6 +20,7 @@ HealthTracker is a SwiftUI app for iPhone, iPad and Mac, with an Apple Watch com
 | What each package owns, and the data model | [`docs/architecture.md`](docs/architecture.md) |
 | What a feature does for the user | [`docs/guide/`](docs/README.md#using-healthtracker) |
 | CI, UI test selection, the Mac VMs | [`docs/ci.md`](docs/ci.md), [`docs/ui-tests.md`](docs/ui-tests.md), [`docs/mac-vm.md`](docs/mac-vm.md) |
+| Checks that need a real device | [`docs/device-testing.md`](docs/device-testing.md) |
 | Every other page | [`docs/README.md`](docs/README.md) |
 
 ## The rules in brief

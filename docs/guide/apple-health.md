@@ -30,7 +30,7 @@ Sync also runs by itself: when you open the app, a couple of seconds after you s
 
 Turn off HealthTracker's access in the Health app. You can turn off one kind of data and leave the rest:
 
-- A type you stop HealthTracker writing shows "Writing turned off in Health". Logging still works in the app.
+- A type you stop HealthTracker writing shows "Writing turned off in Apple Health". Logging still works in the app.
 - Apple Health doesn't tell an app whether it may read. So when there is no *Active Energy*, the app says "No data from Apple Health" and explains the two possible causes: nothing is recorded yet, or reading is turned off.
 
 ## Editing and deleting
@@ -47,7 +47,7 @@ Without iCloud sync, each device keeps its own data, and nothing from the Mac re
 
 ## Limits
 
-- **Real Apple Health behaviour is unverified.** The sync logic is tested against a stand-in for Apple Health, and the [on-device checklist](../health-sync.md#on-device-checklist) hasn't been run yet.
+- **Real Apple Health behaviour is unverified.** The sync logic is tested against a stand-in for Apple Health, and the [steps for a real iPhone](../device-testing.md#apple-health) haven't been run yet.
 - **A nutrient turned off and on again.** If you turn off write access for a nutrient, food you delete or edit meanwhile leaves that nutrient's old value in Health. HealthTracker remembers, and cleans up once access is back.
 - **Two iPhones or iPads without iCloud sync.** Each syncs with its own Health data. Nothing is duplicated, but a deletion on one device can't reach the other.
 
@@ -55,4 +55,4 @@ Without iCloud sync, each device keeps its own data, and nothing from the Mac re
 
 - [Calories and goals](goals.md)
 - [Back up and restore](backup.md#apple-health-and-icloud), for what a restore does to Health data
-- [Apple Health sync](../health-sync.md), for how it is built and the on-device checklist
+- [Apple Health sync](../health-sync.md), for how it is built
