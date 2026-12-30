@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore"
 dependencies: []
-status: "in-progress"
+status: "completed"
 created: 2026-12-29
 skills:
   - swift
@@ -19,12 +19,12 @@ Put every decision about what the Calories widget says in HealthCore's new `Widg
 swift, swift-testing
 
 ## Acceptance Criteria
-- [ ] `WidgetSnapshot` holds only a format version, the day, eaten, goal, remaining, the energy unit, the three macros (grams, lower bound or not listed) and when it was made; another version doesn't decode.
-- [ ] The display state for a snapshot, time and time zone is current, waiting (its day isn't today, earlier or later) or no data, with the texts in the plan.
-- [ ] The timeline has the figures now and a waiting entry at the start of the next day in the given zone, asks again then, and asks again after an hour with no data.
-- [ ] The reload rule answers yes when a shown whole number, macro, unit or day differs, or the last write is over an hour old.
-- [ ] `WatchComplication` can be built from plain figures, and `git diff origin/main -- Packages/HealthCore/Tests/HealthCoreTests/WatchComplicationTests.swift` is empty.
-- [ ] `cd Packages/HealthCore && swift test -Xswiftc -warnings-as-errors` passes.
+- [x] `WidgetSnapshot` holds only a format version, the day, eaten, goal, remaining, the energy unit, the three macros (grams, lower bound or not listed) and when it was made; another version doesn't decode.
+- [x] The display state for a snapshot, time and time zone is current, waiting (its day isn't today, earlier or later) or no data, with the texts in the plan.
+- [x] The timeline has the figures now and a waiting entry at the start of the next day in the given zone, asks again then, and asks again after an hour with no data.
+- [x] The reload rule answers yes when a shown whole number, macro, unit or day differs, or the last write is over an hour old.
+- [x] `WatchComplication` can be built from plain figures, and `git diff origin/main -- Packages/HealthCore/Tests/HealthCoreTests/WatchComplicationTests.swift` is empty.
+- [x] `cd Packages/HealthCore && swift test -Xswiftc -warnings-as-errors` passes.
 
 Use your internal Todo tool to track these and keep on track.
 

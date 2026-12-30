@@ -2,7 +2,7 @@
 id: 3
 group: "healthstore"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - swift
@@ -19,8 +19,8 @@ Build a `WidgetSnapshot` from `DaySummary.load`, the function Today uses.
 swift, swiftdata
 
 ## Acceptance Criteria
-- [ ] `WidgetSnapshotStore.snapshot(…)` returns the day's figures and macros without writing anything.
-- [ ] A package test compares it with `DaySummary` for Active Energy, incomplete and unlisted macros, and no goal; CI's macOS job runs it and passes.
+- [x] `WidgetSnapshotStore.snapshot(…)` returns the day's figures and macros without writing anything.
+- [x] A package test compares it with `DaySummary` for Active Energy, incomplete and unlisted macros, and no goal; CI's macOS job runs it and passes.
 
 Use your internal Todo tool to track these and keep on track.
 

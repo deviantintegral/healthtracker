@@ -2,7 +2,7 @@
 id: 4
 group: "app"
 dependencies: [1, 2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - swiftui
@@ -19,11 +19,11 @@ Keep the App Group file current on iOS and macOS, and open Today from a widget's
 swiftui, widgetkit
 
 ## Acceptance Criteria
-- [ ] `WidgetUpdater` writes at launch, after saves in the app's container, iCloud merges, day, clock and time zone changes and energy unit changes, and on iOS on becoming active and at once on entering the background.
-- [ ] It does nothing under `-ui-testing`, and on the Mac without a Team ID in the running app's signature.
-- [ ] It reloads timelines only when HealthCore's rule says so, and only after the file was written.
-- [ ] The Today link selects Today unless a form is open, and other URLs behave as before.
-- [ ] CI's builds and the unit tests pass with no warnings.
+- [x] `WidgetUpdater` writes at launch, after saves in the app's container, iCloud merges, day, clock and time zone changes and energy unit changes, and on iOS on becoming active and at once on entering the background.
+- [x] It does nothing under `-ui-testing`, and on the Mac without a Team ID in the running app's signature.
+- [x] It reloads timelines only when HealthCore's rule says so, and only after the file was written; on iOS also each time the app becomes active, in case the widget missed a reload (added after the independent review).
+- [x] The Today link selects Today unless a form is open, and other URLs behave as before.
+- [x] CI's builds and the unit tests pass with no warnings.
 
 Use your internal Todo tool to track these and keep on track.
 

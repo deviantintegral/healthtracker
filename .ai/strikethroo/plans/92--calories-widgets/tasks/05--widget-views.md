@@ -2,7 +2,7 @@
 id: 5
 group: "widget"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - swiftui
@@ -19,10 +19,10 @@ Draw HealthCore's states in every family, with redaction and evidence images.
 swiftui, widgetkit
 
 ## Acceptance Criteria
-- [ ] iOS has small, medium, circular, rectangular and inline; macOS has small and medium.
-- [ ] Every figure is `privacySensitive`, the VoiceOver label drops the figures when redacted, and the placeholder has no numbers.
-- [ ] A unit test in `HealthTrackerTests` renders each family in its main states and attaches the images, and fails when one doesn't render.
-- [ ] CI's builds pass with no warnings, and the images in `ui-media` show no cut-off text.
+- [x] iOS has small, medium, circular, rectangular and inline; macOS has small and medium.
+- [x] Every figure is `privacySensitive`, the VoiceOver label drops the figures when redacted, and the placeholder has no numbers.
+- [x] A unit test in `HealthTrackerTests` renders each family in its main states and attaches the images, and fails when one doesn't render.
+- [x] CI's builds pass with no warnings, and the images in `ui-media` show no cut-off text.
 
 Use your internal Todo tool to track these and keep on track.
 

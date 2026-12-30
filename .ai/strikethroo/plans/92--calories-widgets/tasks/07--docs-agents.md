@@ -2,7 +2,7 @@
 id: 7
 group: "docs"
 dependencies: [4, 5, 6]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - technical-writing
@@ -18,9 +18,9 @@ Document the widget for users and the rules for developers, as the plan's Docume
 technical-writing
 
 ## Acceptance Criteria
-- [ ] Every file in the plan's Documentation section is updated, and every relative link in the changed pages resolves.
-- [ ] AGENTS.md records the menu-command exception beside Siri's and stays accurate.
-- [ ] The guide's Limits lists what is unverified.
+- [x] Every file in the plan's Documentation section is updated, and every relative link in the changed pages resolves.
+- [x] AGENTS.md records the menu-command exception beside Siri's and stays accurate.
+- [x] The guide's Limits lists what is unverified.
 
 Use your internal Todo tool to track these and keep on track.
 

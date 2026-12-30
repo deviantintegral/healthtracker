@@ -319,6 +319,8 @@ One pull request, titled as a feature. It stays unmerged until the owner's setup
 
 **Follow-ups, not in this plan:** logging or repeating a food from a widget, Control Centre controls, Live Activities, larger sizes, nutrient goals in the widget (after plan 93), weight or trends widgets, a scheduled background refresh, and layouts for StandBy or CarPlay. The system may show the small size in those places. While the iPhone is locked, it shows the placeholder there too.
 
+**The unsigned build.** Proved in CI run 52675424100: Xcode 27.2 builds the app and the extension with the App Group and `REGISTER_APP_GROUPS`, ad hoc signed on macOS and unsigned for the iPhone simulator, with no warnings. Neither fallback was needed.
+
 **Change log**
 
 - 2026-12-29: During implementation, narrowed success criterion 2. The independent review showed that a timeline built before a flight keeps its old midnight, and Apple doesn't document a reload when the time zone changes.
@@ -345,24 +347,24 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Rules and Project
+### ✅ Phase 1: Rules and Project
 **Parallel Tasks:**
-- Task 001: HealthCore widget snapshot, states and timeline
-- Task 002: The widget extension, its App Group and the unsigned build
+- ✔️ Task 001: HealthCore widget snapshot, states and timeline
+- ✔️ Task 002: The widget extension, its App Group and the unsigned build
 
-### Phase 2: Snapshot, Views and Signing
+### ✅ Phase 2: Snapshot, Views and Signing
 **Parallel Tasks:**
-- Task 003: HealthStore builds the widget snapshot (depends on: 001)
-- Task 005: The Calories widget's views (depends on: 001, 002)
-- Task 006: TestFlight signing and the setup issue (depends on: 002)
+- ✔️ Task 003: HealthStore builds the widget snapshot (depends on: 001)
+- ✔️ Task 005: The Calories widget's views (depends on: 001, 002)
+- ✔️ Task 006: TestFlight signing and the setup issue (depends on: 002)
 
-### Phase 3: App Integration
+### ✅ Phase 3: App Integration
 **Parallel Tasks:**
-- Task 004: Write the snapshot, reload widgets and open Today (depends on: 001, 002, 003)
+- ✔️ Task 004: Write the snapshot, reload widgets and open Today (depends on: 001, 002, 003)
 
-### Phase 4: Documentation
+### ✅ Phase 4: Documentation
 **Parallel Tasks:**
-- Task 007: The guide page, AGENTS.md and developer pages (depends on: 004, 005, 006)
+- ✔️ Task 007: The guide page, AGENTS.md and developer pages (depends on: 004, 005, 006)
 
 ### Post-phase Actions
 

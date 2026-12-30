@@ -6,8 +6,8 @@ import WidgetKit
 /// `WidgetCalories` says and decides nothing. The family is a parameter, not
 /// read from the environment, so `CaloriesWidgetViewTests` can render each.
 ///
-/// Every figure, and the ring, is privacy-sensitive: the system can hide them
-/// while the rest stays.
+/// Every figure is privacy-sensitive: the system can hide them while the rest
+/// stays. It doesn't hide a drawn shape, so the ring is left empty then.
 struct CaloriesWidgetView: View {
     let calories: WidgetCalories
     let family: WidgetFamily
@@ -15,7 +15,16 @@ struct CaloriesWidgetView: View {
 
     private var figures: WatchComplication { calories.figures }
     private var hasFigures: Bool { calories.state == .current }
+    private var isHidden: Bool { redactionReasons.contains(.privacy) }
     private var tint: Color { figures.isOver ? .orange : .green }
+
+    /// The macros' text: the largest at which "Carbohydrate" and its amount
+    /// fit side by side, so no row is scaled down on its own.
+    #if os(iOS)
+    private static let macroFont = Font.footnote
+    #else
+    private static let macroFont = Font.subheadline
+    #endif
 
     var body: some View {
         content
@@ -25,7 +34,7 @@ struct CaloriesWidgetView: View {
 
     /// Hidden figures aren't read out either.
     private var accessibilityLabel: String {
-        redactionReasons.contains(.privacy)
+        isHidden
             ? WidgetCalories.hiddenAccessibilityLabel
             : calories.accessibilityLabel(includingDetails: family == .systemMedium || family == .systemSmall)
     }
@@ -63,7 +72,7 @@ struct CaloriesWidgetView: View {
                 day
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(calories.macros) { macro in
-                        HStack(alignment: .firstTextBaseline) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
                             Text(macro.name)
                                 .foregroundStyle(.secondary)
                             Spacer(minLength: 4)
@@ -76,7 +85,7 @@ struct CaloriesWidgetView: View {
                         .minimumScaleFactor(0.7)
                     }
                 }
-                .font(.subheadline)
+                .font(Self.macroFont)
                 .frame(maxWidth: .infinity)
             }
         } else {
@@ -92,24 +101,25 @@ struct CaloriesWidgetView: View {
                 ZStack {
                     Circle()
                         .stroke(.quaternary, lineWidth: 8)
-                    Circle()
-                        .trim(from: 0, to: fraction)
-                        .stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .widgetAccentable()
-                        .privacySensitive()
-                    figureWithCaption
+                    if !isHidden {
+                        Circle()
+                            .trim(from: 0, to: fraction)
+                            .stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .widgetAccentable()
+                    }
+                    figureWithCaption(figures.shortValue)
                         .padding(.horizontal, 12)
                 }
                 .padding(4)
             } else {
                 Spacer(minLength: 0)
-                figureWithCaption
+                // With its unit, as no line below names it.
+                figureWithCaption(figures.value)
                 Spacer(minLength: 0)
             }
             Group {
-                // Without a goal the figure has no line that names its unit.
-                if let detail = hasFigures ? (figures.detail ?? figures.inline) : nil {
+                if hasFigures, let detail = figures.detail {
                     Text(detail)
                         .privacySensitive()
                 }
@@ -125,9 +135,9 @@ struct CaloriesWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var figureWithCaption: some View {
+    private func figureWithCaption(_ figure: String) -> some View {
         VStack(spacing: -2) {
-            Text(figures.shortValue)
+            Text(figure)
                 .font(.system(.title2, design: .rounded, weight: .semibold))
                 .privacySensitive(hasFigures)
             // "left", "over" or "eaten": colour isn't the only sign of over.
