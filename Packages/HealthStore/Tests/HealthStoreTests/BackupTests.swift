@@ -881,6 +881,75 @@ struct BackupTests {
         #expect(try last.fetch(FetchDescriptor<Food>()).map(\.menuItemID) == [nil])
     }
 
+    @Test func nutrientGoalsRoundTripAndARestoreOrFreshStartReplacesThem() async throws {
+        let original = try newContext()
+        let start = nov2.adding(days: -30)
+        try NutrientGoal.set(.protein, amount: 120, from: start, timeZone: toronto, in: original)
+        try NutrientGoal.set(.sodium, amount: 2300, from: start, timeZone: toronto, in: original)
+        try NutrientGoal.set(.sodium, amount: nil, from: nov2, timeZone: toronto, in: original)
+        try NutrientGoal.set(nutrientRaw: "somethingNewer", amount: 1.5, from: nov2, timeZone: tokyo, in: original)
+        for goal in try original.fetch(NutrientGoal.history) {
+            goal.createdAt = date("2026-11-01T12:00:00Z")
+            goal.updatedAt = date("2026-11-02T12:00:00Z")
+        }
+        try original.save()
+        let backup = try BackupExporter.backup(from: original, exportedAt: exportedAt)
+        #expect(backup.nutrientGoals?.count == 4)
+        #expect(backup.nutrientGoals?.filter { $0.cleared == true }.map(\.nutrient) == ["sodium"])
+
+        // Through the file, into a store with goals of its own: one on a
+        // backup's day written later and in another time zone, with a
+        // sync duplicate, and one on a day the backup has none for.
+        let decoded = try HealthBackupCodec.decode(HealthBackupCodec.encode(backup)).backup
+        let container = try HealthStoreContainer.make(.inMemory)
+        let restored = ModelContext(container)
+        try NutrientGoal.set(.protein, amount: 90, from: start, timeZone: tokyo, in: restored)
+        restored.insert(NutrientGoal(nutrientRaw: Nutrient.protein.rawValue, amount: 80, effectiveFrom: start, timeZone: toronto))
+        try NutrientGoal.set(.protein, amount: 60, from: nov2, timeZone: toronto, in: restored)
+        try restored.save()
+        for _ in 0..<2 {
+            try BackupRestorer.replaceAll(with: decoded, in: restored)
+            #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt) == decoded)
+        }
+        let before = try DaySummary.load(day: nov2.adding(days: -1), in: restored).nutrientGoals
+        #expect(before.mapValues(\.amount) == [.protein: 120, .sodium: 2300])
+        let after = try DaySummary.load(day: nov2, in: restored).nutrientGoals
+        #expect(after.mapValues(\.amount) == [.protein: 120])
+
+        // Fresh Start removes them, and Restore Previous Data brings them back.
+        let directory = FileManager.default.temporaryDirectory.appending(path: "SafetyBackupTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let service = BackupService(modelContainer: container, safetyBackups: SafetyBackupStore(directory: directory), appVersion: nil)
+        try await service.freshStart(removingHealthSamples: false)
+        #expect(try count(NutrientGoal.self, in: ModelContext(container)) == 0)
+        try await service.restorePrevious()
+        #expect(try BackupExporter.backup(from: ModelContext(container), exportedAt: exportedAt) == decoded)
+
+        // A backup from before nutrient goals restores as none.
+        let last = ModelContext(container)
+        try BackupRestorer.replaceAll(with: HealthBackup(), in: last)
+        #expect(try count(NutrientGoal.self, in: last) == 0)
+    }
+
+    /// Sync can leave two records for a day, and the file holds both. The one
+    /// written last is in force before and after a restore, whatever order
+    /// the file lists them in.
+    @Test func aDaysLatestNutrientGoalStaysInForceAfterARestore() throws {
+        func goal(_ amount: Double?, updated: String) -> HealthBackup.NutrientGoal {
+            HealthBackup.NutrientGoal(
+                nutrient: "protein", amount: amount, cleared: amount == nil ? true : nil, effectiveFrom: nov2.start(in: toronto),
+                timeZone: toronto.identifier, createdAt: date("2026-11-02T12:00:00Z"), updatedAt: date(updated)
+            )
+        }
+        let older = goal(nil, updated: "2026-11-02T13:00:00Z")
+        let latest = goal(110, updated: "2026-11-02T14:00:00Z")
+        for goals in [[older, latest], [latest, older]] {
+            let context = try newContext()
+            try BackupRestorer.replaceAll(with: HealthBackup(nutrientGoals: goals), in: context)
+            #expect(try BackupExporter.backup(from: context, exportedAt: exportedAt).nutrientGoals == [latest])
+        }
+    }
+
     /// Every stored attribute and relationship of every model must be in
     /// the backup, or listed here as deliberately left out. When this fails
     /// after a schema change, map the new field in `BackupExporter`,
@@ -906,6 +975,8 @@ struct BackupTests {
             ],
             "WeightEntry": ["timestamp", "kilograms", "note", "syncID", "healthSyncVersion", "originRaw", "healthSourceName", "healthSampleUUID"],
             "CalorieGoal": ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt", "sourceRaw"],
+            // `cleared` in the file is an `amount` of nil here.
+            "NutrientGoal": ["nutrientRaw", "amount", "effectiveFrom", "timeZoneIdentifier", "createdAt", "updatedAt"],
             "DailyActivity": ["day", "timeZoneIdentifier", "activeKilocalories", "updatedAt"],
             "PendingScan": [
                 "createdAt", "modifiedAt", "deviceID", "barcode", "isCorrection", "food", "frontPhotoData", "panelPhotoData", "stateRaw", "resultData",

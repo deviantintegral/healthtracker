@@ -37,6 +37,7 @@ public struct BackupRestorePlan: Equatable, Sendable {
         }
         records.weightGoal = backup.weightGoal.flatMap { $0.isRestorable ? $0 : nil }
         records.restaurantMenus = backup.restaurantMenus?.filter(\.isRestorable)
+        records.nutrientGoals = backup.nutrientGoals?.compactMap(\.restorable)
         self.records = records
         healthWeights = backup.weights.count - appWeights.count
         unreadable = backup.summary.recordCount - records.summary.recordCount - healthWeights
@@ -116,6 +117,19 @@ private extension HealthBackup.Weight {
 private extension HealthBackup.CalorieGoal {
     var isRestorable: Bool {
         effectiveFrom != nil && kilocalories?.isPlausibleAmount == true
+    }
+}
+
+private extension HealthBackup.NutrientGoal {
+    /// The goal, or `nil` when it doesn't say which nutrient, from when, or
+    /// how much. Only `cleared` ends a goal: a missing amount may be a
+    /// damaged one. A cleared record's amount, if any, means nothing.
+    var restorable: HealthBackup.NutrientGoal? {
+        guard let nutrient, !nutrient.isEmpty, effectiveFrom != nil else { return nil }
+        guard cleared == true else { return amount?.isPlausibleAmount == true ? self : nil }
+        var goal = self
+        goal.amount = nil
+        return goal
     }
 }
 

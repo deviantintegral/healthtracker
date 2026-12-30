@@ -44,7 +44,8 @@ public enum BackupRestorer {
     /// It restores an empty backup with every rule above, and also deletes
     /// every day of Active Energy, all in the same save:
     /// - Foods, recipes, restaurant menus, meals, food entries, calorie
-    ///   goals, the weight goal, the profile and the app's weights are gone.
+    ///   and nutrient goals, the weight goal, the profile and the app's
+    ///   weights are gone.
     /// - `removingHealthSamples` decides what happens in Apple Health.
     ///   When true, each removed app weight and food entry gets a
     ///   `PendingHealthDeletion` tombstone, as a restore does, so its
@@ -95,6 +96,7 @@ public enum BackupRestorer {
             }
             try insert(records, in: context)
             try replaceGoals(with: records.calorieGoals, in: context)
+            try replaceNutrientGoals(with: records.nutrientGoals ?? [], in: context)
             try addMissingActivity(from: records.dailyActivity, in: context)
             for state in try context.fetch(FetchDescriptor<HealthSyncState>()) {
                 state.lastSyncDate = nil
@@ -108,8 +110,9 @@ public enum BackupRestorer {
         }
     }
 
-    /// Deletes the app's records that the restore replaces. Calorie goals
-    /// are replaced in place (`replaceGoals`), and Health's data stays.
+    /// Deletes the app's records that the restore replaces. Calorie
+    /// and nutrient goals are replaced in place (`replaceGoals`,
+    /// `replaceNutrientGoals`), and Health's data stays.
     /// With `tombstones`, removed app weights and food entries that aren't
     /// in `backup` get a `PendingHealthDeletion`, so their samples leave
     /// Health; without, Health keeps them.
@@ -332,6 +335,28 @@ public enum BackupRestorer {
         }
     }
 
+    /// `replaceGoals` for nutrient goals, through `NutrientGoal.set`.
+    private static func replaceNutrientGoals(with goals: [HealthBackup.NutrientGoal], in context: ModelContext) throws {
+        var kept = Set<ObjectIdentifier>()
+        // Oldest first, ties as `NutrientGoalSelector` breaks them, so the
+        // goal in force for a day stays the one in force.
+        for record in goals.sorted(by: { $0.writtenOrder < $1.writtenOrder }) {
+            guard let nutrient = record.nutrient, let effectiveFrom = record.effectiveFrom else { continue }
+            let timeZone = zone(record.timeZone)
+            let day = LoggedDay(date: effectiveFrom, timeZone: timeZone)
+            let goal = try NutrientGoal.set(nutrientRaw: nutrient, amount: record.amount, from: day, timeZone: timeZone, in: context)
+            // The helper keeps an updated record's time zone and dates it now.
+            goal.effectiveFrom = day.start(in: timeZone)
+            goal.timeZoneIdentifier = timeZone.identifier
+            if let createdAt = record.createdAt { goal.createdAt = createdAt }
+            if let updatedAt = record.updatedAt ?? record.createdAt { goal.updatedAt = updatedAt }
+            kept.insert(ObjectIdentifier(goal))
+        }
+        for goal in try context.fetch(FetchDescriptor<NutrientGoal>()) where !kept.contains(ObjectIdentifier(goal)) {
+            context.delete(goal)
+        }
+    }
+
     /// Adds the backup's Active Energy for days the device has none of.
     /// Days already here came from Health and stay; Health is the source of
     /// truth, and the next sync re-reads every day.
@@ -349,5 +374,11 @@ public enum BackupRestorer {
 
     private static func zone(_ identifier: String?) -> TimeZone {
         identifier.flatMap(TimeZone.init(identifier:)) ?? .current
+    }
+}
+
+private extension HealthBackup.NutrientGoal {
+    var writtenOrder: (Date, Date, Double) {
+        (updatedAt ?? createdAt ?? .distantPast, createdAt ?? .distantPast, amount ?? -.infinity)
     }
 }

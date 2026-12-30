@@ -2,7 +2,7 @@
 
 A HealthTracker backup is one `.htbackup` file holding every synced record. It is a standard zip archive, so it is meant to be readable and usable without the app. The types live in `Packages/HealthCore/Sources/HealthCore/Backup/` (`HealthBackup`, `HealthBackupCodec`), and the zip container in `Packages/HealthCore/Sources/HealthCore/Archive/` (`ZipArchive`).
 
-Samples are committed in `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/`: `backup-v1.json` (version 1), `backup-v2.htbackup` (version 2; re-encoding it as version 2 reproduces its bytes), `backup-v2-infozip.zip` (the same data re-zipped with Info-ZIP inside a top-level folder) and `backup-v3.htbackup` (version 3, with a restaurant menu; re-encoding it reproduces its bytes).
+Samples are committed in `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/`: `backup-v1.json` (version 1), `backup-v2.htbackup` (version 2; re-encoding it as version 2 reproduces its bytes), `backup-v2-infozip.zip` (the same data re-zipped with Info-ZIP inside a top-level folder), `backup-v3.htbackup` (version 3, with a restaurant menu; re-encoding it as version 3 reproduces its bytes) and `backup-v4.htbackup` (version 4, with nutrient goals; re-encoding it reproduces its bytes).
 
 ## Archive
 
@@ -22,7 +22,7 @@ Readers ignore entries they don't know, and accept all entries inside one top-le
 | Key | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `format` | string | yes | Always `"healthtracker-backup"`. Files without it are rejected. |
-| `formatVersion` | integer | yes | The format version. Currently `3`. |
+| `formatVersion` | integer | yes | The format version. Currently `4`. |
 | `exportedAt` | date | no | When the backup was made. |
 | `appVersion` | string | no | The exporting app's version, for people reading the file. |
 | `foods` | array | yes | Foods (see below). |
@@ -34,6 +34,7 @@ Readers ignore entries they don't know, and accept all entries inside one top-le
 | `weightGoal` | object | no | The weight goal. Absent when none is set, and in files from before weight goals; either restores as no goal. |
 | `userProfile` | object | no | The birth date, sex and height the maintenance estimate uses. Absent when never saved, and in files from before weight goals; either restores as no profile. |
 | `restaurantMenus` | array | no | Saved restaurant menus, each holding its items. Absent when there are none, and in files from before version 3; either restores as no menus. |
+| `nutrientGoals` | array | no | Protein goals and sodium limits, with their history. Absent when there are none, and in files from before version 4; either restores as no nutrient goals. |
 
 Keys are written in sorted order and pretty-printed, so two backups diff cleanly.
 
@@ -59,6 +60,7 @@ Every record field is optional when read, so one odd value never makes the whole
 | Food entry | `amount` (above zero), `labelBasis`, `labelNutrients` |
 | Weight | `origin` of `app`, `timestamp`, `kilograms` (above zero) |
 | Calorie goal | `effectiveFrom`, `kilocalories` |
+| Nutrient goal | `nutrient` (not empty), `effectiveFrom`, and either `amount` (zero or more) or `cleared` of `true` |
 | Daily activity | `day`, `activeKilocalories` |
 | Pending scan | `frontPhoto`, `panelPhoto` or `result`; for a correction, a `foodID` of a restored food |
 | Weight goal | `goalKilograms` (above zero) |
@@ -79,6 +81,8 @@ A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one servin
 
 **Calorie goal**: `effectiveFrom` (start of the first day, in `timeZone`), `timeZone`, `kilocalories`, `createdAt`, `source` (`"weightGoal"` when the goal was set with Use This Goal from the weight goal; absent when it was entered by hand, as in files from before sources were recorded; an unknown value reads as entered). The goal for a day is the latest one starting on or before it.
 
+**Nutrient goal**: `nutrient` (a `Nutrient` raw value, such as `protein` or `sodium`; one the app doesn't know is kept, and not shown), `amount` (in the nutrient's unit; whether it is an amount to reach or to stay under follows from the nutrient, so the file doesn't say), `cleared` (`true` when there is no goal from this day, and then there is no `amount`; otherwise absent), `effectiveFrom` (start of the first day, in `timeZone`), `timeZone`, `createdAt`, `updatedAt`. `cleared` is explicit because an unreadable `amount` counts as missing: a goal with a damaged amount is skipped, never read as cleared. The goal for a nutrient on a day is the latest one starting on or before it, and the latest `updatedAt` when two start on the same day. A restore replaces the device's nutrient goals with the file's, one per nutrient and day.
+
 **Daily activity**: `day` (start of the day, in `timeZone`), `timeZone`, `activeKilocalories`, `updatedAt`.
 
 **Pending scan**: a label scan running in the background or waiting for the user's review. `createdAt`, `modifiedAt`, `deviceID` (the installation that took the photos and runs the scan), `barcode` (the scanned GTIN, if any), `isCorrection` (`true` when it checks an existing food rather than drafting a new one), `foodID` (for a correction, the food's `id`), `frontPhoto` and `panelPhoto` (archive paths of JPEGs, such as `photos/scan-1-front.jpg`), `state` (`waiting`, `scanning`, `ready` or `failed`) and `result` (once read: `{"draft": {"_0": {"label": …, "flags": […]}}}` with the scanned label in the app's value types and the fields to check, `{"unavailable": {"message": …, "canOpenSettings": …}}` or `{"failed": {"message": …}}`). The result is AI output that the user hasn't reviewed: a restore brings the scan back for review, and never applies it. Pending scans aren't in the CSV export.
@@ -96,7 +100,7 @@ Not included: display unit preferences (per device), Health sync state such as q
 ## Versions
 
 - Adding an optional field to a record does **not** change `formatVersion`. Readers ignore keys they don't know, so older apps read newer files, and fields an older file lacks take defaults.
-- `formatVersion` goes up when existing data has to be read differently, or when an older app restoring the file would silently lose a whole kind of record. Version 2 moved photos out of the JSON into archive entries. Version 3 added restaurant menus (`restaurantMenus`, and a food's `menuItemID`); its layout is otherwise version 2's. Every backup is now written as version 3, with or without menus. The app keeps reading every earlier version.
+- `formatVersion` goes up when existing data has to be read differently, or when an older app restoring the file would silently lose a whole kind of record. Version 2 moved photos out of the JSON into archive entries. Version 3 added restaurant menus (`restaurantMenus`, and a food's `menuItemID`); its layout is otherwise version 2's. Version 4 added nutrient goals (`nutrientGoals`); everything else is as in version 3. Every backup is written as version 4, with or without nutrient goals. The app keeps reading every earlier version.
 - A file with a higher `formatVersion` than the app knows is refused, with a message to update the app. Reading it as an older version could restore wrong values, or drop records.
 - Every schema change in `Packages/HealthStore` must add its fields here and in `HealthBackup`; `BackupTests.theBackupCoversEveryStoredProperty` fails until it does.
 

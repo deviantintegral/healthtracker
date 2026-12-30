@@ -13,6 +13,7 @@ struct DataSettingsSection: View {
     @Query(DataSettingsSection.first(Meal.self)) private var meals: [Meal]
     @Query(DataSettingsSection.first(WeightEntry.self)) private var weights: [WeightEntry]
     @Query(DataSettingsSection.first(CalorieGoal.self)) private var goals: [CalorieGoal]
+    @Query(DataSettingsSection.first(NutrientGoal.self)) private var nutrientGoals: [NutrientGoal]
     @Query(DataSettingsSection.first(DailyActivity.self)) private var activity: [DailyActivity]
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -27,7 +28,7 @@ struct DataSettingsSection: View {
 
     /// Daily activity alone isn't worth exporting: it comes back from Health.
     private var isEmpty: Bool {
-        foods.isEmpty && meals.isEmpty && weights.isEmpty && goals.isEmpty
+        foods.isEmpty && meals.isEmpty && weights.isEmpty && goals.isEmpty && nutrientGoals.isEmpty
     }
 
     /// Fresh Start also erases Active Energy, so a store with only that
