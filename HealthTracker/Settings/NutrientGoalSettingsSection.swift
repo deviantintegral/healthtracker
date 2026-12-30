@@ -10,12 +10,17 @@ struct NutrientGoalSettingsSection: View {
     let onClear: (UndoOffer?) -> Void
 
     @Query(NutrientGoal.history) private var goals: [NutrientGoal]
+    /// The field being edited. Shared, so either Clear button ends it.
+    @FocusState private var focusedNutrient: Nutrient?
 
     var body: some View {
         let inEffect = NutrientGoalSelector.goals(on: .today, in: goals.map(\.record))
         Section {
             ForEach(NutrientGoalRule.nutrients) { nutrient in
-                NutrientGoalRow(nutrient: nutrient, savedAmount: inEffect[nutrient]?.amount, onClear: onClear)
+                NutrientGoalRow(
+                    nutrient: nutrient, savedAmount: inEffect[nutrient]?.amount,
+                    focus: $focusedNutrient, isFocused: focusedNutrient == nutrient, onClear: onClear
+                )
             }
         } header: {
             Text("Protein and Sodium")
@@ -32,6 +37,8 @@ private struct NutrientGoalRow: View {
     let nutrient: Nutrient
     /// Today's goal; `nil` when there is none.
     let savedAmount: Double?
+    let focus: FocusState<Nutrient?>.Binding
+    let isFocused: Bool
     let onClear: (UndoOffer?) -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -42,7 +49,10 @@ private struct NutrientGoalRow: View {
     /// (rounded). Only a different value is saved, so a second save trigger
     /// writes nothing.
     @State private var shownValue: Double?
-    @FocusState private var focused: Bool
+    /// Set by Clear until the field is edited again or the goal is back. A
+    /// field whose edit ends can write its old text back, which mustn't set
+    /// the goal again.
+    @State private var isCleared = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -52,7 +62,7 @@ private struct NutrientGoalRow: View {
                         title: NutrientGoalRule.kind(for: nutrient) == .limit ? "Limit" : "Goal",
                         value: $goalValue, maximumFractionDigits: 0
                     )
-                    .focused($focused)
+                    .focused(focus, equals: nutrient)
                     // Not just "Goal", which is Daily Goal's name too.
                     .accessibilityLabel(NutrientGoalText.name(nutrient))
                     .accessibilityIdentifier("nutrientGoal.\(nutrient.rawValue)")
@@ -77,10 +87,16 @@ private struct NutrientGoalRow: View {
             #if os(macOS)
             // Return ends editing, so Edit > Undo is the goal's rather than
             // the field's own typing undo.
-            focused = false
+            focus.wrappedValue = nil
             #endif
         }
-        .onChange(of: focused) { save() }
+        .onChange(of: isFocused) {
+            if isFocused { isCleared = false }
+            save()
+        }
+        .onChange(of: goalValue) {
+            if isCleared, !isFocused, goalValue != nil { goalValue = nil }
+        }
         .onDisappear(perform: save)
         .onAppear(perform: showSavedGoal)
         // Undo, sync or another window changed today's goal: show it, unless
@@ -88,10 +104,11 @@ private struct NutrientGoalRow: View {
         // with the new goal, and emptying the field brings the new goal back.
         // Closing Settings can't write the old number back.
         .onChange(of: savedAmount) {
+            if savedAmount != nil { isCleared = false }
             let shown = displayed(savedAmount)
             // This row's own save or clear already shows its value.
             guard shown != shownValue else { return }
-            if !focused || goalValue == shownValue { goalValue = shown }
+            if !isFocused || goalValue == shownValue { goalValue = shown }
             shownValue = shown
         }
     }
@@ -110,6 +127,10 @@ private struct NutrientGoalRow: View {
     /// Saves the typed goal when it's above zero and differs from what the
     /// field showed. Anything else saves nothing and puts the field back.
     private func save() {
+        guard !isCleared else {
+            goalValue = nil
+            return
+        }
         guard let goalValue, goalValue > 0 else {
             goalValue = shownValue
             return
@@ -136,8 +157,13 @@ private struct NutrientGoalRow: View {
         ))
         // Emptied even mid-typing, so the field's next save writes nothing
         // and can't set the goal again.
+        isCleared = true
         goalValue = nil
         shownValue = nil
+        // On the Mac a field keeps its typing undo while it has the focus,
+        // even after Settings is closed and opened again, so Edit > Undo
+        // would undo that typing rather than this.
+        focus.wrappedValue = nil
     }
 }
 

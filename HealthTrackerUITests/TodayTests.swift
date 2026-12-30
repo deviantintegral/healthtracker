@@ -250,6 +250,19 @@ final class TodayTests: XCTestCase {
         #if os(macOS)
         expectField("nutrientGoal.protein", "", in: app)
         attachScreenshot(named: "14 Protein Goal cleared", app: app)
+        // The sodium field had the focus since it was typed in: Undo is
+        // still the clear's, not that typing's.
+        app.typeKey("z", modifierFlags: .command)
+        expectField("nutrientGoal.protein", "120", in: app)
+        expectField("nutrientGoal.sodium", "2300", in: app)
+        // The same while the field to clear is being typed in.
+        press("nutrientGoal.protein", in: app)
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("130")
+        expectField("nutrientGoal.protein", "130", in: app)
+        press("nutrientGoal.clear.protein", in: app)
+        XCTAssertTrue(clear.waitToDisappear(timeout: 10), "Clear stays after clearing a goal being typed")
+        expectField("nutrientGoal.protein", "", in: app)
         app.typeKey("z", modifierFlags: .command)
         #else
         // The banner goes by itself, so Undo comes before the other checks.
