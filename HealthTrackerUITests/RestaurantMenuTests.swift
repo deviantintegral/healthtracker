@@ -602,7 +602,7 @@ final class RestaurantMenuTests: XCTestCase {
         app.menuBars.menuBarItems["File"].click()
         XCTAssertTrue(app.menuBars.menuItems["Import Restaurant Menu…"].waitToExist(timeout: 10), "File > Import Restaurant Menu… missing")
         #else
-        press("foods-add-menu", in: app)
+        openFoodsAddMenu(in: app)
         XCTAssertTrue(app.buttons["Import Restaurant Menu…"].firstMatch.waitToExist(timeout: 10), "The + menu didn't open")
         #endif
     }

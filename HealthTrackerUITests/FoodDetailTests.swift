@@ -57,14 +57,12 @@ final class FoodDetailTests: XCTestCase {
     /// shows only favourites, or all foods again.
     @MainActor
     private func toolbarMenus(in app: XCUIApplication) {
-        press("foods-add-menu", in: app)
+        openFoodsAddMenu(in: app)
         for item in ["add-food", "add-recipe", "import-recipe-link-or-photos", "import-recipe-file"] {
-            _ = element(item, in: app)
+            _ = foodsAddItem(item, in: app)
         }
         attachFullScreenshot(named: "Food detail 01 The + menu")
-        let newRecipe = element("add-recipe", in: app)
-        waitUntilSettled(newRecipe)
-        press(newRecipe)
+        press(foodsAddItem("add-recipe", in: app))
         _ = element("recipe-name", in: app)
         closeEditor(in: app)
 
@@ -226,10 +224,10 @@ final class FoodDetailTests: XCTestCase {
             waitUntilSettled(element("food-row-\(soup)", in: app))
             attachScreenshot(named: "Detail evidence 1 Foods, \(appearance)", app: app)
             #if os(iOS)
-            press("foods-add-menu", in: app)
-            _ = element("import-recipe-file", in: app)
+            openFoodsAddMenu(in: app)
+            _ = foodsAddItem("import-recipe-file", in: app)
             attachFullScreenshot(named: "Detail evidence 2 The + menu, \(appearance)")
-            press("add-food", in: app)
+            press(foodsAddItem("add-food", in: app))
             _ = element("food-name", in: app)
             press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
             XCTAssertTrue(waitUntilGone("food-name", in: app))
