@@ -360,11 +360,11 @@ No circular dependencies.
 **Parallel Tasks:**
 - ✔️ Task 2: Add NutrientGoal in SchemaV18 with its write helper, undo and SetupHold (depends on: 1)
 
-### Phase 3: Backup and screens
+### ✅ Phase 3: Backup and screens
 **Parallel Tasks:**
-- Task 3: Back up and restore nutrient goals in format version 4 (depends on: 2)
-- Task 4: Add Protein and Sodium to My Goals, with history (depends on: 2)
-- Task 5: Show the goals on Today's Nutrients and in its inspector (depends on: 2)
+- ✔️ Task 3: Back up and restore nutrient goals in format version 4 (depends on: 2)
+- ✔️ Task 4: Add Protein and Sodium to My Goals, with history (depends on: 2)
+- ✔️ Task 5: Show the goals on Today's Nutrients and in its inspector (depends on: 2)
 
 ### Phase 4: UI tests and docs
 **Parallel Tasks:**

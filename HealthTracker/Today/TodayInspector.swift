@@ -32,11 +32,12 @@ struct TodayInspector: View {
             contributions(title: String(localized: "Food"), nutrient: .energy)
         case .nutrient(let nutrient):
             // A nutrient whose row went away (its last food deleted, here
-            // or by sync) explains nothing.
-            if summary?.nutrition.totals[nutrient] == nil {
-                InspectorEmptyState(hint: "Select a row to see where its number came from.")
-            } else {
+            // or by sync) explains nothing. One with a goal keeps its row
+            // with no total, so it's still explained.
+            if summary?.shownNutrients.contains(nutrient) == true {
                 contributions(title: nutrient.name, nutrient: nutrient)
+            } else {
+                InspectorEmptyState(hint: "Select a row to see where its number came from.")
             }
         case .activeEnergy:
             activeEnergy
@@ -64,6 +65,7 @@ struct TodayInspector: View {
             title: title,
             summary: summaryText(of: breakdown, hasEntries: hasEntries)
         ) {
+            nutrientGoal(nutrient)
             if !hasEntries {
                 Section {
                     Text("Nothing logged today.")
@@ -108,6 +110,25 @@ struct TodayInspector: View {
         guard hasEntries else { return nil }
         guard breakdown.isListed else { return String(localized: "Not listed") }
         return (breakdown.isIncomplete ? "≥ " : "") + formatted(breakdown.total, of: breakdown.nutrient)
+    }
+
+    /// The goal the total is measured against; nothing without one.
+    @ViewBuilder
+    private func nutrientGoal(_ nutrient: Nutrient) -> some View {
+        if let summary, let progress = summary.nutrientProgress(nutrient), let goal = summary.nutrientGoals[nutrient] {
+            Section {
+                LabeledContent(NutrientGoalText.name(nutrient), value: NutrientGoalText.amount(progress))
+                    .accessibilityIdentifier("inspector-nutrient-goal")
+                NutrientGoalStateLine(progress: progress)
+                LabeledContent(
+                    "In effect since",
+                    value: goal.effectiveFrom.start(in: .current).formatted(date: .abbreviated, time: .omitted)
+                )
+                .accessibilityIdentifier("inspector-nutrient-goal-since")
+                Button("Change Goal", systemImage: "gearshape", action: openSettings)
+                    .accessibilityIdentifier("inspector-set-nutrient-goal")
+            }
+        }
     }
 
     // MARK: Active Energy

@@ -2,7 +2,7 @@
 id: 5
 group: "ui"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - swiftui
@@ -18,11 +18,11 @@ Draw each nutrient's progress and explain it (plan: "Today and its inspector").
 swiftui
 
 ## Acceptance Criteria
-- [ ] `DayNutrientsSection` lists `NutrientGoalRule.shownNutrients` and draws a goal's row with the amount, `ShareBar` and state line from `NutrientGoalText`. Rows without a goal are unchanged.
-- [ ] The unsettled bar is grey. Reached and over have a symbol as well as words.
-- [ ] The row is one accessibility element with its old identifier, the nutrient's name as label and the spoken text as value.
-- [ ] Today's inspector starts with the goal, and explains a goal no food lists.
-- [ ] `DaySummaryReader` and `TrendDayDetails` query `NutrientGoal`.
+- [x] `DayNutrientsSection` lists `NutrientGoalRule.shownNutrients` and draws a goal's row with the amount, `ShareBar` and state line from `NutrientGoalText`. Rows without a goal are unchanged.
+- [x] The unsettled bar is grey. Reached and over have a symbol as well as words.
+- [x] The row is one accessibility element with its old identifier, the nutrient's name as label and the spoken text as value.
+- [x] Today's inspector starts with the goal, and explains a goal no food lists.
+- [x] `DaySummaryReader` and `TrendDayDetails` query `NutrientGoal`.
 
 ## Technical Requirements
 Views only draw HealthCore's results.

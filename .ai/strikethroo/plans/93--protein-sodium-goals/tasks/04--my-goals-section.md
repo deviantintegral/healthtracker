@@ -2,7 +2,7 @@
 id: 4
 group: "ui"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - swiftui
@@ -18,10 +18,10 @@ Set, change and clear each goal the way Daily Goal works (plan: "My Goals").
 swiftui
 
 ## Acceptance Criteria
-- [ ] `NutrientGoalSettingsSection.swift` in `HealthTracker/Settings/` has one row view used for both nutrients, the section and `NutrientGoalHistorySection`. `MyGoalsSettingsView` shows them after Profile and after Goal History.
-- [ ] Saving matches `GoalSettingsSection`: focus loss, Return, close; empty, zero and unchanged save nothing; Return ends editing on the Mac; an outside change shows unless the user is typing.
-- [ ] The clear button is inside its goal's row, never a row of its own, and offers the Undo banner through `UndoOffer.after`.
-- [ ] `.github/scripts/check-ui-apostrophes.sh` and `scripts/check-ui-patterns.sh` pass.
+- [x] `NutrientGoalSettingsSection.swift` in `HealthTracker/Settings/` has one row view used for both nutrients, the section and `NutrientGoalHistorySection`. `MyGoalsSettingsView` shows them after Profile and after Goal History.
+- [x] Saving matches `GoalSettingsSection`: focus loss, Return, close; empty, zero and unchanged save nothing; Return ends editing on the Mac; an outside change shows unless the user is typing.
+- [x] The clear button is inside its goal's row, never a row of its own, and offers the Undo banner through `UndoOffer.after`.
+- [x] `.github/scripts/check-ui-apostrophes.sh` and `scripts/check-ui-patterns.sh` pass.
 
 ## Technical Requirements
 SwiftUI only. Every write goes through `NutrientGoal.set` inside `ModelContext.edit(undoManager:_:)`.

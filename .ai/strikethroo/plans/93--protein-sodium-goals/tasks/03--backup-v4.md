@@ -2,7 +2,7 @@
 id: 3
 group: "persistence"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - swiftdata
@@ -19,12 +19,12 @@ Carry the goals through backup, restore and Fresh Start (plan: "Backup, restore 
 swiftdata, swift-testing
 
 ## Acceptance Criteria
-- [ ] `HealthBackup.nutrientGoals` is an optional array of `NutrientGoal` records (`nutrient`, `amount`, `cleared`, `effectiveFrom`, `timeZone`, `createdAt`, `updatedAt`). `currentFormatVersion` is 4.
-- [ ] A damaged amount is skipped and counted, never read as cleared. Versions 1, 2 and 3 fixtures pass, and `backup-v4.htbackup` is committed and re-encodes to its own bytes.
-- [ ] The exporter and restorer map every attribute, unknown nutrients and cleared goals included. `BackupTests.theBackupCoversEveryStoredProperty` lists them.
-- [ ] Settings' backup section counts a nutrient goal as data. The restore warning and Fresh Start list say "goals".
-- [ ] `docs/backup-format.md` describes version 4.
-- [ ] `swift test` in `Packages/HealthCore` passes.
+- [x] `HealthBackup.nutrientGoals` is an optional array of `NutrientGoal` records (`nutrient`, `amount`, `cleared`, `effectiveFrom`, `timeZone`, `createdAt`, `updatedAt`). `currentFormatVersion` is 4.
+- [x] A damaged amount is skipped and counted, never read as cleared. Versions 1, 2 and 3 fixtures pass, and `backup-v4.htbackup` is committed and re-encodes to its own bytes.
+- [x] The exporter and restorer map every attribute, unknown nutrients and cleared goals included. `BackupTests.theBackupCoversEveryStoredProperty` lists them.
+- [x] Settings' backup section counts a nutrient goal as data. The restore warning and Fresh Start list say "goals".
+- [x] `docs/backup-format.md` describes version 4.
+- [x] `swift test` in `Packages/HealthCore` passes.
 
 ## Technical Requirements
 AGENTS.md "Backups". Decoding stays lenient per field.

@@ -176,7 +176,16 @@ struct DayCaloriesSection<Tag: Hashable>: View {
     }
 }
 
-/// A day's nutrient totals, "≥" where some foods don't list a nutrient.
+extension DaySummary {
+    /// The nutrients with a row in Nutrients, by HealthCore's rule, so the
+    /// inspector explains exactly those.
+    var shownNutrients: [Nutrient] {
+        NutrientGoalRule.shownNutrients(total: nutrition, goals: Set(nutrientGoals.keys), hasEntries: !entries.isEmpty)
+    }
+}
+
+/// A day's nutrient totals, "≥" where some foods don't list a nutrient. One
+/// with a goal also shows where the total stands against it.
 struct DayNutrientsSection<Tag: Hashable>: View {
     let summary: DaySummary?
     let energyUnit: EnergyUnit
@@ -191,16 +200,11 @@ struct DayNutrientsSection<Tag: Hashable>: View {
 
     var body: some View {
         Section {
-            if let summary, !summary.nutrition.totals.isEmpty {
-                ForEach(summary.nutrition.totals.knownNutrients) { nutrient in
-                    InspectorNutrientRow(
-                        nutrient: nutrient,
-                        amount: summary.nutrition.totals[nutrient] ?? 0,
-                        incomplete: summary.nutrition.incomplete.contains(nutrient),
-                        energyUnit: energyUnit
-                    )
-                    .tag(tag(.nutrient(nutrient)))
-                    .accessibilityIdentifier("\(rowIdentifierPrefix)-nutrient-\(nutrient.rawValue)")
+            if let summary, !summary.shownNutrients.isEmpty {
+                ForEach(summary.shownNutrients) { nutrient in
+                    row(nutrient, in: summary)
+                        .tag(tag(.nutrient(nutrient)))
+                        .accessibilityIdentifier("\(rowIdentifierPrefix)-nutrient-\(nutrient.rawValue)")
                 }
             } else {
                 Text(nothingLogged)
@@ -215,6 +219,87 @@ struct DayNutrientsSection<Tag: Hashable>: View {
                     // on the Mac.
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ nutrient: Nutrient, in summary: DaySummary) -> some View {
+        if let progress = summary.nutrientProgress(nutrient) {
+            NutrientProgressRow(progress: progress)
+        } else {
+            InspectorNutrientRow(
+                nutrient: nutrient,
+                amount: summary.nutrition.totals[nutrient] ?? 0,
+                incomplete: summary.nutrition.incomplete.contains(nutrient),
+                energyUnit: energyUnit
+            )
+        }
+    }
+}
+
+/// A nutrient with a goal: the total against it, a bar, then where that
+/// leaves the day. One element to VoiceOver, read without symbols.
+private struct NutrientProgressRow: View {
+    let progress: NutrientGoalProgress
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // Under the name, not beside it, at accessibility sizes.
+            if dynamicTypeSize.isAccessibilitySize {
+                name
+                amount
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    name
+                    Spacer()
+                    amount
+                }
+            }
+            if let share = progress.share {
+                ShareBar(fraction: share, isSettled: progress.isSettled)
+            }
+            NutrientGoalStateLine(progress: progress)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(progress.nutrient.name))
+        .accessibilityValue(Text(NutrientGoalText.spoken(progress)))
+    }
+
+    private var name: some View {
+        Text(progress.nutrient.name)
+    }
+
+    private var amount: some View {
+        Text(NutrientGoalText.amount(progress))
+            .foregroundStyle(.secondary)
+    }
+}
+
+/// Where a total stands against its goal, with a symbol for reached and
+/// over, so neither rests on words alone.
+struct NutrientGoalStateLine: View {
+    let progress: NutrientGoalProgress
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .accessibilityHidden(true)
+            }
+            Text(NutrientGoalText.state(progress))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+    }
+
+    private var symbol: String? {
+        switch progress.state {
+        case .goalReached: "checkmark.circle"
+        case .overLimit: "exclamationmark.circle"
+        case .underGoal, .underLimit, .atLimit, .unsettled, .notListed: nil
         }
     }
 }
