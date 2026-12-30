@@ -55,6 +55,7 @@ These hold everywhere. The sections below give the detail for each area.
 - **Per-day records.** Write them only through their helpers:
   - `DailyActivityStore.upsert` updates the day's record and deletes sync duplicates.
   - `CalorieGoal.set` updates that day's goal instead of adding one, and records its `CalorieGoalSource`: `.weightGoal` only from Use This Goal, never guessed from the value.
+  - `NutrientGoal.set` does the same for a nutrient's goal. A clear is a record with no amount, so past days keep their goal.
   - Reads pick one record consistently when sync creates duplicates.
 
 ## Undo and confirmations
@@ -176,6 +177,8 @@ See [`docs/label-scanning.md`](docs/label-scanning.md).
 - Weight goal maths (maintenance estimate, recommendation, projection, warnings, progress text) lives in HealthCore's `Goals/` (`MaintenanceEstimator`, `WeightGoalPlanner`, `CalorieGoalWarning`, `WeightGoalText`).
 - Write the goal and profile only through HealthStore's `WeightGoal.set`/`clear`, `UserProfile.update` and, for values from Apple Health, `UserProfile.fill` (a profile saved on another device wins over it).
 - Read them for screens only through `WeightGoalStatus.load`. Screens only draw its result.
+- Protein and sodium goal rules and words live in HealthCore's `Goals/` (`NutrientGoalRule`, `NutrientGoalSelector`, `NutrientGoalProgress`, `NutrientGoalText`). Write them only through `NutrientGoal.set`.
+- **Never suggest an amount** for a nutrient goal, and **never call an incomplete total "under limit"**.
 
 ## Apple Health
 
@@ -195,8 +198,8 @@ See [`docs/guide/backup.md`](docs/guide/backup.md) and [`docs/backup-format.md`]
 
 - The backup format, its encoding and decoding, and the CSV builders live in HealthCore (`HealthBackup`, `HealthBackupCodec`, `BackupCSV`). HealthStore only maps models to and from it (`BackupExporter`, `BackupRestorer`, `BackupService`).
 - **Every schema change also extends the backup.** Add the field to `HealthBackup` as an optional, map it in the exporter and restorer, and list it in `BackupTests.theBackupCoversEveryStoredProperty`, which fails until you do.
-- Adding an optional field doesn't bump `HealthBackup.currentFormatVersion`. Bump it only when existing data must be read differently, or when an older app would silently lose a whole kind of record on restore. Version 3 (saved restaurant menus) is the one bump made for that second reason, though its fields are optional. Keep decoding every earlier version. The committed fixtures must keep passing.
-- The zip container (`ZipArchive`, CRC-32) is format-neutral and lives in `Sources/HealthCore/Archive/` with no dependency. From version 2, a backup is a `.htbackup` archive: `backup.json` plus photos as archive entries, never base64. Keep the version-1 JSON fixture and the version-2 and version-3 archive fixtures passing.
+- Adding an optional field doesn't bump `HealthBackup.currentFormatVersion`. Bump it only when existing data must be read differently, or when an older app would silently lose a whole kind of record on restore. Versions 3 (saved restaurant menus) and 4 (nutrient goals) are the bumps made for that second reason, though their fields are optional. Keep decoding every earlier version. The committed fixtures must keep passing.
+- The zip container (`ZipArchive`, CRC-32) is format-neutral and lives in `Sources/HealthCore/Archive/` with no dependency. From version 2, a backup is a `.htbackup` archive: `backup.json` plus photos as archive entries, never base64. Keep the version-1 JSON fixture and the version-2, version-3 and version-4 archive fixtures passing.
 - Opened files (backups, shared recipes, menu PDFs) arrive through `RootView`'s `onOpenURL`, sorted by `OpenedFile`. A backup is restored only after the usual confirmation.
 - A restore replaces only the app's own records. It never deletes or restores Health-origin weights or existing days of Active Energy (a Mac restore reaches the iPhone through iCloud, past its anchors), never resets query anchors, and skips records missing a required field (`BackupRestorePlan`).
 - Restore from Backup…, Restore Previous Data… and Fresh Start… have no keyboard shortcut on purpose: they're rare and replace or erase all data. This is a recorded exception to the shortcut rule.
@@ -217,7 +220,7 @@ See [`docs/icloud-sync.md`](docs/icloud-sync.md).
 
 - **Onboarding** ([`docs/guide/welcome.md`](docs/guide/welcome.md)): rules live in HealthCore's `Onboarding/` (`OnboardingRules`). State is device-local in `UserDefaults` (`PreferenceKey.onboarding`), never synced or in the backup format. Attach tips only through `.screenTip`.
 - **The first launch's iCloud check.** When it is finished is decided only by HealthCore's `ICloudDownload`, never by the first record to arrive.
-- **`SetupHold`.** While that launch's welcome is open, HealthStore's `SetupHold` keeps what it writes apart from records that sync in. A write to a single-record type (`UserProfile`, `WeightGoal`, a day's `CalorieGoal`) must check `SetupHold.current(for:)` before changing or deleting a record. The welcome logs its weight only through `WeightEntry.logFromWelcome`.
+- **`SetupHold`.** While that launch's welcome is open, HealthStore's `SetupHold` keeps what it writes apart from records that sync in. A write to a single-record type (`UserProfile`, `WeightGoal`, a day's `CalorieGoal`, a nutrient's `NutrientGoal` for a day) must check `SetupHold.current(for:)` before changing or deleting a record. The welcome logs its weight only through `WeightEntry.logFromWelcome`.
 - **The welcome's number fields save by themselves** (on focus loss, Return and when their page closes), so Skip Setup and the last page's Skip ask before a typed, unsaved number is lost (`OnboardingRules.skipConfirmation`, issue #346). A number field on a welcome page reports itself with `reportsUnsavedField` and checks `UnsavedFields.savesFields` at the top of its save (`HealthTracker/Shared/UnsavedFields.swift`). A page with such fields needs a case in `WelcomeSkipConfirmation`.
 - **What's New** ([`docs/releases.md`](docs/releases.md)): the notes are `CHANGELOG.md`, bundled by `project.yml` and read only through HealthCore's `Changelog`. Never write notes by hand in the app. Which releases an update shows is `OnboardingRules.whatsNew`. The version last seen is device-local, in the onboarding state.
 - **Reminders.** Rules (what to schedule and when, skip rules, notification text) live in HealthCore's `ReminderPlanner`. `UserNotifications` code is iOS-only in the app (`HealthTracker/Reminders`), and reminder settings are device-local in `UserDefaults`, never synced or in the app's backup format.

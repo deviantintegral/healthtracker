@@ -366,10 +366,10 @@ No circular dependencies.
 - ✔️ Task 4: Add Protein and Sodium to My Goals, with history (depends on: 2)
 - ✔️ Task 5: Show the goals on Today's Nutrients and in its inspector (depends on: 2)
 
-### Phase 4: UI tests and docs
+### ✅ Phase 4: UI tests and docs
 **Parallel Tasks:**
-- Task 6: Extend the Today, inspector and Settings UI tests (depends on: 3, 4, 5)
-- Task 7: Document protein and sodium goals (depends on: 3, 4, 5)
+- ✔️ Task 6: Extend the Today, inspector and Settings UI tests (depends on: 3, 4, 5)
+- ✔️ Task 7: Document protein and sodium goals (depends on: 3, 4, 5)
 
 ### Execution Summary
 - Total Phases: 4

@@ -20,7 +20,7 @@ swiftdata, swift-testing
 
 ## Acceptance Criteria
 - [x] `SchemaV18.swift` copies SchemaV17 and adds `NutrientGoal` with exactly the plan's six attributes, each `@Attribute(.allowsCloudEncryption)` and optional or defaulted. SchemaV17 is frozen as SchemaV16 is, and the public typealiases are in SchemaV18.swift.
-- [ ] `HealthStoreMigrationPlan` lists SchemaV18 with a lightweight, documented V17 to V18 stage. `git grep SchemaV17` shows only SchemaV17.swift, the migration plan, tests of the migration and historical docs.
+- [x] `HealthStoreMigrationPlan` lists SchemaV18 with a lightweight, documented V17 to V18 stage. `git grep SchemaV17` shows only SchemaV17.swift, the migration plan, tests of the migration and historical docs.
 - [x] `NutrientGoal.set(_:amount:from:timeZone:in:)` is the only writer besides the restorer's cleanup, undo and `SetupHold.discard`.
 - [x] `SetupHold`, `UserData.exists`, `UndoableModels.swift` and `DaySummary` cover the model.
 - [x] `CloudKitSchema.ckdb` has `CD_NutrientGoal`, produced by the repository's generator code, and `swift run --package-path Packages/HealthCore CloudKitSchemaTool check Packages/HealthStore/CloudKitSchema.ckdb` exits 0.

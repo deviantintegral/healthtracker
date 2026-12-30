@@ -2,7 +2,7 @@
 id: 7
 group: "docs"
 dependencies: [3, 4, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-29
 skills:
   - technical-writing
@@ -18,9 +18,9 @@ Update the pages the plan's Documentation section lists, except the backup forma
 technical-writing
 
 ## Acceptance Criteria
-- [ ] `docs/guide/goals.md`, `tour.md`, `backup.md`, `icloud.md`, `docs/ui-text.md`, `docs/architecture.md` and `AGENTS.md` are updated as the plan lists.
-- [ ] Every claim matches the code. `git diff --stat` shows small edits to shared files.
-- [ ] `git grep -n "newest is" docs/architecture.md` names SchemaV18.
+- [x] `docs/guide/goals.md`, `tour.md`, `backup.md`, `icloud.md`, `docs/ui-text.md`, `docs/architecture.md` and `AGENTS.md` are updated as the plan lists.
+- [x] Every claim matches the code. `git diff --stat` shows small edits to shared files.
+- [x] `git grep -n "newest is" docs/architecture.md` names SchemaV18.
 
 ## Technical Requirements
 `docs/writing-guide.md` and `docs/ui-text.md`.
