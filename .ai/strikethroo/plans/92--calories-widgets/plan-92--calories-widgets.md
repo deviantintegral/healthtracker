@@ -322,3 +322,49 @@ One pull request, titled as a feature. It stays unmerged until the owner's setup
 **Change log**
 
 - 2026-12-29: Refined once, autonomously. Checked the claims against the code. Added how the iPhone leaves the waiting state, the reload budget against hourly Active Energy, the file's single writer, and the signed-entitlements check. Reworded why iOS doesn't redact by default.
+
+## Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore rules] --> 003[Task 003: HealthStore snapshot]
+    001 --> 004[Task 004: Updater and Today link]
+    002[Task 002: Extension target, unsigned build] --> 004
+    003 --> 004
+    001 --> 005[Task 005: Widget views]
+    002 --> 005
+    002 --> 006[Task 006: TestFlight signing, setup issue]
+    004 --> 007[Task 007: Docs]
+    005 --> 007
+    006 --> 007
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Rules and Project
+**Parallel Tasks:**
+- Task 001: HealthCore widget snapshot, states and timeline
+- Task 002: The widget extension, its App Group and the unsigned build
+
+### Phase 2: Snapshot, Views and Signing
+**Parallel Tasks:**
+- Task 003: HealthStore builds the widget snapshot (depends on: 001)
+- Task 005: The Calories widget's views (depends on: 001, 002)
+- Task 006: TestFlight signing and the setup issue (depends on: 002)
+
+### Phase 3: App Integration
+**Parallel Tasks:**
+- Task 004: Write the snapshot, reload widgets and open Today (depends on: 001, 002, 003)
+
+### Phase 4: Documentation
+**Parallel Tasks:**
+- Task 007: The guide page, AGENTS.md and developer pages (depends on: 004, 005, 006)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 7
