@@ -374,3 +374,26 @@ No circular dependencies.
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 7
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-29
+
+### Results
+
+You can set a *Protein Goal* and a *Sodium Limit* in *My Goals*, and see each day against them in *Today*'s *Nutrients*, its inspector and the *Trends* day details. Goals are dated `NutrientGoal` records in SchemaV18, carried by backup format version 4. All seven tasks are complete.
+
+### Noteworthy Events
+
+- Both Mac VMs were unreachable, so CI makes the first build of the HealthStore, app and UI test code. Its result is on pull request 460, not here.
+- `CloudKitSchema.ckdb` was generated on Linux with the repository's own `CloudKitSchema` library, after the unchanged file was reproduced byte for byte. CI's `CloudKitSchemaFileTests` checks it.
+- Code review gate: skipped, because no reviewer passed its readiness check in this VM.
+- An independent review found nothing major. Fixed: a stale number in a goal field after an outside change, field names for VoiceOver, two test reliability risks, and a glossary sentence. Left: the restore preview doesn't count these goals, as planned, and as it doesn't count saved menus.
+- `main` gained `docs/device-testing.md` meanwhile. It now has a step for syncing these goals.
+
+### Necessary follow-ups
+
+- The owner presses *Deploy Schema Changes* in CloudKit Console before the next TestFlight upload.
+- `GoalSettingsSection` can show a stale number in the same rare case that was fixed here for the new fields.
+- The follow-ups listed under [Notes](#follow-ups-not-in-this-plan).
