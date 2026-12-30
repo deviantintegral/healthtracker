@@ -4,7 +4,7 @@ This page sets up TestFlight for HealthTracker, in order. These are the manual s
 
 `.github/workflows/testflight.yml` does the rest. It builds, signs, checks and uploads the iPhone app, with the Apple Watch app and its complications, and the Mac app. It runs when release-please tags a release, or when you start it by hand on `main`, and each run waits for your approval. It is the only workflow that signs, and it never runs on a pull request.
 
-The checks that need real devices are tracked in [issue #378](https://github.com/deviantintegral/healthtracker/issues/378).
+The checks that need real devices are in [Test on real devices](device-testing.md#testflight), and [issue #378](https://github.com/deviantintegral/healthtracker/issues/378) tracks them.
 
 ## Before you start
 
@@ -151,7 +151,7 @@ The file is generated from the models. For `SchemaV17` it matched, line for line
 
 ### When the issue arrives
 
-1. Run the [two-device checklist](icloud-sync.md#two-device-checklist).
+1. Run the sessions listed in the [two-device checklist](icloud-sync.md#two-device-checklist).
 2. In CloudKit Console, open `iCloud.ca.furrypaws.healthtracker` and choose *Deploy Schema Changes*. Check the list against the issue, then deploy. **A field's type and encryption can't change once it's in Production**, so don't deploy a field you don't recognise or one that should be encrypted and isn't.
 3. Check again with `gh workflow run cloudkit-schema.yml --ref main`, which closes the issue when Production has everything. If an upload failed at the schema check, re-run it.
 
