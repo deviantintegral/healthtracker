@@ -21,6 +21,8 @@ struct HealthTrackerApp: App {
     private let iCloudSync: ICloudSyncMonitor
     /// Syncs the unit preferences through iCloud. iCloud builds only.
     private let preferenceMirror: PreferenceMirror?
+    /// Keeps the Calories widget current. `nil` where it can't be reached.
+    private let widgetUpdater: WidgetUpdater?
 
     #if os(macOS)
     /// The Settings window's selected tab, shared with the main windows.
@@ -113,6 +115,8 @@ struct HealthTrackerApp: App {
         // Runs label scans queued on this device in the background.
         PendingScanRunner.start(container: container)
         spotlightIndexer = SiriSetup.start(container: container)
+        widgetUpdater = WidgetUpdater.make(container: container)
+        widgetUpdater?.start()
         #if os(iOS)
         healthSync = HealthSyncCoordinator.make(container: container)
         // HealthKit wants observer queries set up early at launch to deliver
@@ -206,9 +210,11 @@ struct HealthTrackerApp: App {
                 healthSync.sceneDidBecomeActive()
                 reminders.sceneDidBecomeActive()
                 watchLink?.sceneDidBecomeActive()
+                widgetUpdater?.sceneDidBecomeActive()
                 PendingScanRunner.shared?.sceneDidBecomeActive()
             } else if phase == .background {
                 onboarding.sceneDidEnterBackground()
+                widgetUpdater?.sceneDidEnterBackground()
                 PendingScanRunner.shared?.sceneDidEnterBackground()
                 // Inbox copies of opened files that no window holds.
                 OpenedFiles.sweepInbox()
