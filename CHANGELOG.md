@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.5.0...healthtracker-v0.6.0) (2026-12-30)
+
+
+### Features
+
+* **goals:** set a protein goal and a sodium limit ([#460](https://github.com/deviantintegral/healthtracker/issues/460)) ([670bce6](https://github.com/deviantintegral/healthtracker/commit/670bce6dd83219e835392ec619c97215b6587959))
+
+
+### Bug Fixes
+
+* **ci:** get the nightly iPad and macOS runs passing again ([#456](https://github.com/deviantintegral/healthtracker/issues/456)) ([3d0606f](https://github.com/deviantintegral/healthtracker/commit/3d0606f547b73eba9dc7478ea78dfc820da3c0dc))
+* **scanning:** flag a brand read as one joined word ([#457](https://github.com/deviantintegral/healthtracker/issues/457)) ([0f2a200](https://github.com/deviantintegral/healthtracker/commit/0f2a2006be8a17ee607746ffb7dda484fdebea01))
+
 ## [0.5.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.4.0...healthtracker-v0.5.0) (2026-12-26)
 
 
