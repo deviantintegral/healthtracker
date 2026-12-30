@@ -98,6 +98,15 @@ public enum NutrientNameMatcher {
         }
     }
 
+    /// Each nutrient's names of one word, folded.
+    static let oneWordNames: [String: Nutrient] = {
+        var names: [String: Nutrient] = [:]
+        for case (.nutrient(let nutrient), let phrases) in foldedPhrases {
+            for phrase in phrases where phrase.count == 1 { names[phrase[0]] = nutrient }
+        }
+        return names
+    }()
+
     /// Each nutrient's one-word names long enough to recognise when OCR has
     /// damaged one letter.
     static var longNames: [(Nutrient, String)] {

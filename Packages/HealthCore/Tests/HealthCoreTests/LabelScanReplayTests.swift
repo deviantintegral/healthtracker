@@ -34,18 +34,18 @@ struct LabelScanReplayTests {
         (Miss(dole, .name, run: 2), false, "the model puts “cocktail” before the flavours"),
         (Miss(dole, .name, run: 3), false, "the model puts “cocktail” before the flavours"),
         (Miss(doritos, .name, run: 2), false, "“Tortilla Chips” is on the package, but isn’t the name"),
-        (Miss(justSoup, .name, run: 1), false, "the model reads “Family Recipe”, which is on the package"),
-        (Miss(justSoup, .name, run: 2), false, "the model reads “Family Recipe”, which is on the package"),
-        (Miss(justSoup, .name, run: 3), false, "the model reads “Family Recipe”, which is on the package"),
-        (Miss(justSoup, .brand, run: 1), false, "the model reads “Family Recipe”, which is on the package"),
-        (Miss(justSoup, .brand, run: 2), false, "the model reads “Family Recipe”, which is on the package"),
-        (Miss(justSoup, .brand, run: 3), false, "the model reads “Family Recipe”, which is on the package"),
+        (Miss(justSoup, .name, run: 1), true, "the model reads “Family Recipe”, a claim on the package"),
+        (Miss(justSoup, .name, run: 2), true, "the model reads “Family Recipe”, a claim on the package"),
+        (Miss(justSoup, .name, run: 3), true, "the model reads “Family Recipe”, a claim on the package"),
+        (Miss(justSoup, .brand, run: 1), true, "the model reads “Family Recipe”, a claim on the package"),
+        (Miss(justSoup, .brand, run: 2), true, "the model reads “Family Recipe”, a claim on the package"),
+        (Miss(justSoup, .brand, run: 3), true, "the model reads “Family Recipe”, a claim on the package"),
         (Miss(oldElPaso, .name, run: 1), true, "the model reads “Doritos”, not on the package, and drops words"),
         (Miss(oldElPaso, .name, run: 2), true, "the model reads “Doritos”, not on the package, and drops words"),
         (Miss(oldElPaso, .name, run: 3), true, "the model reads “Doritos”, not on the package, and drops words"),
-        (Miss(oldElPaso, .brand, run: 1), false, "“Oldelpaso” matches the words of “Old El Paso” joined"),
-        (Miss(oldElPaso, .brand, run: 2), false, "“Oldelpaso” matches the words of “Old El Paso” joined"),
-        (Miss(oldElPaso, .brand, run: 3), false, "“Oldelpaso” matches the words of “Old El Paso” joined"),
+        (Miss(oldElPaso, .brand, run: 1), true, "the logo reads as one word, “OLDELPASO”"),
+        (Miss(oldElPaso, .brand, run: 2), true, "the logo reads as one word, “OLDELPASO”"),
+        (Miss(oldElPaso, .brand, run: 3), true, "the logo reads as one word, “OLDELPASO”"),
     ]
 
     private static let fixtures = URL(filePath: #filePath)
@@ -93,6 +93,11 @@ struct LabelScanReplayTests {
                         #expect(result.correct, "Right without the photos’ text, wrong with it. \(detail)")
                     } else if case .nutrient = result.field {
                         #expect(result.correct || result.flagged, "A wrong nutrient value isn’t flagged. \(detail)")
+                    }
+                    // A corrected value says so. Any other flag on a right
+                    // value is noise.
+                    if result.correct {
+                        #expect(result.reasons.allSatisfy { $0.isCorrection }, "A right value is flagged. \(detail)")
                     }
                     guard !result.correct else { continue }
                     if let entry = known[miss] {

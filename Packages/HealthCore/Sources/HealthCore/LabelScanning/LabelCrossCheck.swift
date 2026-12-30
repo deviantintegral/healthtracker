@@ -1,6 +1,7 @@
 /// Checks a model's nutrient values against the rows the panel's OCR text
 /// states clearly (`OCRNutrientRows`). A clear row's value wins; the model's
-/// value is kept where the text has none. Nothing is estimated.
+/// value is kept where the text has none. A row whose name OCR damaged can
+/// only confirm the model's value. Nothing is estimated.
 enum LabelCrossCheck {
     /// Floating-point noise from unit conversions ("0.1 g" and "100 mg"),
     /// not a rounding tolerance.
@@ -26,8 +27,14 @@ enum LabelCrossCheck {
         let energyInKilojoulesOnly = !rows.contains { row in
             NutrientNameMatcher.match(row.name) == .nutrient(.energy) && LabelUnit(row.unit) != .kilojoules
         }
+        // Rows with a damaged name only confirm: exactly the model's value, or
+        // they say nothing.
+        let damaged = LabelNormalizer.normalize(ScannedLabel(nutrients: OCRNutrientRows.damagedRows(in: panel))).nutrients
         let confirmed = Set(model.knownNutrients.filter { nutrient in
-            guard let value = model[nutrient], let stated = text[nutrient] else { return false }
+            guard let value = model[nutrient] else { return false }
+            guard let stated = text[nutrient] else {
+                return damaged[nutrient].map { abs(value - $0) <= noise } ?? false
+            }
             let allowed = nutrient == .energy && energyInKilojoulesOnly ? kilojouleRounding : noise
             return abs(value - stated) <= allowed
         })
@@ -49,6 +56,7 @@ enum LabelCrossCheck {
                 nutrients[nutrient] = stated
                 reason = .filledFromText
             case (nil, _?):
+                if confirmed.contains(nutrient) { break }
                 // Doubtful only when the text confirms at least half of the
                 // model's other values: a poorly read label confirms few, and
                 // would otherwise flag every row.

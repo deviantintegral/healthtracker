@@ -63,6 +63,12 @@ public struct LabelFlag: Hashable, Sendable {
         /// Words of the name or brand that the photos' text doesn't have,
         /// as the field writes them (`PackageText`).
         case notOnPackage([String])
+        /// The brand is a well-known one without its spaces; the value is the
+        /// brand with them (`BrandChecks`).
+        case joinedBrand(String)
+        /// The brand, and any name with it, is a claim the package makes,
+        /// such as "Family Recipe" (`BrandChecks`).
+        case claim(String)
 
         /// The value was taken from the label's text, so the flag is
         /// expected even when the value is right.
@@ -71,7 +77,7 @@ public struct LabelFlag: Hashable, Sendable {
             case .replacedFromText, .filledFromText: true
             case .energyMismatch, .exceedsParent, .implausible, .missingServingWeight, .missing,
                  .unmappedRow, .modelUncertain, .unconfirmed,
-                 .notOnPackage: false
+                 .notOnPackage, .joinedBrand, .claim: false
             }
         }
     }
@@ -119,6 +125,10 @@ public struct LabelFlag: Hashable, Sendable {
             "The label’s text didn’t confirm this value."
         case .notOnPackage(let words):
             Self.notFound(words)
+        case .joinedBrand(let spaced):
+            "This may be “\(spaced)”, read without its spaces."
+        case .claim(let phrase):
+            "“\(phrase)” is usually a claim on the package, not a brand or a product’s name."
         }
     }
 
@@ -209,6 +219,7 @@ public enum LabelDraftBuilder {
                 }
             }
         }
+        flags += BrandChecks.check(label)
         // The other checks judge the final values.
         return LabelDraft(label: label, flags: flags + LabelChecker.check(label))
     }
