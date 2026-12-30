@@ -56,6 +56,8 @@ Check the marked fields. A section at the top, such as "3 values to check", list
 - The value was taken from the label's text because the reading missed it or differed.
 - The label's text didn't confirm the value.
 - A word in the name or brand wasn't found on the package.
+- The brand looks like a well-known one without its spaces, such as "Oldelpaso" for Old El Paso. Type the right name in: the app doesn't change it for you.
+- The brand is a phrase packages use as a claim, such as "Family Recipe".
 - The numbers don't add up, such as energy that doesn't match the fat, carbohydrate and protein.
 
 On iPhone, *Compare with Photos* opens the photos in Quick Look. Saving keeps both photos with the food.
@@ -123,7 +125,7 @@ When the bundled data has the barcode, the form shows *Listed In* with the sourc
 
 ## Limits
 
-- **The reading can be wrong.** Accuracy has been measured on five products only. Check the marked fields, and the rest when a value looks odd.
+- **The reading can be wrong.** Accuracy has been measured on five products only. Check the marked fields, and the rest when a value looks odd. A wrong name isn't always marked: the app can't tell when the words are on the package but in the wrong order, or describe the product instead of naming it.
 - **Coverage.** The bundled data has about 27,000 Canadian products and about 423,000 US products. Roughly three in four scans of Canadian products and half of scans of US products find a match. The rest go to the photos.
 - **In-store barcodes** on price and weight stickers are never looked up or kept.
 - **One language.** When a label prints the name in two languages, the draft uses the app's language, which is English today.

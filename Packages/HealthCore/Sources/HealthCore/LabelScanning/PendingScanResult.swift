@@ -27,7 +27,7 @@ public enum PendingScanResult: Codable, Equatable, Sendable {
 
 extension LabelFlag: Codable {
     private enum CodingKeys: String, CodingKey {
-        case field, reason, stated, computed, parent, row, read, words
+        case field, reason, stated, computed, parent, row, read, words, spaced, phrase
     }
 
     public init(from decoder: any Decoder) throws {
@@ -61,6 +61,8 @@ extension LabelFlag: Codable {
         case "filledFromText": reason = .filledFromText
         case "unconfirmed": reason = .unconfirmed
         case "notOnPackage": reason = .notOnPackage(try container.decode([String].self, forKey: .words))
+        case "joinedBrand": reason = .joinedBrand(try container.decode(String.self, forKey: .spaced))
+        case "claim": reason = .claim(try container.decode(String.self, forKey: .phrase))
         default: reason = .modelUncertain
         }
         self.init(field: field, reason: reason)
@@ -93,6 +95,12 @@ extension LabelFlag: Codable {
         case .notOnPackage(let words):
             try container.encode("notOnPackage", forKey: .reason)
             try container.encode(words, forKey: .words)
+        case .joinedBrand(let spaced):
+            try container.encode("joinedBrand", forKey: .reason)
+            try container.encode(spaced, forKey: .spaced)
+        case .claim(let phrase):
+            try container.encode("claim", forKey: .reason)
+            try container.encode(phrase, forKey: .phrase)
         }
     }
 }

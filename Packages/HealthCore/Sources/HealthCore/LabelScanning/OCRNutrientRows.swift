@@ -19,11 +19,41 @@ public enum OCRNutrientRows {
     /// a table, two or more lines that hold only an amount are a second
     /// column, and no row is clear.
     public static func readings(in page: RecognizedPage) -> [Reading] {
-        let recognised = lines(page.prominentLines.isEmpty ? [page.transcript] : page.prominentLines)
+        agreed(candidates(in: page).filter { !$0.isDamaged })
+    }
+
+    /// Rows whose name OCR damaged in a way that still points at one nutrient
+    /// (`damagedName`): "Calorie s 150", "Sugers / Sucnes 1 g". They can
+    /// confirm a value the model read, and are too weak to fill or replace
+    /// one. None is given for a nutrient that another line names clearly with
+    /// an amount, even one that gives no row: two columns, or lines that
+    /// disagree.
+    static func damagedRows(in page: RecognizedPage) -> [ScannedLabel.NutrientRow] {
+        let texts = page.tableRows.isEmpty ? recognisedLines(page) : lines(page.tableRows.flatMap { $0 })
+        let named = Set(texts.flatMap(segments).filter { !$0.amounts.isEmpty }.compactMap { segment in
+            // Salt is where sodium comes from when a label states only salt.
+            name(segment.words).map { $0.1 ?? .sodium }
+        })
+        return agreed(candidates(in: page).filter { candidate in
+            candidate.isDamaged && candidate.key.nutrient.map { !named.contains($0) } ?? false
+        }).map(\.row)
+    }
+
+    private static func candidates(in page: RecognizedPage) -> [Candidate] {
+        let recognised = recognisedLines(page)
         if page.tableRows.isEmpty, recognised.filter(isLoneAmount).count >= 2 { return [] }
-        let found = page.tableRows.isEmpty
+        return page.tableRows.isEmpty
             ? recognised.flatMap(scan)
             : page.tableRows.flatMap(scan(tableRow:))
+    }
+
+    private static func recognisedLines(_ page: RecognizedPage) -> [String] {
+        lines(page.prominentLines.isEmpty ? [page.transcript] : page.prominentLines)
+    }
+
+    /// The candidates' readings, one for each key, without those whose
+    /// amounts differ.
+    private static func agreed(_ found: [Candidate]) -> [Reading] {
         let amounts = Dictionary(grouping: found, by: \.key).mapValues { Set($0.map(\.value)) }
         var seen: Set<Key> = []
         return found.compactMap { candidate in
@@ -44,6 +74,8 @@ public enum OCRNutrientRows {
         /// In grams for a mass, so "0.1 g" and "100 mg" agree.
         var value: Double
         var reading: Reading
+        /// The name isn't clear, only recognisable (`damagedName`).
+        var isDamaged: Bool
     }
 
     private struct Amount {
@@ -85,7 +117,8 @@ public enum OCRNutrientRows {
 
     private static func scan(_ line: String) -> [Candidate] {
         segments(line).flatMap { segment -> [Candidate] in
-            guard let (name, nutrient) = name(segment.words) else { return [] }
+            let clear = name(segment.words)
+            guard let (name, nutrient) = clear ?? damagedName(segment.words) else { return [] }
             // Amounts that don't fit (a bare number after a mass) are dropped,
             // unless the first one is the amount that doesn't fit.
             let fitting = segment.amounts.compactMap { amount in key(nutrient, amount).map { ($0, amount) } }
@@ -98,7 +131,8 @@ public enum OCRNutrientRows {
                 let grams = LabelUnit(amount.unit)?.grams
                 return Candidate(
                     key: key, value: number * (grams ?? 1),
-                    reading: Reading(row: .init(name: name, amount: amount.number, unit: amount.unit), line: line)
+                    reading: Reading(row: .init(name: name, amount: amount.number, unit: amount.unit), line: line),
+                    isDamaged: clear == nil
                 )
             }
         }
@@ -209,5 +243,30 @@ public enum OCRNutrientRows {
         }
         guard fits.count == 1, let (nutrient, name) = fits.first else { return nil }
         return (name, nutrient)
+    }
+
+    /// A name OCR damaged elsewhere, when either holds:
+    ///
+    /// - It is one word split in two: "Calorie s".
+    /// - It is a name in two languages, one word each, and both sides point
+    ///   at the same nutrient though a letter after the first is off:
+    ///   "Sugers / Sucnes". One side alone isn't enough. The first letter
+    ///   counts because "nsaturated" is unsaturated fat.
+    ///
+    /// Any other word ("Added Sugers", "Calorie s from Fat") could name
+    /// another row, so it gives nothing.
+    private static func damagedName(_ words: [String]) -> (String, Nutrient?)? {
+        let sides = words.split(separator: "/", omittingEmptySubsequences: false)
+            .map { foldedWords($0.joined(separator: " ")) }
+        let found = sides.map { side -> (name: String, nutrient: Nutrient)? in
+            let word = side.joined()
+            if let nutrient = NutrientNameMatcher.oneWordNames[word], side.count <= 2 { return (word, nutrient) }
+            guard sides.count == 2, side.count == 1 else { return nil }
+            let fits = NutrientNameMatcher.longNames.filter { word.first == $0.1.first && PackageText.isClose(word, to: $0.1) }
+            guard let (nutrient, name) = fits.first, fits.allSatisfy({ $0.0 == nutrient }) else { return nil }
+            return (name, nutrient)
+        }
+        guard sides.count <= 2, let first = found.first ?? nil, found.allSatisfy({ $0?.nutrient == first.nutrient }) else { return nil }
+        return (first.name, first.nutrient)
     }
 }

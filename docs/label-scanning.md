@@ -44,6 +44,8 @@ HealthCore turns the rows into app values: English and French names, decimal com
 
 What counts as a clear row: a name with a missing or wrong first letter still counts when only one long nutrient name fits. Two amount columns give no clear row. Neither does a row under a nutrient ("Soluble Fiber", "Other Carbohydrate"), or a number split at its thousands ("1 046 kJ").
 
+A row whose name OCR damaged further can confirm the model's value, but never fills or replaces one. There are two kinds: a one-word name split in two ("Calorie s 150"), and a name in two languages where both sides point at the same nutrient though a letter after the first is off ("Sugers / Sucnes 1 g"). It is ignored when another line names the nutrient clearly with an amount. When its amount differs from the model's, it counts for nothing, and the model's value is treated as having no clear row.
+
 Nothing is estimated. A value taken from the text is always flagged.
 
 ### 4. Check the values
@@ -57,9 +59,13 @@ HealthCore then flags:
 - Calories that neither reading has;
 - unrecognised rows;
 - fields the model wasn't sure about;
-- a word of the name or brand that neither photo's text has.
+- a word of the name or brand that neither photo's text has;
+- a well-known brand without its spaces ("Oldelpaso" for Old El Paso);
+- a brand that is only a claim on the package ("Family Recipe"), and the name when it holds that claim.
 
 The name check allows for OCR's misreadings: a letter off in a longer word, a word split in two or joined to its neighbours, and Cyrillic or Greek lookalike letters. The name and brand are only flagged, never changed.
+
+The checks for a joined brand and for a claim use short lists in HealthCore's `BrandChecks`, because the photos' text can't settle either: the words are on the package. Nothing in the text tells "OLDELPASO" from a brand that is one word, such as "Philadelphia", so a joined brand that isn't on the list isn't flagged. A test checks that both lists leave every brand in the bundled Canadian barcode file alone.
 
 ### 5. Open the form
 

@@ -66,6 +66,95 @@ struct LabelCrossCheckTests {
         #expect(reasons(alone, .protein) == [])
     }
 
+    /// Calories, fat and protein as the model read them, checked against
+    /// `lines` that confirm the fat and protein.
+    private func energyAndSugars(_ lines: String...) -> LabelDraft {
+        LabelDraftBuilder.build(
+            from: scanned(
+                Row(name: "Calories", amount: "150", unit: ""), Row(name: "Sugars", amount: "1", unit: "g"),
+                Row(name: "Fat", amount: "6", unit: "g"), Row(name: "Protein", amount: "2", unit: "g")
+            ),
+            panel: RecognizedPage(prominentLines: ["Fat 6 g", "Protein 2 g"] + lines)
+        )
+    }
+
+    /// What OCR made of two rows in the first evaluation run.
+    @Test func aRowWithADamagedNameConfirmsTheModelsValue() {
+        let draft = energyAndSugars("Calorie s 150", "Sugers / Sucnes 1 g")
+        #expect(draft.flags.isEmpty)
+        // The other shapes: one side intact, and a split word on one side.
+        #expect(reasons(energyAndSugars("Sugars / Sucnes 1 g"), .totalSugars) == [])
+        #expect(reasons(energyAndSugars("Sugers / Suc res 1000 mg"), .totalSugars) == [])
+    }
+
+    /// Too weak to replace or fill a value: it only fails to confirm it.
+    @Test func aRowWithADamagedNameNeverChangesAValue() {
+        let draft = energyAndSugars("Calorie s 160", "Sugers / Sucnes 2 g", "Sod ium 10 mg", "Potasium / Potassiun 5 mg")
+        #expect(draft.label.nutrients == NutrientValues([.energy: 150, .totalSugars: 1, .totalFat: 6, .protein: 2]))
+        #expect(reasons(draft, .energy) == [.unconfirmed])
+        #expect(reasons(draft, .totalSugars) == [.unconfirmed])
+    }
+
+    /// Rows with the model's own amount that name something else, or don't
+    /// say clearly enough what they name.
+    @Test(arguments: [
+        "Sugers 1 g", "Added Sugers / Sucnes ajoutés 1 g", "Added Sugar s 1 g", "Sugers / Fibnes 1 g",
+        "Sugers / Sucrose 1 g", "Sucrose / Saccharose 1 g", "Sugar Alcohol 1 g", "Sugers / Sucnes / Zucker 1 g",
+        "Sugers / 1 g", "/ Sucnes 1 g", "Sagers / Socnas 1 g", "Sugers / Sucnes 1 g 2 g", "Sugers / Sucnes 1",
+    ])
+    func aRowThatMayBeAnotherDoesNotConfirmSugars(line: String) {
+        #expect(reasons(energyAndSugars(line), .totalSugars) == [.unconfirmed])
+    }
+
+    @Test(arguments: [
+        "Calorie s from Fat 150", "Calorie s 150 200", "Calorie s 150 g", "Calo rie s 150", "Calarie s 150",
+        "2,000 calorie s", "Calorie s 1 150 kJ",
+    ])
+    func aRowThatMayBeAnotherDoesNotConfirmCalories(line: String) {
+        #expect(reasons(energyAndSugars(line), .energy) == [.unconfirmed])
+    }
+
+    /// Clear rows that disagree say nothing, and a damaged one doesn't settle
+    /// it. Nor do damaged rows that disagree with each other.
+    @Test func aDamagedRowDoesNotSettleADisagreement() {
+        #expect(reasons(energyAndSugars("Calories 150", "Calories 160", "Calorie s 150"), .energy) == [.unconfirmed])
+        #expect(reasons(energyAndSugars("Calorie s 150", "Calorie s 160"), .energy) == [.unconfirmed])
+        // A clear row wins.
+        #expect(reasons(energyAndSugars("Calories 160", "Calorie s 150"), .energy) == [.replacedFromText(read: 150, stated: 160)])
+        // A row named clearly blocks it too when its amounts give no row.
+        #expect(reasons(energyAndSugars("Sugars 8 g 9 g", "Sugar s 1 g"), .totalSugars) == [.unconfirmed])
+        let table = LabelDraftBuilder.build(
+            from: scanned(Row(name: "Fat", amount: "6", unit: "g"), Row(name: "Sugars", amount: "1", unit: "g")),
+            panel: RecognizedPage(tableRows: [["Fat 6 g"], ["Sugars 8 g", "9 g"], ["Sugers / Sucnes 1 g"]])
+        )
+        #expect(reasons(table, .totalSugars) == [.unconfirmed])
+        // So does salt, for sodium.
+        let salt = build(
+            scanned(Row(name: "Fat", amount: "6", unit: "g"), Row(name: "Sodium", amount: "10", unit: "mg")),
+            "Fat 6 g", "Salt 1 g", "Salt 2 g", "Sod ium 10 mg"
+        )
+        #expect(reasons(salt, .sodium) == [.unconfirmed])
+        // A second column hides every row.
+        let columns = energyAndSugars("Calorie s 150", "12 g", "4 g")
+        #expect(columns.flags.isEmpty)
+    }
+
+    /// "Unsaturated / Insaturés", also without their first letters.
+    @Test func unsaturatedFatDoesNotConfirmSaturatedFat() {
+        let model = scanned(Row(name: "Fat", amount: "6", unit: "g"), Row(name: "Saturated", amount: "5", unit: "g"))
+        for line in ["nsaturated / nsaturés 5 g", "Un saturated / In saturés 5 g", "Unsaturated / Insaturés 5 g"] {
+            #expect(reasons(build(model, "Fat 6 g", line), .saturatedFat) == [.unconfirmed])
+        }
+        #expect(reasons(build(model, "Fat 6 g", "Saturnted / satunés 5 g"), .saturatedFat) == [])
+    }
+
+    /// It vouches for its own value only, so it doesn't put others in doubt.
+    @Test func aDamagedRowDoesNotCountTowardsDoubtingOthers() {
+        let model = scanned(Row(name: "Calories", amount: "150", unit: ""), Row(name: "Fat", amount: "6", unit: "g"))
+        #expect(reasons(build(model, "Calorie s 150"), .totalFat) == [])
+        #expect(reasons(build(model, "Calories 150"), .totalFat) == [.unconfirmed])
+    }
+
     @Test func missingCaloriesAreFlaggedAndOtherMissingValuesAreNot() {
         let draft = build(scanned(Row(name: "Protein", amount: "2", unit: "g")), "Protein 2 g")
         #expect(reasons(draft, .energy) == [.missing])

@@ -77,7 +77,7 @@ struct PackageText {
 
     /// Whether `other` is `word` with at most one letter replaced, added or
     /// missing. Only for words long enough to tell apart.
-    private static func isClose(_ other: String, to word: String) -> Bool {
+    static func isClose(_ other: String, to word: String) -> Bool {
         guard word.count(where: \.isLetter) >= shortestLooseWord, abs(other.count - word.count) <= 1 else {
             return false
         }
