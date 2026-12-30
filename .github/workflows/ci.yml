@@ -623,7 +623,7 @@ jobs:
           # A watchdog stopped an earlier step on the runner GPU hang (#78):
           # this step would only wait out its timeout on the same WindowServer.
           if [ -f build/hang-diagnostics/windowserver-hung ]; then
-            echo "::warning::Quarantined tests skipped: WindowServer stopped answering in the Test step (#78)."
+            echo "::warning::Quarantined tests skipped: WindowServer stopped answering in an earlier test step (#78)."
             exit 0
           fi
           arguments=$(.github/scripts/ui-test-selection.sh --quarantined macos "$SELECTION") || arguments=""

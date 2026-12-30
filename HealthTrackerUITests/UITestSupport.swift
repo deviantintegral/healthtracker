@@ -190,7 +190,7 @@ extension XCTestCase {
         let button = app.buttons.matching(identifier: identifier).firstMatch
         let more = app.buttons.matching(identifier: "TopOverflowBarButtonItem").firstMatch
         // No More menu either: wait on for the button, below.
-        if !button.waitForExistence(timeout: 5), more.exists {
+        if !button.waitForExistence(timeout: 5), more.waitToExist(timeout: 5) {
             press(more)
             let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, label)).firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 10), "\(label) missing from the toolbar and its More menu", file: file, line: line)

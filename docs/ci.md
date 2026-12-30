@@ -34,9 +34,11 @@ Runs in the `swift:6.4` container. It runs `swift test -Xswiftc -warnings-as-err
 
 The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
 
-- **`macos`** runs the HealthStore, HealthSync, LabelScanning and HealthIntents package tests. Then it builds the `HealthTracker` scheme with `build-for-testing`, checks build warnings, and runs `test-without-building` (unit tests and UI tests) on macOS, with ad-hoc signing. In a run of everything, the evidence tests have a step of their own after the gate tests, with its own time limit and result bundle. Slow or failed gate tests then don't hide what the evidence tests find.
+- **`macos`** runs the HealthStore, HealthSync, LabelScanning and HealthIntents package tests. Then it builds the `HealthTracker` scheme with `build-for-testing`, checks build warnings, and runs `test-without-building` (unit tests and UI tests) on macOS, with ad-hoc signing.
 - **`simulator`** runs the same scheme on an iPhone simulator, unsigned. It picks the first iPhone on the newest iOS runtime, builds, checks warnings, boots the simulator, then tests. Failed tests are retried once, and each retried test is reported as a warning.
 - **The iPad** runs only in a run of everything: the `ui-evidence` label, the nightly run and manual runs.
+
+In a run of everything, the `macos` job runs the evidence tests in a step of their own after the gate tests, with its own time limit and result bundle. Slow or failed gate tests then don't hide what the evidence tests find.
 
 The iPhone build also compiles the embedded Apple Watch app for the watchOS Simulator SDK, so a watch compile error or warning fails CI. No job runs the watch app, and no watchOS simulator runtime is needed.
 

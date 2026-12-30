@@ -38,8 +38,9 @@
 # isn't stopped.
 #
 # When it stops xcodebuild that way it also writes OUTDIR/windowserver-hung,
-# so the job's later UI test step (the quarantined tests) skips instead of
-# waiting out its own timeout on the same hung WindowServer (run 48742217896).
+# so the job's later UI test steps (the evidence and quarantined tests) skip
+# instead of waiting out their timeouts on the same hung WindowServer (run
+# 48742217896).
 
 set -u
 log="$1"
