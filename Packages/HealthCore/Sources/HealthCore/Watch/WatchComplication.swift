@@ -40,23 +40,45 @@ public struct WatchComplication: Equatable, Sendable {
 
     public init(snapshot: WatchSnapshot?, locale: Locale = .current) {
         guard let snapshot else {
-            let dash = Self.placeholder
-            label = "Calories"
-            value = dash
-            shortValue = dash
-            caption = ""
-            inline = dash
-            title = "Calories"
-            // The short form of the Today page's "Waiting for Your iPhone" state.
-            detail = "Open HealthTracker on your iPhone"
-            gaugeFraction = nil
-            isOver = false
-            hasData = false
-            accessibilityLabel = "No calorie data yet"
+            self.init(noData: ())
             return
         }
+        self.init(
+            eatenKilocalories: snapshot.eatenKilocalories,
+            goalKilocalories: snapshot.goalKilocalories,
+            remaining: snapshot.remaining,
+            energyUnit: snapshot.energyUnit,
+            locale: locale
+        )
+    }
+
+    private init(noData: Void) {
+        let dash = Self.placeholder
+        label = "Calories"
+        value = dash
+        shortValue = dash
+        caption = ""
+        inline = dash
+        title = "Calories"
+        // The short form of the Today page's "Waiting for Your iPhone" state.
+        detail = "Open HealthTracker on your iPhone"
+        gaugeFraction = nil
+        isOver = false
+        hasData = false
+        accessibilityLabel = "No calorie data yet"
+    }
+
+    /// The same from plain figures. The iPhone, iPad and Mac widget uses it
+    /// too, so every surface words the day alike.
+    public init(
+        eatenKilocalories: Double,
+        goalKilocalories: Double?,
+        remaining: RemainingCalories,
+        energyUnit unit: EnergyUnit,
+        locale: Locale = .current
+    ) {
         hasData = true
-        let unit = snapshot.energyUnit
+        let remainingKilocalories: Double? = if case .kilocalories(let value) = remaining { value } else { nil }
         func energy(_ kilocalories: Double) -> String {
             WatchGlanceText.energy(kilocalories, unit: unit, locale: locale)
         }
@@ -66,8 +88,8 @@ public struct WatchComplication: Equatable, Sendable {
             return (converted == 0 ? 0 : converted).formatted(.number.precision(.fractionLength(0...0)).locale(locale))
         }
 
-        if let goal = snapshot.goalKilocalories, let left = WatchGlanceText.remaining(snapshot.remaining, unit: unit, locale: locale) {
-            let amount = abs(snapshot.remainingKilocalories ?? 0)
+        if let goal = goalKilocalories, let left = WatchGlanceText.remaining(remaining, unit: unit, locale: locale) {
+            let amount = abs(remainingKilocalories ?? 0)
             label = left.label
             value = left.value
             shortValue = number(amount)
@@ -75,19 +97,19 @@ public struct WatchComplication: Equatable, Sendable {
             caption = left.label.lowercased()
             inline = "\(left.value) \(caption)"
             title = "\(left.label) \(left.value)"
-            let eatenOfGoal = "\(number(snapshot.eatenKilocalories)) eaten of \(energy(goal))"
+            let eatenOfGoal = "\(number(eatenKilocalories)) eaten of \(energy(goal))"
             detail = eatenOfGoal
             // Against the day's allowance (eaten plus what's left, so Active
             // Energy counts), so the ring is full only when the label says
             // "Over".
-            let allowance = snapshot.eatenKilocalories + (snapshot.remainingKilocalories ?? 0)
-            gaugeFraction = isOver ? 1 : (allowance > 0 ? min(max(snapshot.eatenKilocalories / allowance, 0), 1) : 0)
+            let allowance = eatenKilocalories + (remainingKilocalories ?? 0)
+            gaugeFraction = isOver ? 1 : (allowance > 0 ? min(max(eatenKilocalories / allowance, 0), 1) : 0)
             accessibilityLabel = "\(inline), \(eatenOfGoal)"
         } else {
-            let eaten = energy(snapshot.eatenKilocalories)
+            let eaten = energy(eatenKilocalories)
             label = "Eaten"
             value = eaten
-            shortValue = number(snapshot.eatenKilocalories)
+            shortValue = number(eatenKilocalories)
             caption = "eaten"
             isOver = false
             inline = "\(eaten) eaten"
