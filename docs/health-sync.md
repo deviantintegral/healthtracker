@@ -1,6 +1,6 @@
 # Apple Health sync
 
-On iPhone and iPad, HealthTracker reads *Active Energy* and weight from Apple Health, and writes weight and food to it. This page covers how the sync is built, what it needs to be signed, and the checklist for testing it on a real iPhone.
+On iPhone and iPad, HealthTracker reads *Active Energy* and weight from Apple Health, and writes weight and food to it. This page covers how the sync is built and what it needs to be signed. To test it on a real iPhone, see [Test on real devices](device-testing.md#apple-health).
 
 For what sync means to someone using the app, see [Connect Apple Health](guide/apple-health.md).
 
@@ -88,26 +88,7 @@ UI tests launch with `-ui-testing YES -fake-health YES` to use the fake. See [UI
 
 ## On-device checklist
 
-Real HealthKit behaviour is **unverified** until someone runs this checklist. Use an iPhone with Health data and a build from [Run on your own iPhone](development.md#run-on-your-own-iphone).
-
-1. **Connect**: open Settings > Apple Health and tap Connect Apple Health. The permission sheet appears (and not before). Allow everything.
-2. **Backfill**: after the first sync, Today shows today's Active Energy in remaining calories, and the Weight screen lists your Health weight history, each with its source.
-3. **Weight, app to Health**: add a weight in the app. It appears in the Health app's Weight data, with HealthTracker as the source.
-4. **Weight, Health to app**: add a weight in the Health app. Bring HealthTracker to the foreground; it appears on the Weight screen, read-only, with its source.
-5. **App weight edit**: edit the app weight from step 3. Health shows the new value, with no duplicate sample.
-6. **Rapid edits**: edit the same app weight twice in quick succession, then bring HealthTracker to the foreground to sync again. Health shows exactly one sample for it, with the latest value, and the weight is still in the app. HealthKit is expected to keep one sample per sync identifier, replacing it only on a higher sync version; `FakeHealthGateway` assumes a save at an equal or lower version is silently ignored rather than an error. Both are **unverified** on a device.
-7. **App weight delete, in the app**: delete that weight in the app. It disappears from Health.
-8. **App weight delete, in Health**: add another weight in the app, sync, then delete it in the Health app. It disappears from the app.
-9. **Health-sourced weight delete**: delete the weight from step 4 (or a smart-scale weight) in the Health app. It disappears from the app. Confirm the app offers no edit or delete for such weights.
-10. **Food write**: log a food with energy and some other nutrients. Health > Nutrition shows the energy and nutrients at the meal time.
-11. **Food edit**: change the entry's amount, and move its meal to another time. Health shows the new values and time, with no duplicates.
-12. **Food delete**: delete the entry, then a whole meal. Their nutrition data disappears from Health.
-13. **Background updates**: with HealthTracker in the background, step on a smart scale or add a weight in Health, then wait. Open HealthTracker: the weight is already there. Check that Active Energy for today updates within a few hours without opening the app.
-14. **Partial permission**: in the Health app, turn off HealthTracker's write access for weight. Settings > Apple Health shows weight as "Writing turned off in Health", and logging a weight still works in the app.
-15. **Nutrient turned off and back on**: log a food with energy and protein and sync. In the Health app, turn off HealthTracker's write access for protein, then delete the food in the app and sync. The energy disappears from Health and the protein stays. Turn protein back on and sync: the protein disappears too.
-16. **Fresh Start, Health kept**: with some app weights and food in Health, run Settings > Backup & Restore > Fresh Start with Also remove from Apple Health off. After a sync, HealthTracker is empty and Health still shows those weights and that nutrition, once each. Restore Previous Data brings them back to the app, with no duplicates in Health.
-17. **Fresh Start, Health removed**: run Fresh Start again with the option on. After a sync, HealthTracker's weights and nutrition are gone from Health, and weights from other sources stay. Restore Previous Data writes them back to Health after the next sync.
-18. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
+Real HealthKit behaviour is **unverified** until someone runs the [Apple Health](device-testing.md#apple-health) session of the device test script. Connecting from Settings is step 5 of [Set up again](device-testing.md#set-up-again), and Fresh Start is steps 7 and 8 of [Backup and Fresh Start](device-testing.md#backup-and-fresh-start).
 
 ## Related
 

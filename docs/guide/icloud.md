@@ -71,7 +71,7 @@ Data that another device hasn't uploaded yet can't be seen, so it can still arri
 
 ## Limits
 
-- **Sync between real devices is checked by hand.** Automated tests can't reach iCloud. The [two-device checklist](../icloud-sync.md#two-device-checklist) covers it.
+- **Sync between real devices is checked by hand.** Automated tests can't reach iCloud. [Test on real devices](../device-testing.md#icloud-sync) has the steps.
 - **A restore or Fresh Start reaches every device.** See [Back up and restore](backup.md#with-icloud-sync-on).
 - **Health data in iCloud.** Apple's App Review guidelines say apps may not store personal health information in iCloud. Apple hasn't said whether encrypted fields satisfy that. The question is open, and it must be settled before any public release.
 
